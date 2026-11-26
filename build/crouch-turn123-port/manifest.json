@@ -1,0 +1,22 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "original": "b387b800d5eee86c33f89f0a5c6414a01f6ddd79b218935e7c000bdb61673919",
+    "modified": "a73a1f884587664b00fd57fe12c7c80dbdac98dde6ca4f490475e4bf2d7838a5"
+  },
+  {
+    "path": "src/ControllerBodyAnchor.inl",
+    "original": "66b0801591bb37df0490c2090e8213f09cb05d34ddf2972f8453080f2a289bb3",
+    "modified": "e5f5ec27f49b04784cc53e82b8bd31c6055e62fd9dae981f631e9d56d1f14ff7"
+  },
+  {
+    "path": "tests/crouch_transition_test.cpp",
+    "original": "6d1e7759851b28cb4eb888d8bd024c4355d0dc8e56ccbe861e273e778295b195",
+    "modified": "9a18659e490d69790cf1bcce146714ca62913c3ce3e279d2032d4adccd386b19"
+  },
+  {
+    "path": "tests/crouch_turn_tests.cpp",
+    "original": null,
+    "modified": "bd310ee66d923e22cae86f4ac12f3f150477168fd3b2130e5de5db6bbd44e812"
+  }
+]

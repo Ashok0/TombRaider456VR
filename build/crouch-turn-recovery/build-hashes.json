@@ -1,0 +1,18 @@
+[
+    {
+        "Path":  "C:\\dev\\TombRaider456VR\\build\\crouch-turn-recovery\\bin\\TombRaiderVR.dll",
+        "Hash":  "B1F38668065BE56F3F1E569EA1C52F87E5A5EEA96F909326F2A3E25CD0B9B6E0"
+    },
+    {
+        "Path":  "C:\\dev\\TombRaider456VR\\build\\crouch-turn-recovery\\bin\\TombRaiderVR.pdb",
+        "Hash":  "E84D14A1A5D5114F593D22CE1440F4868B9E562495484E55910836651B5F6390"
+    },
+    {
+        "Path":  "C:\\dev\\TombRaider456VR\\src\\ControllerBodyAnchor.h",
+        "Hash":  "EF24EA83B089DBAA0F63983D1611F3A77388AEC88315D59ED8BCFF8F381587BA"
+    },
+    {
+        "Path":  "C:\\dev\\TombRaider456VR\\src\\ControllerBodyAnchor.inl",
+        "Hash":  "3DA95BCC6797F8F6764EF4C4B8BCA932911CD5445C9551144703B7ACB8F25FB1"
+    }
+]
