@@ -1,0 +1,10 @@
+{
+  "torso_geometry_checks": 1013292,
+  "production_reach_checks": 23184,
+  "connected_arm_geometry_checks": 27010368,
+  "focused_render_checks": 1969904,
+  "minimum_synthetic_forward_excess_reduction_percent": 18.4,
+  "full_suite": "Unchanged baseline and modified code both fail legacy roomscale centering check (0.350 m, joint 0). See baseline.log and integration-debug.log.",
+  "in_headset_tested": false,
+  "scope": "TR4/5 first-person full-body grounded torso assistance; proportional residual arm extension; no outward hand limit."
+}

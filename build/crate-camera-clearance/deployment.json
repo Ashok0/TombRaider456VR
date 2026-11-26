@@ -1,0 +1,10 @@
+{
+    "Installed":  "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider IV-VI Remastered\\TombRaiderVR.ini",
+    "Backup":  "C:\\dev\\TombRaider456VR\\build\\crate-camera-clearance\\before-install-20261126-011630.ini",
+    "Change":  "Added FirstPersonWallCollision=1 under [VR]",
+    "DLLUnchanged":  true,
+    "DLLHash":  "4BFCFFDD1B4507B3904ABFF51A4B875FCC7469E27C552EFD0EF7A68F2FA49A58",
+    "OtherSettingsUnchanged":  true,
+    "Validation":  "169884 jump and wall clearance checks passed",
+    "InHeadsetTested":  false
+}

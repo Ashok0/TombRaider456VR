@@ -25,6 +25,7 @@
 #include "ControllerBodyAnchor.h"
 #include "GroundTorso.h"
 #include "TorsoClearance.h"
+#include "TorsoReach.h"
 #include "ClassicBodyRender.h"
 #include "JumpLanding.h"
 #include "MotionGunInput.h"
@@ -1680,14 +1681,15 @@ bool BodyVisualOffsetApplies(const uint8_t* item) {
         (CanFitStandingBody(item) || CanFitAirborneBody(item) || g_bodyWallOffset.x!=0 || g_bodyWallOffset.z!=0);
 }
 
-// Ladder contacts remain native. Carry camera retraction in the chest/arm
-// clearance, rather than translating the entire climbing skeleton off its rungs.
+// Climbing contacts remain native when collision retracts the camera. Ladders
+// carry retraction in their reach-limited torso clearance; ledges use the
+// fixed-hand body solve (or their native animation when full-body IK is off).
 void ApplyBodyWallClearance(const uint8_t* item,locomotion::Vec offset) {
     g_bodyWallOffset=offset;
     if(item && locomotion::IsLadderState(*reinterpret_cast<const int16_t*>(item+off::item_anim_state))) {
         g_ladderTorsoOffset=g_ladderTorsoOffset+offset;
         g_bodyWallOffset={};
-    }
+    } else if(item && FullBodyGripState(item)) g_bodyWallOffset={};
 }
 
 locomotion::Vec BodyRenderOffset() {
@@ -2397,6 +2399,37 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
         if(!g_torsoClearance.Apply(obj,posed,bind,Sub(eye,cameraOffset),heading,scale,
             VR().PoseSerial(),TurnTime(),mainBody,&g_torsoSurface,BodyControllersStationary())) return false;
     } else if(mainBody) g_torsoClearance.Reset();
+    const bool animatedSidearms=SidearmAnimationActive();
+    Frame trackedBodyHands[2]{};
+    if(!grip && !animatedSidearms) {
+        for(int hand=0;hand<2;++hand) {
+            GunBasis controller{};
+            if(!BuildControllerWrist(hand,trackedBodyHands[hand],controller)) return false;
+            trackedBodyHands[hand].origin=Sub(trackedBodyHands[hand].origin,cameraOffset);
+        }
+        // Use the final, headset-cleared standing torso as the starting pose.
+        // Native jumps, landings, climbing and holster animations keep their fit.
+        if(!landing && !preparingJump && CanFitStandingBody(item)) {
+            Frame arms[2][3]{};
+            for(int hand=0;hand<2;++hand) {
+                const int first=hand ? 8 : 11;
+                for(int j=0;j<3;++j) arms[hand][j]=posed[first+j];
+                const Frame armBind[3]={bind[first],bind[first+1],bind[first+2]};
+                if(MotionReady() && CurrentMotionWeapon()==1 &&
+                   !firstperson::PistolArmReference(posed[7],bind[7],armBind,pistolBodyScale,arms[hand])) return false;
+            }
+            firstperson::TorsoEnvelope envelope;
+            bool haveEnvelope=true;
+            if(g_torsoSurface.valid && g_torsoSurface.owner==obj) {
+                envelope.centre=Scale(Add(g_torsoSurface.low,g_torsoSurface.high),.5f);
+                envelope.radius=Scale(Sub(g_torsoSurface.high,g_torsoSurface.low),.5f);envelope.measured=true;
+            } else haveEnvelope=envelope.Capture(bind);
+            // Assistance is optional for unusual/partial model geometry. A
+            // rejected fit leaves the pose intact and must not drop hand IK.
+            if(haveEnvelope) firstperson::AssistTorsoReach(posed,arms,trackedBodyHands,scale,
+                Cfg().firstPersonArmLengthPercent,envelope,Sub(eye,cameraOffset));
+        }
+    }
     if(mainBody && Cfg().firstPersonDriftLog) {
         static uint64_t nextPlacementTrace=0;
         const auto now=GetTickCount64();
@@ -2434,7 +2467,6 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
             firstperson::KneeBendDegrees(posed,1),firstperson::KneeBendDegrees(posed,4));
     }
     Frame reachReference[2][3]{};
-    const bool animatedSidearms=SidearmAnimationActive();
     if(animatedSidearms) for(auto& arm:g_jumpArms) arm.Reset();
     if(animatedSidearms) for(auto& arm:g_traversalArms) arm.Reset();
     // Authored arms travel to/from the holsters on the stabilized body.
@@ -2442,11 +2474,10 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
         const int first=hand ? 8 : 11;
         Frame chain[3]={posed[first],posed[first+1],posed[first+2]},changes[3]{},target=native[first+2];
         if(!grip) {
-            GunBasis controller{};if(!BuildControllerWrist(hand,target,controller)) return false;
+            target=trackedBodyHands[hand];
             // All tracked hands share the torso/legs' actual render origin.
             // Animated integer wrist queries must not reintroduce frame noise
             // for unarmed hands or other equipped weapons.
-            target.origin=Sub(target.origin,cameraOffset);
         }
         const float side=hand ? 1.f : -1.f;
         Vec pole{side*.6f*std::cos(heading)-.25f*std::sin(heading),1.f,
@@ -2763,34 +2794,41 @@ bool ApplyLadderTorsoClearance(uint8_t* item,float* joints,int count) {
     const auto* mapping=bones>0 ? *reinterpret_cast<const int32_t* const*>(geom+48) : nullptr;
     const auto* poses=bones>0 ? *reinterpret_cast<const float* const*>(geom+72) : nullptr;
     if(bones>0 && (bones!=count || !mapping || !poses)) return false;
-    const Frame shift{firstperson::IdentityBasis(),{g_ladderTorsoOffset.x,0,g_ladderTorsoOffset.z}};
+    Frame native[15]{};
+    bool present[15]{};int reference=-1;
+    for(int joint=7;joint<15;++joint) {
+        Frame inverse{};
+        present[joint]=ReadIKJoint(obj,joints,count,bones,mapping,poses,joint,native[joint]) &&
+            Inverse(native[joint],inverse);
+        if(present[joint] && (reference<0 || (joint>=8 && joint<=13))) reference=joint;
+    }
+    if(reference<0) return false;
+    // Separate arm attachments may omit a shoulder or the opposite arm.
+    // Reconstruct missing origins in the same render frame so BOTH arms limit
+    // the shared chest transform, even on a palette containing only one hand.
+    Vec world{};bool queriedReference=false;
+    for(int joint=8;joint<14;++joint) if(!present[joint]) {
+        if(!queriedReference) { world=JointPoint(item,reference,0,0,0);queriedReference=true; }
+        native[joint]={firstperson::IdentityBasis(),Add(native[reference].origin,
+            Sub(JointPoint(item,joint,0,0,0),world))};
+    }
+    const Vec requested{g_ladderTorsoOffset.x,0,g_ladderTorsoOffset.z};
+    const float fraction=firstperson::GripBodyFraction(native,requested,firstperson::IdentityBasis());
+    const Frame shift{firstperson::IdentityBasis(),Scale(requested,fraction)};
+    // A fully extended arm may permit no setback. Keep the exact animation
+    // instead of re-solving its singular straight elbow for a sub-unit shift.
+    if(firstperson::Length(shift.origin)<.001f) return false;
     Frame corrections[6]{};
     for(int hand=0;hand<2;++hand) {
         const int first=hand ? 8 : 11;
-        Frame original[3]{},chain[3]{},changes[3]{};
-        bool present[3]{};int reference=-1;
-        for(int i=0;i<3;++i) {
-            Frame inverse{};
-            present[i]=ReadIKJoint(obj,joints,count,bones,mapping,poses,first+i,original[i]) &&
-                Inverse(original[i],inverse);
-            if(present[i]) reference=i;
-        }
-        if(reference<0) continue; // This attachment may contain only one arm.
-        if(!present[0] || !present[1] || !present[2]) {
-            const auto world=JointPoint(item,first+reference,0,0,0);
-            for(int i=0;i<3;++i) if(!present[i])
-                original[i]={firstperson::IdentityBasis(),Add(original[reference].origin,
-                    Sub(JointPoint(item,first+i,0,0,0),world))};
-        }
-        // Shoulders share the chest's full clearance transform. Limiting
-        // shoulder travel by native arm reach separates the upper arms from
-        // the moved torso. The anchored solve may extend the limb axially;
-        // native rung position/orientation and hand size remain exact.
-        const Frame armShift=shift;
-        for(int i=0;i<3;++i) chain[i]=Multiply(armShift,original[i]);
-        if(!firstperson::SolveArm(chain,original[2],Sub(original[1].origin,original[0].origin),
+        Frame chain[3]{},changes[3]{};
+        // Limit the chest AND sockets together, never individual shoulders.
+        // The camera still retracts fully; native rung grips and limb lengths
+        // take precedence over the requested visual chest setback.
+        for(int i=0;i<3;++i) chain[i]=Multiply(shift,native[first+i]);
+        if(!firstperson::SolveArm(chain,native[first+2],Sub(native[first+1].origin,native[first].origin),
                                  changes,nullptr,nullptr,false)) return false;
-        for(int i=0;i<3;++i) corrections[hand*3+i]=Multiply(changes[i],armShift);
+        for(int i=0;i<3;++i) corrections[hand*3+i]=Multiply(changes[i],shift);
     }
     for(int i=0;i<count;++i) {
         const int joint=mapping ? mapping[i] : i;

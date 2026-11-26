@@ -68,7 +68,9 @@ use a consistent airborne body position, without requiring a full turn to recent
 Ledge and ladder cameras have separate handling for close geometry. The TR4/5
 stop-to-hang transition turns the view with Lara's animated turn so it faces her
 hands. Finishing a mount blends back to the standing camera while head tracking
-stays responsive.
+stays responsive. Camera collision retraction keeps ledge hand contacts fixed.
+Ladder chest clearance moves the chest and both shoulder sockets together only
+as far as the native arms can reach, preserving rung grips and arm lengths.
 
 Some sequences temporarily use third person: swimming, cutscenes, native
 switch-use and key/puzzle-item insertion animations, and TR5 X-ray sequences.
@@ -103,11 +105,15 @@ required to reach the controllers. Very close shoulder-to-hand poses retain an
 inner singularity guard. Arm Length sets the resting proportions, not a maximum
 controller distance. Long reaches can visibly stretch the arms; this is deliberate.
 
-Lara has no independent collarbones. The solver distributes the extra extension
-through her arm segments while leaving the shoulder sockets on the torso; it
-does not move her chest to chase the controllers. Guns, muzzle origins and flare
-lights use the same reach envelope. The original arm reference is retained so
-repeated draws cannot compound the extension. Hand poses remain unchanged.
+Lara has no independent collarbones. During ordinary grounded full-body tracking,
+the chest and both shoulder sockets can bend together slightly toward a long
+reach (up to 8 degrees and 6 cm of shoulder travel). The hips and feet stay put,
+and the correction preserves headset clearance. Any remaining extension is
+shared in proportion to the upper arm and forearm lengths, with less extra
+stretch near full reach. Hands still follow the controllers without an outward
+reach limit. Guns, muzzle origins and flare lights use the same reach envelope.
+The original arm reference is retained so repeated draws cannot compound the
+extension. Hand poses remain unchanged.
 
 Native holster animations, climbing contacts and the native landing-animation
 handoff retain their existing behavior. This change does not adjust roomscale
@@ -1204,7 +1210,7 @@ jump priority also applies in third person.
 
 | Change | Current status |
 |---|---|
-| Chest obstructs the view while climbing rungs | Use the 80-unit ladder chest clearance with shoulders attached to the shifted torso. Arms may extend to retain native rung grips; hand size and orientation remain unchanged. Body stays visible; no full-body IK setting change. |
+| Arms stretch away from walls while climbing | Ladder chest clearance is limited by both arms' native reach, with shoulders attached and hands fixed on the rungs. Camera retraction also preserves ledge grips. Body stays visible; no full-body IK setting change. |
 | Torso/chest obstructs the view near walls | October 11 follow-up: preserve the rendered body relative to the collision-adjusted eye. The first attempt kept world placement fixed and let the camera retreat into the torso; it is superseded. See [wall proximity](#first-person-torso-at-walls-2026-10-11). |
 | Looking straight down rotates the torso | October 11: hold the last reliable headset heading near vertical, with hysteresis when looking back up. Full camera pitch/roll tracking remains active. See [heading and height](#vertical-view-heading-and-system-height-calibration-2026-10-11). |
 | Right System recenter height calibration | October 11: runtime seated/standing origin resets now recalibrate the shared headset/controller neutral, compensate origin yaw and preserve the standing body anchor. See [heading and height](#vertical-view-heading-and-system-height-calibration-2026-10-11). |
@@ -9573,3 +9579,23 @@ Tests reproduce the previous ladder wall bypass and long-offset camera snap,
 and cover standing, jump/fall transitions, crate tops, both tracked-lean policies,
 interpolated poses, ladder limb connections and native landing-camera behavior.
 This is automated coverage, not an in-headset guarantee for every level's geometry.
+
+### Climbing arm reach (2026-11-26)
+
+TR4/5 ladder clearance now limits the shared chest/shoulder translation to the
+reach of both native arms. This replaces the axial extension described above:
+the shoulders stay attached, the wrists retain their native rung position and
+orientation, and each arm segment keeps its native length. Fully extended arms
+keep their original pose. Camera collision retraction remains fully active;
+the chest may consequently sit closer to the eye than the requested setback.
+
+Ledge hangs, shimmies, mounts and monkey bars no longer translate the whole
+skeleton when collision retracts the camera. Full-body IK uses the existing
+fixed-contact torso solve; with it disabled, the authored animation is retained.
+Free controller hands keep the separate torso-assisted reach behavior.
+
+`tools/build_climbing_reach_tests.cmd` exercises production render palettes for
+TR4/5, 15/33 joints, straight/asymmetric bent arms, turns, camera retreats through
+512 units, all supported grip states, repeated stereo draws and IK on/off.
+The tests verify native contacts, shoulder attachment, limb lengths, third-person
+restoration and unchanged camera/gameplay state. Headset validation is pending.

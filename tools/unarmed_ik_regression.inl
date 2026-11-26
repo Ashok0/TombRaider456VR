@@ -862,7 +862,14 @@ void TestUnarmedIK() {
                 ApplyBodyWallClearance(itemMemory,locomotion::Rotate({0,wallRetreat},yaw));
                 Check(g_bodyWallOffset.x==0 && g_bodyWallOffset.z==0,"ladder wall retraction cannot translate native feet or rung grips");
                 float climbPalette[33*12]{};Detour_GetJoints(itemMemory,climbPalette,0);
-                const Vec offset{g_ladderTorsoOffset.x,0,g_ladderTorsoOffset.z};
+                const Vec requested{g_ladderTorsoOffset.x,0,g_ladderTorsoOffset.z};
+                Vec offset{};
+                for(int i=0;i<count;++i) if(mapping[i]==7)
+                    offset=Sub(Multiply(ReadRows(climbPalette+i*12),bind[i]).origin,
+                               Multiply(ReadRows(fixture+i*12),bind[i]).origin);
+                const float travel=Dot(offset,requested)/Dot(requested,requested);
+                Check(travel>=-.001f && travel<=1.001f && nearVec(offset,Scale(requested,travel)),
+                      "ladder chest uses only a reachable fraction of requested clearance");
                 for(int i=0;i<count;++i) {
                     const auto original=Multiply(ReadRows(fixture+i*12),bind[i]);
                     const auto actual=Multiply(ReadRows(climbPalette+i*12),bind[i]);
@@ -872,7 +879,7 @@ void TestUnarmedIK() {
                               "ladder torso clearance leaves pelvis feet and leg animation native");
                     if(joint==7 || joint==14)
                         Check(nearVec(actual.origin,Add(original.origin,offset)),
-                              "ladder torso keeps safe camera clearance independently of arm reach");
+                              "ladder chest and head share the reach-limited clearance");
                     if(joint==10 || joint==13) {
                         Check(nearVec(actual.origin,original.origin),"ladder hand remains on its authored rung");
                         for(int r=0;r<3;++r) for(int c=0;c<3;++c)
@@ -902,13 +909,16 @@ void TestUnarmedIK() {
                         const auto correction=Multiply(actual[segment],inverse);
                         Check(std::fabs(firstperson::Length(Transform(correction.basis,across))-1.f)<.001f &&
                               std::fabs(firstperson::Length(Transform(correction.basis,Cross(axis,across)))-1.f)<.001f,
-                              "ladder reach extends limb length without widening arm meshes");
+                              "ladder clearance preserves arm mesh thickness");
                         Check(firstperson::Finite(actual[segment]),"ladder arm solve remains finite");
                         nativeLength+=firstperson::Length(bone);
                         solvedLength+=firstperson::Length(Sub(actual[segment+1].origin,actual[segment].origin));
+                        Check(std::fabs(firstperson::Length(Sub(actual[segment+1].origin,actual[segment].origin))-
+                                        firstperson::Length(bone))<.02f,
+                              "ladder clearance preserves each native arm segment length");
                     }
-                    Check(solvedLength<=nativeLength+firstperson::Length(offset)+.01f,
-                          "ladder arm extends only as required by torso clearance");
+                    Check(std::fabs(solvedLength-nativeLength)<.03f,
+                          "ladder clearance cannot stretch arms away from the wall");
                 }
             }
             if(count==33) {
