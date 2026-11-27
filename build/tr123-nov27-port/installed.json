@@ -1,0 +1,8 @@
+{
+  "source": "C:\\dev\\TombRaider123VR",
+  "sourceFiles": 26,
+  "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered",
+  "backup": "C:\\dev\\TombRaider456VR\\build\\tr123-nov27-port\\before-install-20261127-081831",
+  "dllSHA256": "551508a9842d12a172624d0eb489d98499bb2ca685472a4ff5ff1c99f5cf90cd",
+  "firstPersonWallCollision": 0
+}

@@ -1,0 +1,4 @@
+valveIndexControllers 0 1
+firstPersonAnchorZ 144 140
+firstPersonArmLengthPercent 100 80
+firstPersonBodyForwardCm 0 10

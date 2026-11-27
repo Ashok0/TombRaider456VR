@@ -1,0 +1,132 @@
+[
+  {
+    "path": "src\\BodyFollower.h",
+    "before": "b6a4bf706125871a9cef35f2212d4323ae05d517ae4f676487fa69def3be9159",
+    "after": "0af0c4e529dbbed7a6e04f99c5b4f38072f45b820f7eb771740ff74358bbbc05"
+  },
+  {
+    "path": "src\\ControllerBodyAnchor.h",
+    "before": "6e82758b98725cd82b47ec49ae93e4226f583f94b872afb413e1e4fbb6e7d32b",
+    "after": "88053dae68293b28a7181e894d566400e9a8048b700e543da4475a4a249c96d0"
+  },
+  {
+    "path": "src\\ControllerBodyAnchor.inl",
+    "before": "e5f5ec27f49b04784cc53e82b8bd31c6055e62fd9dae981f631e9d56d1f14ff7",
+    "after": "b3a34fdfd845a65bebd6566cc78851b1d384ced72ed286a10b923cd8051eaad7"
+  },
+  {
+    "path": "src\\FirstPerson.cpp",
+    "before": "b28d960086366cf70015d9430bff6407c8fc319ea2fac8e05117c0566b7adfe7",
+    "after": "20f3761a8389d488aa07700219de6cb26e8bf14e4fde294ba926b7de4f7c4880"
+  },
+  {
+    "path": "src\\FirstPersonBodyIK.h",
+    "before": "615da10b30ed740fd7ec655e7c463b22b7b7f131d609fc71fb4fbc532ff9cd0b",
+    "after": "73e4afd22c23767ffb891847892f2551a84e1d6448c64020cd8bf5ed3d81d815"
+  },
+  {
+    "path": "src\\FirstPersonClearance.h",
+    "before": "46334b5df75f5ad6e26df285df5d18e620a397ed63b18408cdec19daa9dbe3d3",
+    "after": "7a779b19e2c0439f2f61275405b9dc7cb1ac216031c14797e4f30d52b771ec0d"
+  },
+  {
+    "path": "src\\FirstPersonStabilization.h",
+    "before": "3b337a30f73d2ba70d86f7861b04298e87bab15de07b0d0b733fccd1715a1234",
+    "after": "56741a3bba11a55448dab39f1c0dd1775c030135903f2bf856ca81b66f8ed005"
+  },
+  {
+    "path": "src\\JumpBodyBlend.h",
+    "before": null,
+    "after": "eb8a02daa64c791de44f2ed2b2517faa4dc4931eaba4b7440ee7a185d73ac6a4"
+  },
+  {
+    "path": "src\\PhysicalHolster.h",
+    "before": "d5e27ada2d3094263da32fd135d1a2adf1a5714a2796ee20581a0f9ccb606625",
+    "after": "0ad73102d4a0b02a7b3283eb16282666697dd8cb39ab23563df5568333330fb0"
+  },
+  {
+    "path": "src\\TorsoClearance.h",
+    "before": "30139ee01bbd5d2e8b81f651d3bd1b01700ef0b48efb7f188b16edb8ea27c986",
+    "after": "4b39f8c7dc2f530ed680c83bc1f9bef491f6251ed482d4800115e2dfda5c4cee"
+  },
+  {
+    "path": "src\\VRSystem.cpp",
+    "before": "96a2bfb8a56363ad3a8fd428fb0bb47777b7ee3577b37485bf30a24e6a0d29b2",
+    "after": "61db08a09810f4035d359a7dc8b891ff644a8cf4ef72faf3636cc6a74d1e93d1"
+  },
+  {
+    "path": "src\\VRSystem.h",
+    "before": "22ee7c21cfa64290825fa89071a21e4361f28d9d0ac3436a8ca97ce7481fc995",
+    "after": "fa87bef82f7addb4856a4fbf0dec93a8908f7d5dde7416ffe0731fc74995d019"
+  },
+  {
+    "path": "tests\\body_transition_selftest.h",
+    "before": "e303b6e6d60d1c52f17c9cbe7a92a30f1f64fc583a3ea52ab4271c4be9ae2eea",
+    "after": "87e40ce4fb4cb537b88e8a42cdd42844458d354c5119dbdf89e7f54939f07287"
+  },
+  {
+    "path": "tests\\build_nov27_port_tests.cmd",
+    "before": null,
+    "after": "ece5247d05b954cb3e6865942c6d12c496955ffb47a1de6667d808afdece33cf"
+  },
+  {
+    "path": "tests\\camera_clearance_selftest.h",
+    "before": "1f63aef50447af595e38802b27f212b400da320d4e3282098d256e6d7bd92c8b",
+    "after": "fd86dfe709883b8af7deb3c84dda167694dc232c43b8c522c6a55293955565cb"
+  },
+  {
+    "path": "tests\\crouch_selftest.h",
+    "before": "4841e76a0e7dcd157e0bfc3dc179ddbcbbe5f210368b8b504a1c381f6f9d503a",
+    "after": "930265ca3e9a583a522e9d5c499beb6968eacbe35bb339a67f4a2f71f591a878"
+  },
+  {
+    "path": "tests\\jump_arm_selftest.h",
+    "before": "51f890d730b169596ca069d76ec40d77e3106b62657ab592b0d4a1c8c1c19e6c",
+    "after": "155a55fc4c5ed870c4de52cbc1fedcf9ffae83157bacb06d4d5bbe312ac84945"
+  },
+  {
+    "path": "tests\\jump_body_blend_test.cpp",
+    "before": null,
+    "after": "3fd01e09838a5e24f92a2aede983d854b6464204c67cf009dcebd9a79e52a3c7"
+  },
+  {
+    "path": "tests\\jump_body_centering_selftest.h",
+    "before": "f37c8766218f99d5ad18fd7f9b96756a288e02a6789c47cf2b43048f1b183a1d",
+    "after": "844e78f71010c8fd5b672011efd4b3e9c8306d78ed323bb6ebceddc6e181486f"
+  },
+  {
+    "path": "tests\\locomotion_selftest.cpp",
+    "before": "45a7fcc024334eda074548d9a12bd7452bdf16055f67e13b3b2f00dd8d3c673d",
+    "after": "9216a1309e9575ddc0bcb40b50c952ef9afc03ade103c9c23380027310fcb2ba"
+  },
+  {
+    "path": "tests\\nov27_port_integration_test.cpp",
+    "before": null,
+    "after": "4c0aba6a77bfca5271f289b00a78ee7d36fb62790f650b5e1c26603a96b6f76e"
+  },
+  {
+    "path": "tests\\physical_turn_centering_test.cpp",
+    "before": null,
+    "after": "0f7c84a1fbd61176682b2a1a026aabd368287a6d59d9ba43a25816affe8f5227"
+  },
+  {
+    "path": "tests\\standing_neck_clearance_tests.cpp",
+    "before": null,
+    "after": "7151c71efe03f6a4079361e94d5b896a23f9afae2193480c6abe49007c32cd4a"
+  },
+  {
+    "path": "tests\\tracking_selftest.cpp",
+    "before": "5b3af48c220048b463a77fba60cd15a1266af91a630065018dfc3920a732178b",
+    "after": "2a66fefcf07a9f09fdc13dabb7f640a6cbe0c6039bd95dacef4ccc46deb2fa06"
+  },
+  {
+    "path": "README.md",
+    "before": "0352b93531ae2b8cba0b5303be32cc0101b9551c8f82293355a903af92c8ce29",
+    "after": "87ef05710ccbdab1638a6987b7b44353295b00135ef9d052b0f52a75bfef2c6a"
+  },
+  {
+    "path": "TombRaiderVR.vcxproj",
+    "before": "da954bf597da177da260fb063163ea3fdfcd5ddd05eb566fb4512b70205a43eb",
+    "after": "cca22a46ceffcbd953e7c6e13d3e12a38b8782af8c37357cc456749ccef91525"
+  }
+]

@@ -9767,3 +9767,25 @@ within the standing filter's 3 mm deadzone, without moving the native collision
 root or adding torso roll. The immediate-height assertion fails with the
 previous build. Crouch, hanging, jump, wall-clearance and stick-turn
 regressions also pass. Meta headset validation is pending.
+
+### Neck clearance while finishing a stand-up (2026-11-27)
+
+The reported session contained rising frames where an inherited torso bend
+made measured eye/neck overlap worse. Holding the correction with stationary
+controllers could also freeze it before the native standing pose finished
+changing. This made neck visibility depend on the preceding crouch pose and
+the timing of the controller hold.
+
+Torso clearance now retains a held bend only while it is safe. If smoothing
+a release or direction change would leave worse overlap, the existing bounded
+correction takes effect immediately. Safe releases still ease out; the maximum
+bend remains 12 degrees. Camera height, calibration, pelvis and legs are
+unchanged. Deep unreachable overlaps retain the best bounded pose rather than
+stretching the body.
+
+`tools/build_standing_neck_tests.cmd` reproduces the held stand-up failure on
+the previous code and passes 25,236 checks with the fix, including correction
+reversals, 60/90/120 Hz, both world scales and repeated stereo draws. Production
+crouch tests now include measured torso bounds and validate clearance after
+tracked-arm solving. Movement transitions, torso reach and System recenter
+tests also pass. Headset confirmation of the visible neck fix is pending.

@@ -1,0 +1,1443 @@
+--- src\BodyFollower.h
++++ src\BodyFollower.h
+@@ -323,7 +323,7 @@
+     uint64_t serial=0;
+     double time=0;
+     float yaw=0,base=0,phase=0,stepWeight=0,pendingPhysicalTurn=0;
+-    Vec root{},nativeRoot{},lastPivot{};
++    Vec root{},nativeRoot{},lastPivot{},stepDirection{0,0,1};
+     void Reset() { *this={}; }
+     // Cached yaw belongs to cached base, which can lag a native roll or stick
+     // turn until rendering resumes. Queries must name the frame they need.
+@@ -336,7 +336,8 @@
+            !Finite({IdentityBasis(),goal}) || !Finite({IdentityBasis(),native})) { Reset();return; }
+         if(!valid || now<time || now-time>.25 || Length(Sub(native,nativeRoot))>2) {
+             valid=true;turning=stepping=false;serial=frame;time=now;
+-            yaw=headYaw;base=artificialYaw;root=Flat(goal);nativeRoot=native;lastPivot=Flat(turnPivot);stepWeight=0;pendingPhysicalTurn=0;
++            yaw=headYaw;base=artificialYaw;root=Flat(goal);nativeRoot=native;lastPivot=Flat(turnPivot);phase=stepWeight=0;pendingPhysicalTurn=0;
++            stepDirection=YawVector({0,0,1},headYaw);
+             supportedHands=handsForward;physicalLocked=true;return;
+         }
+         // Transport the IK footprint with the accepted body anchor before
+@@ -348,6 +349,7 @@
+         }
+         const float turn=BodyAngle(artificialYaw-base);
+         if(turn!=0) {
++            stepDirection=YawVector(stepDirection,turn);
+             pendingPhysicalTurn=0;physicalLocked=true;
+             yaw=BodyAngle(yaw+turn);
+             root=Add(Flat(turnPivot),YawVector(Sub(root,Flat(turnPivot)),turn));
+@@ -411,10 +413,14 @@
+             const float excess=std::max(0.f,distance-(moving ? 0.f : settleRadius));
+             move=Scale(offset,std::min(excess,s.followSpeed*dt)/distance);root=Add(root,move);
+         }
+-        const float stride=Length(move)+std::fabs(change+physical)*.12f;
++        // Only accepted physical translation drives the inferred walking legs.
++        // Turning in place and stick travel must not start a roomscale stride.
++        const float stride=moving ? 0.f : Length(move);
++        if(stride>.00001f) stepDirection=Scale(move,1/stride);
+         phase=std::fmod(phase+stride*15.f,6.28318530718f);
+-        const float weight=!moving && stride>.0001f ? 1.f : 0.f;
++        const float weight=dt>0 ? std::clamp(stride/(dt*.18f),0.f,1.f) : 0.f;
+         stepWeight+=(weight-stepWeight)*(1-std::exp(-12*dt));
++        if(weight==0 && stepWeight<.001f) stepWeight=0;
+     }
+ };
+ struct RoomscaleFollower {
+--- src\ControllerBodyAnchor.h
++++ src\ControllerBodyAnchor.h
+@@ -52,6 +52,9 @@
+     float base=0,yaw=0,height=0,motionYaw=0;
+     int reason=0;float handTravel[2]{};
+     Vec visualHead{},visualOffset{},visualCorrection{};
++    // Final horizontal mesh placement is separate from the posture solver's
++    // established anchor. Cosmetic turn centering must not change hip height.
++    Vec renderHead{},renderOffset{};
+     Vec hands[2]{},sampleHands[2]{},sampleEye{},offset{},head{},motionEye{},consumedTravel{};
+     float sampleHeadYaw=0,sampleGazeYaw=0;double headOnlySince=-1;
+     Vec placementHands[2]{},placementEye{},placementNeck{},placementAnchor{},neutralEyeOffset{};
+@@ -101,6 +104,7 @@
+             // Only VRSystem's pending eye translation is counter-rotated.
+             const bool carryVisual=turn && now>=time && now-time<=.5;
+             const Vec carriedOffset=carryVisual ? visualOffset : Vec{};
++            const Vec carriedRenderOffset=carryVisual ? renderOffset : Vec{};
+             const Vec calibratedEyeOffset=neutralEyeOffset;
+             *this={};valid=true;held=true;serial=frame;time=moved=referenceTime=rotated=now;base=artificial;
+             // Recentring while looking down makes calibrated height drop zero.
+@@ -114,6 +118,7 @@
+                 visualOffset=carriedOffset;visualHead=Sub(eye,visualOffset);
+                 visualCorrection=Sub(visualHead,head);neutralEyeOffset=calibratedEyeOffset;
+             }
++            renderOffset=carriedRenderOffset;renderHead=Sub(eye,renderOffset);
+             motionPivot=Sub(head,YawVector({0,0,std::clamp(neckMetres,0.f,.4f)},bodyYaw));yaw=bodyYaw;height=eye.y;reason=turn ? 4 : 0;
+             CapturePlacement(eye,walkEye,left,right,headYaw,neckOffset);
+             stepIntent.Capture(walkEye,left,right,now);
+@@ -446,6 +451,7 @@
+         // Cosmetic centering must never alter the physical anchor consumed by
+         // collision/roomscale movement. Preserve its independent lean history.
+         const bool visualTravel=translation || (translating && translationCoherent && freshHands && !quietHands);
++        const Vec previousVisualHead=visualHead;
+         if(walking || Length(headForward)<=.1f) {
+             visualCorrection={};visualHead=head;
+         } else if(visualTravel || rotation || recoveringOpposed) {
+@@ -460,6 +466,17 @@
+             if(distance>0) visualHead=Add(visualHead,Scale(travel,std::min(distance,limit)/distance));
+         }
+         visualOffset=Flat(Sub(eye,visualHead));
++        // Carry the old posture anchor's movement, then retire turn residuals
++        // only in the final render placement. Neither this correction nor its
++        // height can feed back into body size, standing contacts or crouching.
++        renderHead=Add(renderHead,Flat(Sub(visualHead,previousVisualHead)));
++        if(rotation || visualTravel || walking) {
++            const Vec target=rotation ? Add(walkEye,YawVector(neutralEyeOffset,bodyYaw)) : visualHead;
++            const Vec gap=Flat(Sub(target,renderHead));const float distance=Length(gap);
++            const float limit=currentHeadTravel+(rotation ? 1.35f : .5f)*dt;
++            if(distance>0) renderHead=Add(renderHead,Scale(gap,std::min(distance,limit)/distance));
++        }
++        renderOffset=Flat(Sub(eye,renderHead));
+     }
+ };
+ }
+--- src\ControllerBodyAnchor.inl
++++ src\ControllerBodyAnchor.inl
+@@ -64,3 +64,9 @@
+     const auto offset=physical ? g_controllerBodyAnchor.offset : g_controllerBodyAnchor.visualOffset;
+     right-=offset.x;forward-=offset.z;
+ }
++
++void BodyRenderTrackingOffset(float& right,float& forward) {
++    UpdateControllerBodyAnchor();VR().FirstPersonViewOffset(right,forward);
++    right-=g_controllerBodyAnchor.renderOffset.x;
++    forward-=g_controllerBodyAnchor.renderOffset.z;
++}
+--- src\FirstPerson.cpp
++++ src\FirstPerson.cpp
+@@ -32,6 +32,7 @@
+ #include "LedgeCatchHaptics.h"
+ #include "JumpLanding.h"
+ #include "JumpArmIK.h"
++#include "JumpBodyBlend.h"
+ 
+ #include <windows.h>
+ #include <intrin.h>
+@@ -285,6 +286,7 @@
+ stabilization::RenderTurn g_renderTurn;
+ stabilization::GroundEye g_groundEye;
+ stabilization::StanceEye g_stanceEye;
++stabilization::GripEyeAlignment g_gripEye;
+ bool g_crouchDrive=false;
+ float g_crouchTravelYaw=0;
+ stabilization::MountBodyTransition g_mountBodyTransition;
+@@ -445,6 +447,7 @@
+ bool HasControllerBodyAnchor();
+ bool BodyControllersPermitTravel();
+ void BodyTrackingOffset(float& right,float& forward,bool physical=false);
++void BodyRenderTrackingOffset(float& right,float& forward);
+ firstperson::BodySizeCalibration g_bodySize;
+ firstperson::AutoBodyCalibration g_autoBodyCalibration;
+ firstperson::TorsoPoseFilter g_torsoPose;
+@@ -457,6 +460,7 @@
+ firstperson::BodyVisibilityRecovery g_bodyVisibility;
+ firstperson::JumpLanding g_jumpLanding;
+ firstperson::GroundGaitReference g_jumpBodyReference;
++firstperson::JumpBodyBlend g_jumpBodyBlend;
+ int g_jumpBodyObject=-1;
+ bool g_bodyWristSeamScope=false;
+ uint32_t g_bodyWristSeamMask=0;
+@@ -476,22 +480,22 @@
+     s.leanRadius=Cfg().firstPersonBodyLeanRadiusMetres;s.leanRelease=s.leanRadius*.6f;
+     s.followSpeed=Cfg().firstPersonBodyFollowSpeedMetres;return s;
+ }
+-void ResetBodyFollower() {
++void ResetBodyFollower(bool preserveFit=false) {
+     ResetControllerBodyAnchor();
+     for(auto& reach:g_connectedWeaponReach) reach={};
+-    g_torsoSurface.Reset();
++    if(!preserveFit) g_torsoSurface.Reset();
+     g_torsoClearance.Reset();
+-    g_groundTorso.Reset();
++    if(!preserveFit) g_groundTorso.Reset();
+     for(auto& arm:g_jumpArms) arm.Reset();
+-    g_mountCamera.Reset();
++    g_mountCamera.Reset();g_gripEye.Reset();
+     g_pistolRoll={};
+     g_pistolArmPose.valid=false;
+     g_bodyFollower.Reset();g_roomscaleFollower={};g_roomscaleFollowTime={};
+-    g_bodySize.Reset();g_bodySizeObject=-1;
++    if(!preserveFit) { g_bodySize.Reset();g_bodySizeObject=-1; }
+     g_torsoPose.Reset();
+     g_groundGait.Reset();g_groundGaitObject=-1;
+     g_bodyLanding=false;g_bodyVisibility={};
+-    g_jumpLanding.Reset();g_jumpBodyReference.Reset();g_jumpBodyObject=-1;
++    g_jumpBodyBlend.Reset();g_jumpLanding.Reset();g_jumpBodyReference.Reset();g_jumpBodyObject=-1;
+     g_bodyWristSeamMask=0;
+     g_pistolAnimation.Reset();
+     g_heightCrouch={};g_physicalCrouchCamera=false;
+@@ -777,7 +781,7 @@
+     firstperson::ClampEyeToWall(body,head,
+         [&](int32_t x,int32_t z,int32_t clearX,int32_t clearZ) {
+         RoomCollision coll{};
+-        coll.radius = 64;
++        coll.radius = firstperson::EyeWallRadius;
+         // Eye clearance must not treat the empty space over a ledge as a wall.
+         // Floor and ceiling obstruction are tested at the rendered eye height.
+         coll.badPos = 32767;
+@@ -2242,7 +2246,7 @@
+     if(!ReadIKJoint(obj,joints,count,bones,mapping,poses,0,pelvis) ||
+        !ReadIKJoint(obj,joints,count,bones,mapping,poses,14,head)) return false;
+     const auto camera=BodyPaletteCameraOrigin(item,head);
+-    locomotion::Vec view{};BodyTrackingOffset(view.x,view.z);
++    locomotion::Vec view{};BodyRenderTrackingOffset(view.x,view.z);
+     view=locomotion::Rotate(view,g_heading.base)*LiveWorldUnitsPerMetre();
+     const auto anchor=locomotion::Rotate(g_groundEye.bodyLocal,BodyPlacementHeading(item));
+     stabilization::OffsetBodyPalette(joints,count,{
+@@ -2257,7 +2261,7 @@
+     const float heading=g_bodyFollower.valid ? g_bodyFollower.WorldYaw(g_heading.base) :
+         locomotion::Radians(reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos)->y_rot);
+     const auto anchor=locomotion::Rotate(g_groundEye.bodyLocal,heading);
+-    locomotion::Vec view{};BodyTrackingOffset(view.x,view.z);
++    locomotion::Vec view{};BodyRenderTrackingOffset(view.x,view.z);
+     view=locomotion::Rotate(view,g_heading.base)*LiveWorldUnitsPerMetre();
+     // Cancel horizontal animation/root settling before the user's offset and
+     // hand IK. The stable eye carries intentional travel, turns and roomscale.
+@@ -2431,6 +2435,23 @@
+         std::fabs(g_bodySize.units-LiveWorldUnitsPerMetre())<.01f ? g_bodySize.factor : 1.f;
+ }
+ 
++bool BlendJumpBody(uint8_t* item,const void* model,motiongun::Frame (&pose)[15],motiongun::Vec camera,int mode) {
++    const bool mainBody=g_bodySkinScope &&
++        (*reinterpret_cast<const uint32_t*>(item+off::item_mesh_bits)&0x49)==0x49;
++    if(!Cfg().firstPersonFullBodyIK || !Cfg().firstPersonMovementStabilization ||
++       !g_groundEye.valid || (mode==0 && (!CanFitStandingBody(item) || FullBodyGripState(item)))) {
++        if(mainBody) g_jumpBodyBlend.Reset();
++        return true;
++    }
++    const auto& pos=*reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos);
++    const auto& prev=*reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos_prev);
++    const float t=std::clamp(*Ptr<int32_t>(g_boundDll->frameFrac),0,256)/256.f;
++    const motiongun::Frame reference{
++        firstperson::RotationMatrix(firstperson::AxisRotation({0,1,0},g_heading.base)),
++        {pose[0].origin.x,prev.y_pos+(pos.y_pos-prev.y_pos)*t-camera.y,pose[0].origin.z}};
++    return g_jumpBodyBlend.Apply(model,VR().PoseSerial(),TurnTime(),mode,mainBody,reference,pose);
++}
++
+ bool FitAirborneVisualBody(uint8_t* item,float* joints,int count) {
+     using namespace motiongun;
+     if(!CanFitAirborneBody(item) || DrawingNativeShadow()) return false;
+@@ -2450,7 +2471,6 @@
+     // the existing standing solver and hand/leg animation remains independent.
+     const bool uprightJumpReference=(state==3 || state==9 || state==15 || state==28) && g_groundTorso.valid && g_groundTorso.owner==obj &&
+         std::fabs(g_groundTorso.units-LiveWorldUnitsPerMetre())<.01f;
+-    if(size==1.f && !measured && !uprightJumpReference) { g_torsoClearance.Reset();return true; }
+     Frame native[15]{},posed[15]{},bind[15]{},correction[15]{};
+     for(int j=0;j<15;++j) {
+         if(!ReadIKJoint(obj,joints,count,bones,mapping,poses,j,native[j]) ||
+@@ -2479,6 +2499,7 @@
+     view=locomotion::Rotate(view,g_heading.base)*units;
+     const Vec eye{g_scenePose.x_pos+view.x,g_scenePose.y_pos+VR().FirstPersonVerticalOffset()*units,g_scenePose.z_pos+view.z};
+     const bool mainBody=g_bodySkinScope && (*reinterpret_cast<const uint32_t*>(item+off::item_mesh_bits)&0x49)==0x49;
++    if(!BlendJumpBody(item,obj,posed,camera,1)) return false;
+     if(measured) {
+         if(!g_torsoClearance.Apply(obj,posed,bind,Sub(eye,camera),BodyPlacementHeading(item),units,
+             VR().PoseSerial(),TurnTime(),mainBody,&g_torsoSurface)) return false;
+@@ -2499,7 +2520,11 @@
+ }
+ 
+ float VisualBodyPostureDrop(uint8_t* item) {
+-    const float drop=VR().FirstPersonPostureDrop();
++    const float stanceDrop=Cfg().firstPersonMovementStabilization && g_groundEye.valid &&
++        g_stanceEye.valid && !g_physicalCrouchCamera ?
++        std::max(0.f,g_stanceEye.height-g_groundEye.local.y)/LiveWorldUnitsPerMetre() : 0.f;
++    const float drop=VR().FirstPersonPostureDrop()+stanceDrop;
++
+     // Native fall landings retain the physical posture input used before the
+     // planted-glance compensation; the camera and full-body solver dip together.
+     if(UseLandingCamera(item) || !Cfg().firstPersonMovementStabilization || !g_groundTorso.valid ||
+@@ -2543,6 +2568,13 @@
+         if(!firstperson::Finite(posed)) return false;
+         WriteRows(posed,result+j*12);
+     }
++    // Observe the authored impact pose so its exit can crossfade back to IK.
++    // Native landing contacts and timing themselves remain authoritative.
++    motiongun::Frame landingPose[15]{};
++    bool haveLandingPose=true;
++    for(int j=0;j<15;++j)
++        haveLandingPose=ReadIKJoint(obj,result,count,bones,mapping,poses,j,landingPose[j]) && haveLandingPose;
++    if(haveLandingPose) BlendJumpBody(item,obj,landingPose,BodyPaletteCameraOrigin(item,landingPose[14]),2);
+     if(Cfg().firstPersonDriftLog && g_bodySkinScope &&
+        (*reinterpret_cast<const uint32_t*>(item+off::item_mesh_bits)&0x49)==0x49) {
+         static uint64_t lastNativeLandingPose=UINT64_MAX;
+@@ -2586,6 +2618,7 @@
+     const bool airborneFit=Cfg().firstPersonFullBodyIK && !ControllerTrackingBlockedReason() && Gate() &&
+         CanFitAirborneBody(item);
+     if(!FullBodyIKReady() && !airborneFit) {
++        g_jumpBodyBlend.Reset();
+         g_torsoClearance.Reset();
+         g_bodyFollower.Reset();g_torsoPose.Reset();g_groundGait.Reset();g_bodyLanding=false; // Arm-only fallback owns its animation blend.
+         return false;
+@@ -2754,6 +2787,11 @@
+     vr::HmdMatrix34_t head{};if(!VR().HeadPose(head)) return false;
+     const Basis headRotation=Multiply(ControllerBasis(head.m,g_heading.base),inverseBody.basis);
+     const Vec forward{std::sin(heading),0,std::cos(heading)};
++    // Physical walking leaves native Lara in STOP. Add only inferred leg
++    // motion; never ask native walking animation to move the root or camera.
++    const float roomscaleGait=Cfg().firstPersonRoomscaleMove && Cfg().firstPersonMovementStabilization &&
++        state==2 && !moving && !grip && !preparingJump && !landing && !g_stanceEye.transition &&
++        VisualBodyPostureDrop(item)<.12f ? g_bodyFollower.stepWeight : 0.f;
+     if(grip) {
+         if(!firstperson::SolveBody(native,headDelta,headRotation,forward,scale,posed,true)) return false;
+     } else {
+@@ -2815,7 +2853,7 @@
+             if(!firstperson::SolveFollowingBody(sized,sizedAnchor,Add(anchorInPalette,headDelta),
+                 locomotion::Wrap(heading-nativeHeading),headRotation,forward,scale,rootOffset,
+                 firstperson::BodyChestTwist(locomotion::Wrap(headYaw-heading),BodyControllersStationary() || g_bodyFollower.supportedHands),
+-                grounded,g_bodyFollower.phase,(standing || landing) ? 0.f : g_bodyFollower.stepWeight,posed,upright,
++                grounded,0,0,posed,upright,
+                 landing ? 0.f : (Cfg().firstPersonBodyScale==0 ? g_bodySize.eyeGap : 0.f)-
+                 std::max(0.f,VR().FirstPersonHeightDrop()-VisualBodyPostureDrop(item))*scale,landing ? Vec{} : Sub(postureEye,eye),landing)) return false;
+         } else if(!firstperson::SolveBodyAtEye(native,joint,anchorInPalette,Add(anchorInPalette,headDelta),
+@@ -2837,8 +2875,11 @@
+     const Vec contacts[2]={
+         firstperson::YawVector(Scale(Sub(native[3].origin,animationRoot),1/scale),-nativeHeading),
+         firstperson::YawVector(Scale(Sub(native[6].origin,animationRoot),1/scale),-nativeHeading)};
+-    if(!g_torsoPose.Update(VR().PoseSerial(),TurnTime(),reference,eyeReference,quiet,grip,filtered,forward,
+-        quiet,VisualBodyPostureDrop(item),contacts,landing)) return false;
++    const bool stanceChanging=g_stanceEye.transition && !CanUseCrouchCamera(item) && !g_physicalCrouchCamera;
++    const bool plantedIdle=quiet && !stanceChanging;
++    if(!g_torsoPose.Update(VR().PoseSerial(),TurnTime(),reference,eyeReference,plantedIdle,grip,filtered,forward,
++        plantedIdle,VisualBodyPostureDrop(item),contacts,landing)) return false;
++
+     for(int j=0;j<15;++j) { posed[j]=filtered[j];posed[j].origin=Scale(filtered[j].origin,scale); }
+     if(!landing && Cfg().firstPersonMovementStabilization && g_groundEye.valid && CanFitStandingBody(item) &&
+        !g_groundTorso.Apply(obj,posed,body,Sub(eye,cameraOffset),scale,VisualBodyPostureDrop(item),true)) return false;
+@@ -2847,12 +2888,13 @@
+     const auto meshOffset=BodyMeshOffset(item);
+     const auto placement=Add(FixedBodyPlacement(item,posed[0].origin,cameraOffset),{meshOffset.x,0,meshOffset.z});
+     for(auto& joint:posed) joint.origin=Add(joint.origin,placement);
++    if(!BlendJumpBody(item,obj,posed,cameraOffset,0)) return false;
+     // Resolve torso/headset proximity after the configured body offset, while
+     // the calibrated hips and planted feet are already final. Shoulders follow
+     // the same rigid correction; exact tracked wrists are solved below.
+     if(!grip && !landing && Cfg().firstPersonMovementStabilization && g_groundEye.valid && CanFitStandingBody(item)) {
+         if(!g_torsoClearance.Apply(obj,posed,bind,Sub(eye,cameraOffset),heading,scale,
+-            VR().PoseSerial(),TurnTime(),mainBody,&g_torsoSurface,BodyControllersStationary())) return false;
++            VR().PoseSerial(),TurnTime(),mainBody,&g_torsoSurface,BodyControllersStationary() && !g_stanceEye.transition)) return false;
+     } else if(mainBody) g_torsoClearance.Reset();
+     const bool animatedSidearms=SidearmAnimationActive();
+     Frame trackedBodyHands[2]{};
+@@ -2918,7 +2960,7 @@
+             g_torsoClearance.measured,g_torsoClearance.angle*57.2957795f,g_torsoClearance.before,g_torsoClearance.after);
+         LogF("firstperson: body stance state=%d posture=%.3fm idle=%d recovery=%d hands=%d planted=%d follow=%.2f gait=%.2f knee-bend=(%.1f,%.1f)deg",
+             state,VisualBodyPostureDrop(item),quiet,g_torsoPose.recovering,g_bodyFollower.supportedHands,g_torsoPose.planted,g_bodyFollower.stepWeight,
+-            quiet ? 0.f : g_bodyFollower.stepWeight,
++            roomscaleGait,
+             firstperson::KneeBendDegrees(posed,1),firstperson::KneeBendDegrees(posed,4));
+     }
+     Frame reachReference[2][3]{};
+@@ -2975,6 +3017,10 @@
+             }
+         }
+     }
++    // Add inferred steps only after the standing filters and tracked upper
++    // body are final. Foot lift must never release or recalibrate the torso.
++    if(!firstperson::ApplyRoomscaleLegMotion(posed,forward,scale,g_bodyFollower.phase,
++        roomscaleGait,g_bodyFollower.stepDirection)) return false;
+     // Validate every correction before touching a palette. Helpers sharing a
+     // native joint receive the same transform, including nonidentity bindings.
+     for(int joint=0;joint<15;++joint) {
+@@ -3600,7 +3646,7 @@
+             (DualMotionWeapon(weapon) ? 0 : 1) : -1;
+     if (hand<0) return original(weapon,target,extra,aim);
+     if(PhysicalHolsterOwnsWeapon() && (!g_holsters.Has(hand) ||
+-       g_holsters.hand[hand].claimed || g_holsters.hand[hand].blockTrigger)) return 0;
++       g_holsters.Transferring(hand) || g_holsters.hand[hand].blockTrigger)) return 0;
+     if (weapon<=3 && g_gunTriggers.active && !g_gunTriggers.pending[hand])
+         return 0;
+     GunPose gun{};
+@@ -4561,7 +4607,10 @@
+     g_previousBody = body;
+     const float turn = g_renderTurn.Step(TurnTime());
+     if (turn != 0) {
++        const float oldHeading=g_heading.base;
+         g_heading.Turn(turn);
++        if(Cfg().firstPersonMovementStabilization)
++            g_groundEye.Resume(true,oldHeading,g_heading.base,0);
+         VR().PivotHeadFloorOffset(turn);
+     }
+     const bool crouch=CanUseCrouchCamera(item);
+@@ -5000,6 +5049,21 @@
+             }
+             const PHD_3DPOS animatedHead=*pose;
+             UpdateLocomotion(*pose);
++            const int gripState=*reinterpret_cast<const int16_t*>(item+off::item_anim_state);
++            // Standing body fitting follows the retained tracking origin; native
++            // hanging hands cannot. Rebase that body-origin residual once on contact,
++            // preserving head-only lean and all new physical movement after the grab.
++            // Keep the correction in world space through scripted ledge half-turns.
++            if(Cfg().firstPersonMovementStabilization && Cfg().positionalTracking && Cfg().firstPersonHeadTranslation) {
++                const bool entering=(locomotion::IsLedgeHangState(gripState) && (gripState<75 || BoundGame()==3)) || (BoundGame()==3 && locomotion::IsMonkeyBarState(gripState)) || locomotion::IsLadderState(BoundGame(),gripState);
++                const bool contact=entering || (g_gripEye.active && locomotion::IsLedgeMountState(gripState,BoundGame()));
++                locomotion::Vec bodyOffset{};
++                if(contact && !g_gripEye.active) BodyTrackingOffset(bodyOffset.x,bodyOffset.z);
++                const auto consumed=g_gripEye.Consume(contact,entering,locomotion::Rotate(bodyOffset,g_heading.base),TurnTime());
++                const auto local=locomotion::Rotate(consumed,-g_heading.base);
++                VR().ConsumeHeadFloorOffset(local.x,local.z);
++            } else g_gripEye.Reset();
++
+             UpdateBlockCamera(item,*pose,TurnTime());
+             const double mountCameraTime=TurnTime();
+             UpdateMountCamera(item,*pose,mountCameraTime);
+@@ -5018,7 +5082,7 @@
+             g_unarmedTwist[0]={}; g_unarmedTwist[1]={};
+             g_scenePoseValid=false;
+             g_ladderTorsoOffset={};
+-            g_stanceEye.Reset();
++            g_stanceEye.Reset();g_gripEye.Reset();
+             g_bodyVisualOffset={};
+     g_bodyWallOffset={};
+             g_mountBodyTransition.Reset();
+@@ -5439,7 +5503,9 @@
+         static bool held = false;
+         const bool down = (GetAsyncKeyState(Cfg().firstPersonRecenterKey) & 0x8000) != 0;
+         if (down && !held) {
+-            ResetBodyFollower();ResetPhysicalHolsters();
++            const bool preserveFit=g_active && g_scenePoseValid && g_groundTorso.valid &&
++                std::fabs(g_groundTorso.units-LiveWorldUnitsPerMetre())<.01f;
++            ResetBodyFollower(preserveFit);ResetPhysicalHolsters();
+             g_autoBodyCalibration.pending=g_autoBodyCalibration.waiting=false;
+             ResetPhysicalSwitch(); ResetPhysicalFlareThrow(); VR().RecenterHead();
+             g_dragPrevious = g_dragCurrent = g_dragShown = {};
+@@ -5483,7 +5549,11 @@
+ }
+ 
+ void FirstPersonTrackingOriginChanged(float yawCorrection) {
+-    ResetBodyFollower();ResetPhysicalHolsters();
++    // Tracking origins change coordinates, not the established model fit.
++    const bool preserveFit=g_active && g_scenePoseValid && g_groundTorso.valid &&
++        std::fabs(g_groundTorso.units-LiveWorldUnitsPerMetre())<.01f;
++    ResetBodyFollower(preserveFit);ResetPhysicalHolsters();
++    g_autoBodyCalibration.pending=g_autoBodyCalibration.waiting=false;
+     ResetPhysicalSwitch();
+     const float oldBase=g_heading.base;
+     g_heading.base=locomotion::Wrap(oldBase+yawCorrection);
+--- src\FirstPersonBodyIK.h
++++ src\FirstPersonBodyIK.h
+@@ -460,4 +460,33 @@
+     for(int j=0;j<15;++j) pose[j]=result[j];
+     return true;
+ }
++// A final visual leg layer, outside all standing/calibration filters. Keep
++// pelvis, torso, head and tracked arms byte-for-byte unchanged by each step.
++inline bool ApplyRoomscaleLegMotion(Frame (&pose)[15],Vec forward,float scale,
++                                   float phase,float weight,Vec direction) {
++    if(weight==0) return true;
++    if(!std::isfinite(scale+phase+weight) || scale<=1) return false;
++    Vec travel{};if(!Unit({direction.x,0,direction.z},travel)) return false;
++    weight=std::clamp(weight,0.f,1.f);
++    Frame legs[6]{};
++    for(int leg=0;leg<2;++leg) {
++        const int first=1+leg*3;
++        const Frame chain[3]={pose[first],pose[first+1],pose[first+2]};
++        Frame foot=chain[2],changes[3]{};
++        const float wave=std::sin(phase+leg*3.14159265359f);
++        foot.origin=Add(foot.origin,Scale(travel,wave*.055f*scale*weight));
++        foot.origin.y-=std::max(0.f,wave)*.035f*scale*weight;
++        const float a=Length(Sub(chain[1].origin,chain[0].origin)),b=Length(Sub(chain[2].origin,chain[1].origin));
++        const Vec toFoot=Sub(foot.origin,chain[0].origin);Vec axis{};
++        const float distance=Length(toFoot);
++        if(a<.001f || b<.001f || !Unit(toFoot,axis)) return false;
++        foot.origin=Add(chain[0].origin,Scale(axis,std::clamp(distance,std::fabs(a-b)+.001f,a+b-.001f)));
++        if(!SolveArm(chain,foot,forward,changes,nullptr,nullptr,false)) return false;
++        for(int j=0;j<3;++j) legs[leg*3+j]=Multiply(changes[j],chain[j]);
++        legs[leg*3+2]=foot;
++    }
++    for(const auto& joint:legs) if(!Finite(joint)) return false;
++    for(int j=0;j<6;++j) pose[j+1]=legs[j];
++    return true;
++}
+ } // namespace tr::firstperson
+--- src\FirstPersonClearance.h
++++ src\FirstPersonClearance.h
+@@ -4,6 +4,9 @@
+ #include <cmath>
+ 
+ namespace tr::firstperson {
++// Small horizontal reserve reduction; vertical protection stays at 64 units.
++inline constexpr int EyeWallRadius = 56;
++
+ // World Y points down. Clamp the final tracked eye, then remove the tracking
+ // contribution again because stereo adds it after the scene camera hook.
+ inline double RollEyeAboveFloor(double anchorY,double trackedRise,int32_t bodyY,
+--- src\FirstPersonStabilization.h
++++ src\FirstPersonStabilization.h
+@@ -188,26 +188,54 @@
+     }
+ };
+ // Smooth stance height relative to the body, leaving native vertical travel intact.
++struct GripEyeAlignment {
++    bool active=false;
++    double start=0,time=0;
++    float applied=0;
++    locomotion::Vec offset{};
++    void Reset() { *this={}; }
++    locomotion::Vec Consume(bool contact,bool enteringAllowed,locomotion::Vec bodyOffset,double now) {
++        if(!contact || !std::isfinite(now+bodyOffset.x+bodyOffset.z) ||
++           (active && (now<time || now-time>.5))) { Reset();return {}; }
++        if(!active) {
++            if(!enteringAllowed || locomotion::Length(bodyOffset)>1) return {};
++            active=true;start=now;offset=bodyOffset;
++        }
++        time=now;
++        const float t=float(std::clamp((now-start)/.18,0.,1.));
++        const float weight=t*t*(3-2*t);
++        const auto consumed=offset*(weight-applied);applied=weight;
++        return consumed;
++    }
++};
++
++// Smooth only the stance-height change, never physical tracking or collision
++// movement. Crouched animation bob is replaced by a fixed low eye height.
+ struct StanceEye {
+-    bool valid=false,transition=false;
+-    float height=0;
+-    double time=0;
++    bool valid=false,transition=false,crouch=false,blending=false;
++    float height=0,from=0,goal=0;
++    double time=0,start=0;
+     void Reset() { *this={}; }
+     float Apply(float target,bool crouched,double now) {
+-        if(!valid || !std::isfinite(now) || now<time) {
+-            valid=true;height=target;time=now;transition=crouched;return height;
+-        }
+-        if(crouched || transition) {
+-            const float step=float(std::clamp(now-time,0.0,.05))*3000.f;
+-            height+=std::clamp(target-height,-step,step);
+-            transition=crouched || height!=target;
+-        } else height=target;
++        if(!valid || !std::isfinite(now+target) || now<time) {
++            valid=true;height=from=goal=target;time=start=now;
++            crouch=transition=crouched;blending=false;return height;
++        }
++        if(crouched!=crouch || ((crouched || blending) && target!=goal)) {
++            from=height;goal=target;start=now;blending=true;crouch=crouched;
++        }
++        if(blending) {
++            // The same rendered height drives body posture. A bounded eased
++            // rise replaces the near-instant camera step followed by IK lag.
++            const float t=float(std::clamp((now-start)/(crouched ? .20 : .32),0.,1.));
++            height=from+(goal-from)*t*t*(3-2*t);
++            if(t>=1) {height=goal;blending=false;}
++        } else height=goal=target;
++        transition=crouched || blending;
+         time=now;return height;
+     }
+ };
+ 
+-// Keep a standing eye reference across grounded animation frames. Physical
+-// body turns do not rotate this offset a second time; artificial turns do.
+ struct GroundEye {
+     bool valid = false;
+     Point local{};
+--- src\JumpBodyBlend.h
++++ src\JumpBodyBlend.h
+@@ -0,0 +1,85 @@
++#pragma once
++#include "BodyFollower.h"
++
++namespace tr::firstperson {
++// Blend animation ownership, not locomotion or tracking. Joint-local directions
++// retain bone lengths; the reference follows native vertical jump travel live.
++struct JumpBodyBlend {
++    const void* owner=nullptr;
++    bool valid=false,blending=false;
++    int mode=0;
++    uint64_t serial=0;
++    double time=0,start=0;
++    Frame last[15]{},from[15]{},sample[15]{};
++    void Reset() { *this={}; }
++    bool Apply(const void* model,uint64_t frame,double now,int next,bool publish,
++               const Frame& reference,Frame (&pose)[15]) {
++        constexpr int parent[15]={-1,0,1,2,0,4,5,0,7,8,9,7,11,12,7};
++        Frame inverse{};if(!std::isfinite(now) || !Inverse(reference,inverse)) return false;
++        Frame local[15]{};
++        for(int j=0;j<15;++j) {
++            if(!Finite(pose[j])) return false;
++            Frame inv=inverse;
++            if(parent[j]>=0 && !Inverse(pose[parent[j]],inv)) return false;
++            local[j]=Multiply(inv,pose[j]);
++        }
++        if(!publish) return true; // Attachment draws never seed body history.
++        if(owner!=model || !valid || now<time || now-time>.25) {
++            Reset();owner=model;valid=true;mode=next;serial=frame;time=now;
++            for(int j=0;j<15;++j) last[j]=sample[j]=local[j];
++            return true;
++        }
++        if(serial!=frame || mode!=next) {
++            if(mode!=next) {
++                // Native impact kneels and constrained contacts stay authored.
++                // Blend takeoff, ordinary landing and return from a hard landing.
++                blending=next!=2;start=now;
++                for(int j=0;j<15;++j) from[j]=last[j];
++            }
++            serial=frame;time=now;mode=next;
++            for(int j=0;j<15;++j) sample[j]=local[j];
++        }
++        const float t=blending ? float(std::clamp((time-start)/.18,0.,1.)) : 1.f;
++        if(t>=1) {
++            blending=false;
++            // Outside a transition retain the exact production palette; a
++            // hierarchy round-trip would introduce needless stereo rounding.
++            for(int j=0;j<15;++j) last[j]=local[j];
++            return true;
++        }
++        const float w=t*t*(3-2*t);
++        Frame desired[15]{};for(int j=0;j<15;++j) desired[j]=pose[j];
++        for(int j=0;j<15;++j) {
++            Frame out=sample[j];
++            if(t<1) {
++                out.basis=BlendRotation(from[j].basis,sample[j].basis,w);
++                // Restore each joint's current visual scale after quaternion blending.
++                for(int col=0;col<3;++col) {
++                    const float scale=Length({sample[j].basis.r[0][col],sample[j].basis.r[1][col],sample[j].basis.r[2][col]});
++                    for(int row=0;row<3;++row) out.basis.r[row][col]*=scale;
++                }
++                if(j==0) {
++                    // The eye fit owns horizontal body placement throughout.
++                    out.origin.y=from[j].origin.y+(out.origin.y-from[j].origin.y)*w;
++                } else {
++                    const float length=Length(sample[j].origin),before=Length(from[j].origin);
++                    if(length>.001f && before>.001f)
++                        out.origin=Scale(Transform(BlendRotation(IdentityBasis(),Align(from[j].origin,sample[j].origin),w),from[j].origin),length/before);
++                }
++            }
++            pose[j]=Multiply(parent[j]<0 ? reference : pose[parent[j]],out);
++        }
++        if(t<1 && next==0) {
++            const Frame supported[4]={pose[0],pose[7],desired[3],desired[6]};
++            if(!ReposeTorso(pose,supported,Transform(reference.basis,{0,0,1}),desired)) return false;
++        }
++        if(t>=1) blending=false;
++        for(int j=0;j<15;++j) {
++            Frame inv=inverse;
++            if(parent[j]>=0 && !Inverse(pose[parent[j]],inv)) return false;
++            last[j]=Multiply(inv,pose[j]);
++        }
++        return true;
++    }
++};
++}
+--- src\PhysicalHolster.h
++++ src\PhysicalHolster.h
+@@ -8,7 +8,7 @@
+     static constexpr float ReachMetres=.30f;
+     static constexpr float WithdrawMetres=.35f;
+     struct Hand {
+-        bool down=false, claimed=false, drawing=false, blockTrigger=false;
++        bool down=false, claimed=false, drawing=false, blockTrigger=false, nearHolster=false;
+         int slot=-1, weapon=0;
+         float startDistance=0;
+     } hand[2];
+@@ -18,6 +18,10 @@
+     unsigned mask=0;
+     void Reset() { *this={}; }
+     bool Has(int h) const { return !active || (mask&(1u<<h)); }
++    bool Transferring(int h) const {
++        const auto& p=hand[h];
++        return p.claimed && (p.drawing || p.nearHolster);
++    }
+     bool WeaponEligible(int h,int available,int status,int nativeWeapon) const {
+         const bool armed=active ? (mask&(1u<<h))!=0 :
+             status==4 && (h==1 || (nativeWeapon>=1 && nativeWeapon<=3 && !(game==3 && nativeWeapon==2)));
+@@ -53,6 +57,8 @@
+         }
+         const bool consumed=p.claimed;
+         if(p.claimed) {
++            p.nearHolster=inReach;
++            if(p.drawing || inReach) p.blockTrigger=true;
+             // Withdrawal must leave the grab volume, with at least 8 cm travel.
+             const bool draw=p.drawing && down && distance>=WithdrawMetres &&
+                 distance-p.startDistance>=.08f;
+@@ -74,8 +80,8 @@
+     }
+     bool CanFire(int h,bool trigger) {
+         auto& p=hand[h];
+-        if(!trigger && !p.claimed) p.blockTrigger=false;
+-        return Has(h) && !p.claimed && !p.blockTrigger;
++        if(!trigger && !Transferring(h)) p.blockTrigger=false;
++        return Has(h) && !Transferring(h) && !p.blockTrigger;
+     }
+ };
+ } // namespace tr::motiongun
+--- src\TorsoClearance.h
++++ src\TorsoClearance.h
+@@ -136,10 +136,15 @@
+         } else if(!shape.Capture(bind)) { if(mainBody) Reset();return true; }
+         const Vec right{std::cos(heading),0,-std::sin(heading)};
+         if(owner!=model || std::fabs(units-worldUnits)>.01f) Reset();
+-        // Looking around a held torso must not make it dodge the headset.
+-        // Retain its established bend; hand IK and real eye clipping remain live.
+-        if(mainBody && (!valid || serial!=frame) && (!holdCorrection || !valid)) {
+-            const float target=Required(shape,pose[7],pose[0].origin,right,eye,worldUnits);
++        // Hold a safe bend during stationary glances, but never freeze an
++        // overlap. The native stand-up palette can keep changing after the
++        // camera's stance transition ends and the hands become stationary.
++        if(mainBody && (!valid || serial!=frame)) {
++            const auto clearanceAt=[&](float bend) {
++                return shape.Clearance(Multiply(Bend(pose[0].origin,right,bend),pose[7]),eye,worldUnits*.05f);
++            };
++            const bool heldSafe=holdCorrection && valid && clearanceAt(angle)>=1;
++            const float target=heldSafe ? angle : Required(shape,pose[7],pose[0].origin,right,eye,worldUnits);
+             // Contact correction must keep up with a rising torso. Smoothing the
+             // attack lets the mesh penetrate until the filter catches up.
+             if(!valid || (target*angle>=0 && std::fabs(target)>std::fabs(angle))) angle=target;
+@@ -147,6 +152,13 @@
+                 const float dt=float(std::clamp(now-time,0.,.05));
+                 const float delta=(target-angle)*(1-std::exp(-12*dt));
+                 angle+=std::clamp(delta,-.78539816f*dt,.78539816f*dt); // At most 45 deg/s.
++            }
++            // Releasing or reversing a previous bend can cross the torso.
++            // Smooth only safe poses; take the bounded best correction now
++            // when interpolation would leave a worse overlap this frame.
++            if(!heldSafe) {
++                const float current=clearanceAt(angle),best=clearanceAt(target);
++                if(current<1 && best>current) angle=target;
+             }
+             owner=model;units=worldUnits;time=now;serial=frame;valid=true;
+         }
+--- src\VRSystem.cpp
++++ src\VRSystem.cpp
+@@ -262,6 +262,7 @@
+     m_poseValid = false;
+     m_headingYawValid=m_headingYawVertical=false;
+     m_runtimeRecenterPending=m_runtimeRecenterHadYaw=false;
++    m_runtimeRecenterHadHeight=false;
+     m_controllerPoseValid[0] = m_controllerPoseValid[1] = false;
+     m_haveNeutral = false;
+     m_trackingFromRuntime=Affine::Identity();
+@@ -398,10 +399,6 @@
+ 
+         // mDeviceToAbsoluteTracking is head->tracking; we want tracking->head.
+         m_headFromTracking = InvertRigid(FromHmd(pose));
+-        ApplyRuntimeRecenter();
+-        HeadYawRadians();
+-        if (!wasValid) RecenterHead();
+-        else RefreshHeadTranslation();
+     }
+ 
+     const vr::ETrackedControllerRole roles[2] = {
+@@ -416,6 +413,14 @@
+             m_controllerPose[hand] = TransformPose(m_trackingFromRuntime,poses[idx].mDeviceToAbsoluteTracking);
+     }
+ 
++    // Rebase only after the head and both hands use this frame's origin.
++    if(m_poseValid) {
++        const bool runtimeReset=m_runtimeRecenterPending;
++        ApplyRuntimeRecenter();
++        HeadYawRadians();
++        if(!runtimeReset && !wasValid) RecenterHead();
++        else RefreshHeadTranslation();
++    }
+     if (wasValid != m_poseValid) {
+         LogF("vr: head pose %s", m_poseValid ? "ACQUIRED" : "LOST");
+     }
+@@ -622,6 +627,9 @@
+     if(!m_runtimeRecenterPending) {
+         m_runtimeRecenterHadYaw=m_poseValid;
+         m_runtimeRecenterYaw=HeadYawRadians();
++        m_runtimeRecenterHadHeight=FirstPersonActive() && m_poseValid && m_haveNeutral;
++        m_runtimeRecenterHeightDrop=FirstPersonHeightDrop();
++        m_runtimeRecenterEyeNeckY=m_neutralEyeNeckY;
+     }
+     m_runtimeRecenterPending=true;
+ }
+@@ -634,11 +642,21 @@
+     const float yaw=HeadYawRadians();
+     if(FirstPersonActive()) {
+         FirstPersonTrackingOriginChanged(m_runtimeRecenterHadYaw ? m_runtimeRecenterYaw-yaw : 0);
+-        Log("vr: runtime System recenter applied; first-person height recalibrated");
++        // Keep the working standing reference, including a natural head dip,
++        // when the runtime changes its coordinates. Looking down is not a
++        // request to calibrate a shorter standing height.
++        if(m_runtimeRecenterHadHeight) {
++            m_headNeutral[1]=m_headPosRaw[1]+m_runtimeRecenterHeightDrop;
++            m_neutralEyeNeckY=m_runtimeRecenterEyeNeckY;
++            RefreshHeadTranslation();
++        }
++        LogF("vr: runtime System origin rebased; standing height %s, neutralY=%.3fm head drop=%.3fm",
++            m_runtimeRecenterHadHeight ? "preserved" : "initialized",m_headNeutral[1],FirstPersonHeightDrop());
+     } else {
+         RecenterHead();
+     }
+     m_runtimeRecenterHadYaw=false;
++    m_runtimeRecenterHadHeight=false;
+ }
+ 
+ float VRSystem::HeadVerticalOffset() const {
+--- src\VRSystem.h
++++ src\VRSystem.h
+@@ -172,6 +172,8 @@
+     mutable bool m_headingYawValid = false, m_headingYawVertical = false;
+     bool m_runtimeRecenterPending = false, m_runtimeRecenterHadYaw = false;
+     float m_runtimeRecenterYaw = 0;
++    bool m_runtimeRecenterHadHeight = false;
++    float m_runtimeRecenterHeightDrop = 0, m_runtimeRecenterEyeNeckY = .08f;
+     void HandleRuntimeEvent(const vr::VREvent_t& event);
+     void ApplyRuntimeRecenter();
+ 
+--- tests\body_transition_selftest.h
++++ tests\body_transition_selftest.h
+@@ -919,8 +919,12 @@
+             testVR.m_rawHeadPose.m[1][3]+=testViewRise;
+             testControllerPose[0]=heldLeftPose;testControllerPose[1]=heldRightPose;
+             holdClock.Advance(1./90);const auto tracked=testVR.m_rawHeadPose;const auto pose=render();
+-            for(int joint:{0,7}) Check(firstperson::Length(Sub(pose[joint].origin,heldPose[joint].origin))<.5f,
+-                "looking down around either holster holds the rendered pelvis and torso in all three world axes");
++            Check(firstperson::Length(Sub(pose[0].origin,heldPose[0].origin))<.5f,
++                "looking down around either holster holds the rendered pelvis in all three world axes");
++            Check(std::fabs(firstperson::Length(Sub(pose[7].origin,pose[0].origin))-
++                firstperson::Length(Sub(heldPose[7].origin,heldPose[0].origin)))<.5f &&
++                g_torsoClearance.after+.0001f>=std::min(1.f,g_torsoClearance.before),
++                "held torso allows bounded rigid neck clearance without stretching the spine or worsening overlap");
+             Check(!std::memcmp(&tracked,&testVR.m_rawHeadPose,sizeof(tracked)) &&
+                 !std::memcmp(&sceneBefore,&g_scenePose,sizeof(sceneBefore)),"posture inference never modifies headset tracking or scene camera");
+         }
+@@ -939,8 +943,13 @@
+             const auto pose=render();
+             Check(BodyControllersStationary(),"head movement does not release fixed controller positions");
+             Check(locomotion::Length(DragBody(item))==0,"stationary controllers prevent head-only roomscale root movement");
+-            for(int joint:{0,7}) Check(firstperson::Length(firstperson::Flat(Sub(pose[joint].origin,heldPose[joint].origin)))<.1f,
+-                  "head translation and rotation cannot slide pelvis or chest while controllers remain fixed in space");
++            Check(firstperson::Length(firstperson::Flat(Sub(pose[0].origin,heldPose[0].origin)))<.1f,
++                  "head translation and rotation cannot slide the pelvis while controllers remain fixed in space");
++            Check(std::fabs(firstperson::Length(Sub(pose[7].origin,pose[0].origin))-
++                firstperson::Length(Sub(heldPose[7].origin,heldPose[0].origin)))<.5f &&
++                std::fabs(g_torsoClearance.angle)<=firstperson::TorsoClearance::MaxAngle+.0001f &&
++                g_torsoClearance.after+.0001f>=std::min(1.f,g_torsoClearance.before),
++                "head movement permits only bounded rigid neck clearance while holding the torso");
+             Check(std::fabs(g_bodyFollower.yaw)<.0001f,"stationary controllers freeze physical body yaw");
+             for(int hand=0;hand<2;++hand) {
+                 Frame wrist{};Basis controller{};Check(BuildControllerWrist(hand,wrist,controller),"body hold retains controller targets");
+@@ -1069,6 +1078,7 @@
+         const auto savedFlags=Field<uint16_t>(off::item_flags);
+         const float savedForward=testConfig.firstPersonBodyForwardCm;
+         const float fixedSize=g_bodySize.factor;
++        trackingtest::Clock jumpClock;
+         bool correctedAir=false;
+         testConfig.firstPersonBodyForwardCm=11;
+         Field<uint16_t>(off::item_flags)|=8;
+@@ -1079,6 +1089,7 @@
+             testViewRise=-drop;
+             ++testVR.m_poseSerial;
+             Check(CanFitAirborneBody(item),"jump fixture enters airborne visual fitting");
++            Detour_GetJoints(item);jumpClock.Advance(.20);++testVR.m_poseSerial; // Inspect settled native articulation after the new takeoff blend.
+             float nativeBefore[180]{};std::memcpy(nativeBefore,ikNative,sizeof(nativeBefore));
+             if(jump==3 || jump==9 || jump==15 || jump==28) {
+                 Frame hip{};ReadIKJoint(obj,ikNative,15,0,nullptr,nullptr,0,hip);
+--- tests\build_nov27_port_tests.cmd
++++ tests\build_nov27_port_tests.cmd
+@@ -0,0 +1,22 @@
++@echo off
++setlocal
++call "C:\Program Files\Microsoft Visual Studio\18\Community\VC\Auxiliary\Build\vcvars64.bat" >nul
++if errorlevel 1 exit /b 1
++set "ROOT=%~dp0.."
++if not exist "%ROOT%\build\test\nov27-port" mkdir "%ROOT%\build\test\nov27-port"
++pushd "%ROOT%\build\test\nov27-port"
++for %%T in (standing_neck_clearance_tests jump_body_blend_test physical_turn_centering_test) do (
++ cl /nologo /O2 /std:c++17 /EHsc /I "%ROOT%\src" "%ROOT%\tests\%%T.cpp" /Fe:%%T.exe
++ if errorlevel 1 goto failed
++ %%T.exe
++ if errorlevel 1 goto failed
++)
++cl /nologo /O2 /std:c++17 /Gy /EHsc /DWIN32_LEAN_AND_MEAN /DNOMINMAX /I "%ROOT%\src" /I "%ROOT%\third_party\openvr\headers" "%ROOT%\tests\nov27_port_integration_test.cpp" "%ROOT%\src\InlineHook.cpp" "%ROOT%\src\Log.cpp" /Fe:production.exe /link /OPT:REF user32.lib
++if errorlevel 1 goto failed
++production.exe
++set RC=%ERRORLEVEL%
++popd
++exit /b %RC%
++:failed
++popd
++exit /b 1
+--- tests\camera_clearance_selftest.h
++++ tests\camera_clearance_selftest.h
+@@ -6,6 +6,7 @@
+ void __cdecl NativeEyeCollision(tr::RoomCollision* coll,int32_t x,int32_t y,
+                                 int32_t,int16_t,int32_t height) {
+     eyeQueryY=y;
++    Check(coll->radius==tr::firstperson::EyeWallRadius || coll->radius==64,"horizontal eye radius is 56; vertical probes retain 64");
+     Check(height==762,"camera query uses native capsule height");
+     for (int i=0;i<eyeSamples;++i) {
+         coll->floorSamples[3*i]=0;
+@@ -28,13 +29,15 @@
+     for (int game:{1,2,3}) {
+         Reset(2,{},true);
+         dll.module=game==1 ? L"tomb1.dll" : game==2 ? L"tomb2.dll" : L"tomb3.dll";
+-        // A synthetic module base lets the production callback resolve directly.
+-        g_boundBase=reinterpret_cast<uint64_t>(&NativeEyeCollision);
+-        const auto fracAddress=reinterpret_cast<uint64_t>(module+200);
+-        Check(fracAddress>=g_boundBase && fracAddress-g_boundBase<=UINT32_MAX,
+-              "synthetic collision callback and frame fraction fit in one module");
+-        dll.getCollisionInfo=0;
+-        dll.frameFrac=uint32_t(fracAddress-g_boundBase);
++        // Keep every game-data RVA backed by the fixture when resolving the
++        // real callback. Pointing Lara's state at callback machine code can
++        // incorrectly disable the standing collision path.
++        const auto oldBase=g_boundBase;
++        g_boundBase=reinterpret_cast<uint64_t>(GetModuleHandleW(nullptr));
++        for(auto* offset:{&dll.laraItem,&dll.camera,&dll.analogInput,&dll.input,&dll.lara})
++            *offset=uint32_t(oldBase+*offset-g_boundBase);
++        dll.getCollisionInfo=uint32_t(reinterpret_cast<uint64_t>(&NativeEyeCollision)-g_boundBase);
++        dll.frameFrac=uint32_t(reinterpret_cast<uint64_t>(module+200)-g_boundBase);
+         *Ptr<int32_t>(dll.frameFrac)=128;
+         auto& body=Field<PHD_3DPOS>(off::item_pos);
+         body={75000,3072,31000,0,0,0,0};
+--- tests\crouch_selftest.h
++++ tests\crouch_selftest.h
+@@ -153,10 +153,16 @@
+     }
+     stabilization::StanceEye stance;
+     Check(stance.Apply(-701,false,0)==-701,"stance starts at native standing height");
+-    Check(std::fabs(stance.Apply(-336,true,.01)+671)<.01f,"crouch entry height is rate limited");
+-    for (int i=2;i<=20;++i) stance.Apply(-336,true,i*.01);
++    Check(stance.Apply(-336,true,.01)==-701,"button crouch starts without a camera snap");
++    float last=stance.height;
++    for(int i=2;i<=22;++i) {
++        const float next=stance.Apply(-336,true,i*.01);
++        Check(next>=last && next<=-336,"crouch entry eases monotonically to capsule height");last=next;
++    }
+     Check(stance.height==-336,"stance converges to crouch capsule eye height");
+-    Check(std::fabs(stance.Apply(-701,false,.21)+366)<.01f,"standing exit height is rate limited");
++    Check(stance.Apply(-701,false,.23)==-336,"standing starts at the crouched camera height");
++    Check(stance.Apply(-701,false,.39)<-450 && stance.height>-580,"standing camera is midway through its eased rise");
++    Check(stance.Apply(-701,false,.56)==-701 && !stance.transition,"standing camera settles after 320 milliseconds");
+     stance.Reset();Check(stance.Apply(-701,false,1)==-701,"view reset discards crouch smoothing history");
+ 
+     CrouchSetup(80,0);
+--- tests\jump_arm_selftest.h
++++ tests\jump_arm_selftest.h
+@@ -96,6 +96,7 @@
+ void TestJumpArms() {
+     using namespace tr;using namespace tr::motiongun;
+     for(int game:{1,2,3}) for(bool fullBody:{false,true}) for(int count:{15,32}) {
++        trackingtest::Clock clock;
+         BodyRig(game,false);testConfig.firstPersonFullBodyIK=fullBody;
+         testConfig.firstPersonBodyScale=1;testConfig.firstPersonMovementStabilization=true;
+         g_groundEye.valid=true;g_groundEye.local={0,-850,0};
+@@ -143,6 +144,11 @@
+                 }
+                 Field<uint32_t>(off::item_mesh_bits)=0x7fff;g_bodySkinScope=true;
+                 Check(UnarmedIKReady(),"all three games retain tracked arms through takeoff and touchdown");
++                // These assertions inspect settled native poses. Ownership
++                // transitions now blend for 0.18 s and have separate coverage.
++                if(eye==0) {
++                    Detour_GetJoints(item);clock.Advance(.20);++testVR.m_poseSerial;
++                }
+                 Detour_GetJoints(item);
+                 uint32_t mask=0;const auto* render=FirstPersonBodySkin(mask);
+                 Check(render && (FirstPersonBodyMask(item)&firstperson::ArmMeshBits)==firstperson::ArmMeshBits,
+--- tests\jump_body_blend_test.cpp
++++ tests\jump_body_blend_test.cpp
+@@ -0,0 +1,54 @@
++#include "JumpBodyBlend.h"
++#include <cstdio>
++#include <cstdlib>
++using namespace tr::firstperson;
++using namespace tr::motiongun;
++int checks=0;
++void Check(bool ok,const char* text) {++checks;if(!ok){std::printf("FAIL: %s\n",text);std::exit(1);}}
++constexpr int parent[15]={-1,0,1,2,0,4,5,0,7,8,9,7,11,12,7};
++void Pose(const Frame& reference,Frame (&pose)[15],bool airborne,float angle) {
++    const Vec p[15]={{0,-.5f,0},{-.1f,0,0},{0,.25f,0},{0,.25f,0},{.1f,0,0},{0,.25f,0},{0,.25f,0},
++        {0,-.15f,0},{.18f,-.05f,0},{0,.24f,0},{0,.21f,0},{-.18f,-.05f,0},{0,.24f,0},{0,.21f,0},{0,-.2f,0}};
++    for(int j=0;j<15;++j) {
++        Frame local{IdentityBasis(),p[j]};
++        if(airborne && (j==1 || j==4 || j==7)) local.basis=RotationMatrix(AxisRotation({1,0,0},angle));
++        pose[j]=Multiply(parent[j]<0 ? reference : pose[parent[j]],local);
++    }
++}
++int main() {
++    for(int hz:{60,90,120}) for(float yaw:{0.f,1.3f,-2.8f}) {
++        JumpBodyBlend blend;Frame pose[15]{},start[15]{};
++        Frame reference{RotationMatrix(AxisRotation({0,1,0},yaw)),{10,0,20}};
++        Pose(reference,pose,false,0);
++        Check(blend.Apply(&blend,1,1,0,true,reference,pose),"grounded live pose seeds jump blend");
++        Frame inverse{};Inverse(reference,inverse);
++        for(int j=0;j<15;++j) start[j]=Multiply(inverse,pose[j]);
++        for(int n=0;n<hz;++n) {
++            const double now=1.02+double(n)/hz;
++            reference.origin={10+n*.02f,-1-n*.03f,20}; // Travel must never be filtered.
++            Pose(reference,pose,true,.7f+n*.002f);Frame desired[15]{};
++            for(int j=0;j<15;++j) desired[j]=pose[j];
++            Check(blend.Apply(&blend,n+2,now,1,true,reference,pose),"authored jump accepts live transition");
++            Inverse(reference,inverse);
++            if(n==0) for(int j=0;j<15;++j) Check(Length(Sub(Multiply(inverse,pose[j]).origin,start[j].origin))<.00001f,
++                "takeoff starts at the previous pose while carrying native jump travel immediately");
++            for(int j=1;j<15;++j) Check(std::fabs(Length(Sub(pose[j].origin,pose[parent[j]].origin))-
++                Length(Sub(desired[j].origin,desired[parent[j]].origin)))<.00002f,"jump blend preserves connected bone lengths");
++            if(n>hz/4) for(int j=0;j<15;++j) Check(Length(Sub(pose[j].origin,desired[j].origin))<.00002f,
++                "short transition expires into the live authored jump instead of freezing an animation");
++            Frame repeat[15]{};for(int j=0;j<15;++j) repeat[j]=desired[j];
++            blend.Apply(&blend,n+2,now,1,true,reference,repeat);
++            for(int j=0;j<15;++j) Check(Length(Sub(pose[j].origin,repeat[j].origin))<.00002f,"stereo repeat cannot advance jump animation blend");
++        }
++        for(int n=0;n<hz/2;++n) {
++            Pose(reference,pose,false,0);const Frame left=pose[3],right=pose[6];
++            Check(blend.Apply(&blend,hz+n+2,2.02+double(n)/hz,0,true,reference,pose),"ordinary landing blends back to live IK");
++            Check(Length(Sub(pose[3].origin,left.origin))<.0001f && Length(Sub(pose[6].origin,right.origin))<.0001f,
++                "grounded return preserves the solved floor contacts");
++        }
++        Pose(reference,pose,true,.8f);Frame native[15]{};for(int j=0;j<15;++j) native[j]=pose[j];
++        blend.Apply(&blend,hz*2,3,2,true,reference,pose);
++        for(int j=0;j<15;++j) Check(Length(Sub(pose[j].origin,native[j].origin))<.00002f,"hard landing retains its authored impact pose");
++    }
++    std::printf("PASS: %d jump body blend checks\n",checks);
++}
+--- tests\jump_body_centering_selftest.h
++++ tests\jump_body_centering_selftest.h
+@@ -18,6 +18,7 @@
+         testControllerOffset[0].x+=testViewRight;testControllerOffset[1].x+=testViewRight;
+         testControllerOffset[0].z+=testViewForward;testControllerOffset[1].z+=testViewForward;
+         Field<uint32_t>(off::item_mesh_bits)=0x3fff;
++        trackingtest::Clock jumpClock;
+         float source[384];std::memcpy(source,ikNative,sizeof(source));
+         auto render=[&](int state,int fraction,int step) {
+             testViewRight=.18f+(state==2 ? 0.f : fraction*.0001f);
+@@ -51,6 +52,8 @@
+             const auto expected=locomotion::Vec{float(eye.x_pos),float(eye.z_pos)}+physical-behind;
+             const auto before=std::string(reinterpret_cast<char*>(item),sizeof(item));
+             ++testVR.m_poseSerial;
++            *Ptr<int32_t>(dll.renderPass)=0;g_bodySkinScope=true;Detour_GetJoints(item);
++            jumpClock.Advance(.20);++testVR.m_poseSerial; // Native-pose checks apply after the takeoff/landing crossfade.
+             for(int pass:{0,2}) {
+                 *Ptr<int32_t>(dll.renderPass)=pass;g_bodySkinScope=true;Detour_GetJoints(item);
+                 Frame hips{};
+--- tests\locomotion_selftest.cpp
++++ tests\locomotion_selftest.cpp
+@@ -67,7 +67,7 @@
+ }
+ float LiveWorldUnitsPerMetre() { return 1000; }
+ float testHeadYaw=0;
+-bool testAllowRecenter=false;
++bool testAllowRecenter=false,testAllowConsume=false;
+ int testRecenterCalls=0;
+ float VRSystem::HeadYawRadians() const { return testHeadYaw; }
+ void VRSystem::PivotHeadFloorOffset(float turn) { ++testPivotCount; testPivotTurn=turn; }
+@@ -81,7 +81,11 @@
+ float VRSystem::HeadVerticalOffset() const { return testViewRise; }
+ float testPostureNeckDrop=0;
+ float VRSystem::FirstPersonPostureDrop() const { return -testViewRise-testPostureNeckDrop; }
+-void VRSystem::ConsumeHeadFloorOffset(float x,float z) { if (x!=0 || z!=0) std::abort(); }
++void VRSystem::ConsumeHeadFloorOffset(float x,float z) {
++    if(!testAllowConsume && (x!=0 || z!=0)) std::abort();
++    testViewRight-=x;testViewForward-=z;testFloorRight-=x;testFloorForward-=z;
++    for(auto& h:testControllerOffset) {h.x-=x;h.z-=z;}
++}
+ bool VRSystem::ControllerPose(int hand,vr::HmdMatrix34_t& pose) const {
+     pose=testControllerPose[hand]; return testPoseAvailable && testMissingHand!=hand;
+ }
+--- tests\nov27_port_integration_test.cpp
++++ tests\nov27_port_integration_test.cpp
+@@ -0,0 +1,192 @@
++#include <intrin.h>
++static const void* portSceneCaller=nullptr;
++#define _ReturnAddress() portSceneCaller
++#define main UnusedFullLocomotionSuite
++#include "locomotion_selftest.cpp"
++#undef main
++#undef _ReturnAddress
++void __cdecl PortNativeCamera(tr::PHD_3DPOS*) {}
++void __cdecl PortOpenRoom(tr::RoomCollision* c,int32_t,int32_t,int32_t,int16_t,int32_t) {
++    for(int i=0;i<6;++i) {c->floorSamples[i*3]=0;c->floorSamples[i*3+1]=-2000;}
++}
++int main() {
++    _set_abort_behavior(0,_WRITE_ABORT_MSG|_CALL_REPORTFAULT);
++    SetErrorMode(SEM_FAILCRITICALERRORS|SEM_NOGPFAULTERRORBOX);
++    setvbuf(stdout,nullptr,_IONBF,0);
++    using namespace tr;using namespace tr::motiongun;using namespace tr::firstperson;
++    for(int game:{1,2,3}) for(int count:{15,32}) for(bool armed:{false,true}) for(int hz:{60,90,120}) {
++        BodyRig(game,armed);testConfig.firstPersonFullBodyIK=true;testConfig.firstPersonBodyScale=1;
++        testConfig.firstPersonBodyForwardCm=0;testConfig.firstPersonMovementStabilization=true;
++        g_bodySkinScope=true;g_pistolBodyScope=armed;Field<uint32_t>(off::item_mesh_bits)=0x3fff;
++        ResetBodyFollower();
++        auto* obj=Ptr<uint8_t>(dll.objects);auto* geom=obj+off::object_geom;
++        Frame native[15]{},bind[32]{},inverse[32]{};
++        int mapping[32]{};float poses[32*12]{};
++        for(int j=0;j<15;++j) Check(ReadIKJoint(obj,ikNative,15,0,nullptr,nullptr,j,native[j]),"reach fixture reads native skeleton");
++        for(int i=0;i<count;++i) {
++            const int j=mapping[i]=count==15?i:(i*7)%15;
++            Check(ReadIKBind(obj,15,0,nullptr,nullptr,j,bind[i]) && Inverse(bind[i],inverse[i]),"reach fixture recovers model bind");
++            auto raw=inverse[i];for(int r=0;r<3;++r) {raw.basis.r[r][1]=inverse[i].basis.r[r][2];raw.basis.r[r][2]=-inverse[i].basis.r[r][1];}
++            WriteRows(raw,poses+i*12);WriteRows(Multiply(native[j],inverse[i]),ikNative+i*12);
++        }
++        if(count>15) {
++            *reinterpret_cast<int*>(geom+28)=count;*reinterpret_cast<int**>(geom+48)=mapping;
++            *reinterpret_cast<float**>(geom+72)=poses;
++        }
++        trackingtest::Clock clock;
++        testConfig.firstPersonRoomscaleMove=true;
++        testConfig.firstPersonBodyFollowsHead=true;
++        g_haveManualInput=false;g_shifted=false;g_heading.base=0;
++        g_groundEye.valid=true;g_groundEye.local={0,-850,0};g_groundEye.bodyLocal={};
++        testVR.m_poseValid=true;
++        Frame settled[15]{};bool steps=false;
++        const auto scene=g_scenePose;
++        for(int n=0;n<hz*6;++n) {
++            clock.Advance(1./hz);++testVR.m_poseSerial;
++            const float distance=std::clamp((n-hz)/float(hz),0.f,3.f)*.25f;
++            testViewRight=0;testViewForward=distance;
++            testVR.m_rawHeadPose={{{1,0,0,0},{0,1,0,1.7f},{0,0,1,-distance}}};
++            for(int hand=0;hand<2;++hand) {
++                auto& h=testControllerPose[hand];h=testVR.m_rawHeadPose;
++                h.m[0][3]=hand?.18f:-.18f;h.m[1][3]-=.45f;h.m[2][3]-=.3f;
++                testControllerOffset[hand]={h.m[0][3],.45f,distance+.3f};
++            }
++            Detour_GetJoints(item);uint32_t mask=0;const float* palette=FirstPersonBodySkin(mask);
++            Check(palette!=nullptr,"roomscale draw publishes complete body");
++            Frame posed[15]{};
++            for(int j=0;j<15;++j) Check(ReadIKJoint(obj,palette,count,count>15?count:0,
++                count>15?mapping:nullptr,count>15?poses:nullptr,j,posed[j]),"roomscale palette joint remains valid");
++            if(n>hz*2 && n<hz*4 && n%(hz/4)==0) {
++                Check(g_bodyFollower.stepWeight>.1f,"accepted physical walking drives leg phase");
++                float saved[384]{};std::memcpy(saved,palette,count*12*sizeof(float));
++                testConfig.firstPersonRoomscaleMove=false;Detour_GetJoints(item);palette=FirstPersonBodySkin(mask);
++                for(int i=0;i<count;++i) for(int k=0;k<12;++k) {
++                    const float change=std::fabs(saved[i*12+k]-palette[i*12+k]);
++                    if(mapping[i]==0 || mapping[i]>=7) Check(change<.02f,"foot motion cannot tilt or lower pelvis, chest or arms");
++                    else steps|=change>.1f;
++                }
++                testConfig.firstPersonRoomscaleMove=true;
++                const auto render=g_controllerBodyAnchor.renderOffset;
++                g_controllerBodyAnchor.renderOffset.x+=.25f;g_controllerBodyAnchor.renderOffset.z-=.1f;
++                Detour_GetJoints(item);palette=FirstPersonBodySkin(mask);Frame hip{};
++                ReadIKJoint(obj,palette,count,count>15?count:0,count>15?mapping:nullptr,count>15?poses:nullptr,0,hip);
++                Check(std::fabs(hip.origin.y-posed[0].origin.y)<.01f,"horizontal turn centering preserves body height");
++                g_controllerBodyAnchor.renderOffset=render;
++            }
++            Check(!std::memcmp(&scene,&g_scenePose,sizeof(scene)),"rendered walking cannot move camera");
++            if(n==hz*5) std::memcpy(settled,posed,sizeof(settled));
++            if(n>hz*5) for(int foot:{3,6}) Check(std::fabs(posed[foot].origin.y-settled[foot].origin.y)<1.f,"physical stop settles both feet");
++        }
++        Check(steps,"production foot overlay changes the legs");
++        Field<int16_t>(off::item_anim_state)=Field<int16_t>(off::item_goal_state)=3;
++        Field<uint16_t>(off::item_flags)=8;clock.Advance(1./hz);++testVR.m_poseSerial;Detour_GetJoints(item);
++        Check(g_jumpBodyBlend.valid && g_jumpBodyBlend.mode==1 && g_jumpBodyBlend.blending,"takeoff enters the body animation blend");
++        clock.Advance(.20);++testVR.m_poseSerial;Detour_GetJoints(item);
++        Check(!g_jumpBodyBlend.blending,"native airborne animation owns body after blend duration");
++        Field<int16_t>(off::item_anim_state)=Field<int16_t>(off::item_goal_state)=2;
++        Field<uint16_t>(off::item_flags)=0;clock.Advance(1./hz);++testVR.m_poseSerial;Detour_GetJoints(item);
++        Check(g_jumpBodyBlend.mode==0 && g_jumpBodyBlend.blending,"touchdown blends back to live IK");
++        clock.Advance(.20);++testVR.m_poseSerial;Detour_GetJoints(item);
++        Check(!g_jumpBodyBlend.blending,"standing IK resumes after touchdown blend");
++    }
++    // Button crouch is native to TR3. Verify the rendered rise and IK share
++    // one height, including the stationary-controller case that exposed necks.
++    for(bool armed:{false,true}) {
++        BodyRig(3,armed);testConfig.firstPersonFullBodyIK=true;testConfig.firstPersonBodyScale=1;
++        testConfig.firstPersonMovementStabilization=true;testConfig.firstPersonRoomscaleMove=false;
++        testConfig.firstPersonBodyForwardCm=0;g_haveManualInput=false;g_heading.base=0;
++        g_bodySkinScope=true;g_pistolBodyScope=armed;Field<uint32_t>(off::item_mesh_bits)=0x3fff;
++        ResetBodyFollower();g_groundEye.valid=true;g_groundEye.local={0,-850,0};g_groundEye.bodyLocal={};
++        testPostureNeckDrop=0;testViewRise=0;
++        auto* obj=Ptr<uint8_t>(dll.objects);
++        for(int h=0;h<2;++h) {
++            testControllerPose[h]=testVR.m_rawHeadPose;
++            testControllerPose[h].m[0][3]=h?.18f:-.18f;testControllerPose[h].m[1][3]-=.45f;
++            testControllerPose[h].m[2][3]-=.3f;testControllerOffset[h]={h?.18f:-.18f,.45f,.3f};
++        }
++        trackingtest::Clock clock;int crouchedY=0;float firstHip=0,settledHip=0;
++        for(int n=0;n<180;++n) {
++            clock.Advance(1./90);++testVR.m_poseSerial;
++            Field<int16_t>(off::item_anim_state)=Field<int16_t>(off::item_goal_state)=n>=30 && n<90?71:2;
++            PHD_3DPOS camera{0,-850,0};UpdateLocomotion(camera);g_scenePose=camera;
++            g_torsoSurface.Add(obj,1,{-140,-190,-80},{140,100,40},200);
++            Detour_GetJoints(item);uint32_t mask=0;const auto* palette=FirstPersonBodySkin(mask);
++            if(n>=90) {
++                Check(palette!=nullptr,"stand-up publishes the full body");Frame hip{};
++                Check(ReadIKJoint(obj,palette,15,0,nullptr,nullptr,0,hip),"stand-up hip is valid");
++                Check(g_torsoClearance.after+.0001f>=std::min(1.f,g_torsoClearance.before),"stand-up never freezes an unsafe neck correction");
++                Check(std::fabs(VisualBodyPostureDrop(item)-std::max(0.f,float(camera.y_pos+850))/1000)<.002f,"TR3 body and camera use the same stance height");
++                if(n==90) {Check(std::abs(camera.y_pos-crouchedY)<=1,"TR3 stand-up has no initial camera snap");firstHip=hip.origin.y;}
++                if(n==104) {
++                    Check(camera.y_pos<crouchedY-100 && camera.y_pos>-800,"TR3 camera rises over time");
++                    Check(hip.origin.y<firstHip-30,"TR3 body rises with the camera");
++                }
++                if(n==135) settledHip=hip.origin.y;
++                if(n>150) Check(std::fabs(hip.origin.y-settledHip)<1,"TR3 body stops rising when camera settles");
++            }
++            if(n==89) crouchedY=camera.y_pos;
++        }
++        const auto fit=g_groundTorso;const auto surface=g_torsoSurface;
++        Check(fit.valid && surface.valid,"recenter fixture has a fitted standing body");
++        g_bodySize.valid=true;g_bodySize.factor=.83f;g_bodySize.units=1000;g_bodySizeObject=42;
++        const auto size=g_bodySize;const float eyeY=g_groundEye.local.y;
++        testAllowRecenter=true;
++        for(float yaw:{.8f,-1.3f,.5f,0.f}) {
++            g_autoBodyCalibration.pending=g_autoBodyCalibration.waiting=true;
++            FirstPersonTrackingOriginChanged(yaw);
++            Check(!std::memcmp(&fit,&g_groundTorso,sizeof(fit)) && !std::memcmp(&surface,&g_torsoSurface,sizeof(surface)),"system recenter preserves fitted torso and measured outfit");
++            Check(!std::memcmp(&size,&g_bodySize,sizeof(size)) && g_bodySizeObject==42,"system recenter preserves standing body scale");
++            Check(g_groundEye.local.y==eyeY && !g_autoBodyCalibration.pending && !g_autoBodyCalibration.waiting,"system recenter preserves camera height without scheduling a second calibration");
++        }
++        testAllowRecenter=false;
++    }
++    // Drive the actual scene-camera hook for every supported contact family.
++    for(int game:{1,2,3}) for(int state:{10,30,31,56,57,58,59,60,61,75,76,77,78,79,82,83}) {
++        if(state>=75 && game!=3) continue;
++        if(!(locomotion::IsLedgeHangState(state) || locomotion::IsLadderState(game,state) || (game==3 && locomotion::IsMonkeyBarState(state)))) continue;
++        BodyRig(game,false);testConfig.firstPersonFullBodyIK=true;testConfig.firstPersonBodyFollowsHead=false;
++        testConfig.firstPersonWallCollision=false;testConfig.firstPersonMovementStabilization=true;
++        testConfig.firstPersonRoomscaleMove=false;testConfig.firstPersonAnchorZ=testConfig.firstPersonInteractionAnchorZ=16;
++        g_haveManualInput=false;g_heading.base=.8f;g_previousBody={};g_neutralTaken=true;testAllowRecenter=true;
++        g_autoBodyCalibration.Observe(0,0);g_autoBodyCalibration.pending=g_autoBodyCalibration.waiting=false;
++        g_blockCamera.Reset();g_mountCamera.Reset();g_gripEye.Reset();g_mountRootHeight.Reset();
++        Field<int16_t>(off::item_anim_state)=Field<int16_t>(off::item_goal_state)=int16_t(state);
++        Field<PHD_3DPOS>(off::item_pos).y_rot=locomotion::Angle(.8f);Field<PHD_3DPOS>(off::item_pos_prev)=Field<PHD_3DPOS>(off::item_pos);
++        const auto oldBase=g_boundBase;g_boundBase=reinterpret_cast<uint64_t>(GetModuleHandleW(nullptr));
++        for(auto* offset:{&dll.laraItem,&dll.camera,&dll.analogInput,&dll.input,&dll.lara,&dll.frameFrac,&dll.objects,&dll.w2vMatrix,&dll.joints,&dll.renderPass})
++            if(*offset) *offset=uint32_t(oldBase+*offset-g_boundBase);
++        dll.getCollisionInfo=uint32_t(reinterpret_cast<uint64_t>(&PortOpenRoom)-g_boundBase);
++        dll.w2vSceneReturn=4;portSceneCaller=reinterpret_cast<void*>(g_boundBase+4);
++        g_hGenerateW2V.m_trampoline=reinterpret_cast<void*>(&PortNativeCamera);
++        testViewRight=.25f;testViewForward=.10f;testViewRise=0;testPostureNeckDrop=0;
++        testVR.m_rawHeadPose.m[0][3]=.25f;testVR.m_rawHeadPose.m[2][3]=-.10f;
++        for(int h=0;h<2;++h) {testControllerPose[h]=testVR.m_rawHeadPose;testControllerPose[h].m[0][3]+=h?.2f:-.2f;testControllerPose[h].m[1][3]-=.6f;}
++        ResetControllerBodyAnchor();testAllowConsume=true;
++        trackingtest::Clock clock;
++        const auto root=Field<PHD_3DPOS>(off::item_pos);bool leaned=false;
++        for(int n=0;n<50;++n) {
++            clock.Advance(1./90);++testVR.m_poseSerial;
++            if(n==10) {testViewRight+=.04f;testVR.m_rawHeadPose.m[0][3]+=.04f;leaned=true;}
++            PHD_3DPOS camera{};Detour_GenerateW2V(&camera);
++            Check(g_active && g_gripEye.active,"supported grip enters production camera alignment");
++            if(n>25) Check(std::hypot(testViewRight-.04f,testViewForward)<.001f,"hanging view removes inherited body displacement while retaining fresh head lean");
++            const float x=testViewRight,z=testViewForward;Detour_GenerateW2V(&camera);
++            Check(x==testViewRight && z==testViewForward,"stereo repeat does not consume grip offset twice");
++            Check(testViewRise==0 && !std::memcmp(&root,&Field<PHD_3DPOS>(off::item_pos),sizeof(root)),"grip centering preserves height and native contact root");
++        }
++        Check(leaned,"grip fixture includes live movement after contact");testAllowConsume=false;testAllowRecenter=false;
++    }
++    for(int game:{1,2,3}) for(int hand:{0,1}) for(int weapon=1;weapon<=(game==1?4:game==2?7:8);++weapon) {
++        HolsterInput h;h.game=game;
++        if(!h.WeaponEligible(hand,weapon,0,weapon)) continue;
++        Check(h.Poll(hand,true,true,hand,weapon,.1f,0,weapon),"grip claims eligible holster");
++        Check(!h.CanFire(hand,true),"actual drawing still blocks fire");
++        h.Poll(hand,true,true,hand,weapon,.4f,0,weapon);
++        Check(h.Has(hand) && h.hand[hand].claimed && !h.Transferring(hand),"withdrawn weapon keeps grip ownership without a transfer");
++        Check(!h.CanFire(hand,true),"trigger held through draw must release");
++        h.CanFire(hand,false);Check(h.CanFire(hand,true),"fresh trigger fires while drawing grip remains held");
++        h.Poll(hand,true,true,hand,weapon,.1f,4,weapon);
++        Check(!h.CanFire(hand,true),"returning to holster suppresses firing again");
++    }
++    std::printf("PASS: %d production port checks (TR1/2/3, 15/32 bones, armed/unarmed, 60/90/120 Hz)\n",checks);
++}
+--- tests\physical_turn_centering_test.cpp
++++ tests\physical_turn_centering_test.cpp
+@@ -0,0 +1,48 @@
++#include "ControllerBodyAnchor.h"
++#include <cstdio>
++#include <cstdlib>
++using namespace tr::firstperson;
++using namespace tr::motiongun;
++int checks=0;
++void Check(bool ok,const char* why) {++checks;if(!ok){std::fprintf(stderr,"FAIL: %s\n",why);std::exit(1);}}
++#include "recorded_hands_out_regression.inl"
++#include "recorded_planted_glance_regression.inl"
++#include "close_hands_motion_regression.inl"
++int main() {
++ TestRecordedHandsOutSwivels();TestRecordedPlantedGlances();TestCloseHandsRecordedMotion();
++ for(int hz:{60,90,120}) for(float sign:{-1.f,1.f}) for(float speed:{.35f,1.2f})
++ for(float pitch:{0.f,.8f}) {
++  ControllerBodyAnchor anchor;BodyFollower body;BodyFollowSettings settings;
++  const Vec eye{0,1.65f,.15f*std::cos(pitch)},left{-.2f,1.1f,.35f},right{.2f,1.1f,.35f};
++  const Vec gaze{0,-std::sin(pitch),std::cos(pitch)};
++  uint64_t frame=0;double now=1;
++  auto tick=[&](float angle,float glance=0.f) {
++   const Vec h=YawVector(eye,angle),l=YawVector(left,angle),r=YawVector(right,angle);
++   anchor.Update(++frame,now,h,l,r,0,body.yaw,true,false,angle+glance,.15f,YawVector(gaze,angle+glance));
++   const Vec target=Add(Sub(h,Scale(Flat(YawVector(gaze,angle+glance)),.15f)),YawVector(anchor.neutralEyeOffset,body.yaw));
++   body.Update(frame,now,0,angle,0,{}, {},false,settings,{},false,false,0,true,true,
++    anchor.heading.active ? anchor.heading.target : NAN,anchor.rotating);
++   now+=1./hz;return Length(Flat(Sub(anchor.renderHead,target)));
++  };
++  for(int n=0;n<hz;++n) tick(0);
++  // A previous physical step may leave a visual-only correction. Actual
++  // captures contain 5-17 cm corrections; neither physical anchor nor camera
++  // should be changed merely to retire that residual during the next turn.
++  anchor.visualCorrection={.08f,0,-.06f};anchor.visualHead=Add(anchor.head,anchor.visualCorrection);
++  anchor.visualOffset=Flat(Sub(eye,anchor.visualHead));
++  anchor.renderHead=anchor.visualHead;anchor.renderOffset=anchor.visualOffset;
++  float angle=0,worst=0;
++  for(int n=0;n<hz*10;++n) {
++   angle=sign*speed*(n+1)/hz;const float error=tick(angle);
++   if(n>hz*2) {worst=std::max(worst,error);Check(error<.015f,"confirmed physical turns retire the sideways visual residual without stick walking");}
++  }
++  for(int n=0;n<hz;++n) tick(angle);
++  const auto stopped=anchor.renderHead;
++  for(int n=0;n<hz;++n) {
++   tick(angle,.3f*std::sin(n*3.f/hz));
++   Check(Length(Flat(Sub(anchor.renderHead,stopped)))<.001f,"head-only glances after the turn cannot continue centering the body");
++  }
++  std::printf("%d Hz turn=%+.2f pitch=%.1f worst=%.2f mm\n",hz,sign*speed,pitch,worst*1000);
++ }
++ std::printf("PASS: %d physical-turn centering checks\n",checks);
++}
+--- tests\standing_neck_clearance_tests.cpp
++++ tests\standing_neck_clearance_tests.cpp
+@@ -0,0 +1,54 @@
++#include "TorsoClearance.h"
++#include <cstdio>
++#include <cstdlib>
++#include <cstring>
++using namespace tr::firstperson;
++using namespace tr::motiongun;
++int checks=0;
++void Check(bool ok,const char* label) {++checks;if(!ok){std::fprintf(stderr,"FAIL: %s\n",label);std::exit(1);}}
++int main() {
++ const Vec points[15]={{0,-500,0},{-100,-500,0},{-100,-260,70},{-100,0,0},
++  {100,-500,0},{100,-260,70},{100,0,0},{0,-650,0},
++  {180,-700,0},{240,-460,30},{180,-250,70},{-180,-700,0},{-240,-460,30},{-180,-250,70},{0,-850,0}};
++ Frame bind[15]{};for(int j=0;j<15;++j) bind[j]={IdentityBasis(),points[j]};
++ for(float units:{423.f,1000.f}) for(float yaw:{0.f,.7f,-2.5f}) for(int hz:{60,90,120}) {
++  Basis basis=RotationMatrix(AxisRotation({0,1,0},yaw));
++  for(auto& row:basis.r) for(auto& v:row) v*=units/1000;
++  const Frame world{basis,{100,-200,300}};
++  Frame original[15]{},pose[15]{};
++  for(int j=0;j<15;++j) original[j]=Multiply(world,bind[j]);
++  TorsoSurface surface;surface.Add(&bind,1,{-140,-190,-80},{140,100,40},200);
++  TorsoEnvelope shape;shape.measured=true;shape.centre=Scale(Add(surface.low,surface.high),.5f);
++  shape.radius=Scale(Sub(surface.high,surface.low),.5f);
++  const Vec eye=Transform(world,{0,-900,60});
++  TorsoClearance guard;
++  for(int j=0;j<15;++j) {pose[j]=original[j];if(j==0 || j>=7) pose[j].origin.y+=units*.2f;}
++  guard.Apply(&bind,pose,bind,eye,yaw,units,1,1,true,&surface);
++  Check(guard.angle==0,"crouched torso starts clear without a bend");
++  std::memcpy(pose,original,sizeof(pose));
++  guard.Apply(&bind,pose,bind,eye,yaw,units,2,1+1./hz,true,&surface,true);
++  Check(shape.Clearance(pose[7],eye,units*.05f)>=.9999f,
++   "stationary hands cannot freeze unsafe neck clearance as the body finishes standing");
++  // Repeated stand-ups can inherit a bend from the opposite side. The old
++  // release smoothing passed through an even worse overlap on these frames.
++  for(int step=0;step<120;++step) {
++   const Vec target=Transform(world,{0,-850.f-(step%6)*20.f,step%2 ? -80.f : 80.f});
++   std::memcpy(pose,original,sizeof(pose));
++   const float before=shape.Clearance(pose[7],target,units*.05f);
++   const Vec right{std::cos(yaw),0,-std::sin(yaw)};
++   const float required=TorsoClearance::Required(shape,pose[7],pose[0].origin,right,target,units);
++   const float possible=shape.Clearance(Multiply(TorsoClearance::Bend(pose[0].origin,right,required),pose[7]),target,units*.05f);
++   const uint64_t serial=3+step;const double now=1+(2.+step)/hz;
++   guard.Apply(&bind,pose,bind,target,yaw,units,serial,now,true,&surface,step%3==0);
++   const float after=shape.Clearance(pose[7],target,units*.05f);
++   Check(after+.0001f>=std::min(1.f,before),"a retained or smoothed bend cannot worsen neck penetration");
++   if(possible>=1) Check(after>=.9999f,"reachable neck clearance takes effect on the current frame");
++   Check(std::fabs(guard.angle)<=TorsoClearance::MaxAngle+.00001f,"correction stays inside the existing posture bound");
++   for(int j:{0,1,2,3,4,5,6,14}) Check(!std::memcmp(&pose[j],&original[j],sizeof(Frame)),"neck correction preserves hips, legs and tracked head");
++   Frame repeat[15]{};std::memcpy(repeat,original,sizeof(repeat));const float angle=guard.angle;
++   guard.Apply(&bind,repeat,bind,target,yaw,units,serial,now+.001,true,&surface,true);
++   Check(guard.angle==angle && !std::memcmp(pose,repeat,sizeof(pose)),"stereo passes use one identical correction");
++  }
++ }
++ std::printf("PASS: %d standing neck clearance checks\n",checks);
++}
+--- tests\tracking_selftest.cpp
++++ tests\tracking_selftest.cpp
+@@ -17,6 +17,8 @@
+ const GameDllLayout* GameDllBound() { return nullptr; }
+ uint64_t GameDllBase() { return 0; }
+ void WorldInventoryRecenter() {}
++void VRMenuShutdown() {}
++void GamepadControllerProbe(bool,bool) {}
+ Config testConfig;
+ bool testFirstPerson=false;
+ const Config& Cfg() { return testConfig; }
+@@ -127,6 +129,8 @@
+     }
+     setHeading(-.8f,.46f);Near(vr.HeadYawRadians(),-.8,"looking up releases vertical heading hold");
+     for(auto type:{vr::VREvent_SeatedZeroPoseReset,vr::VREvent_StandingZeroPoseReset}) {
++        vr.m_headPosRaw[1]=1.7f;vr.RecenterHead();
++        vr.m_headPosRaw[1]-=.2f; // Inspecting the body is not a new standing height.
+         setHeading(.6f,1);vr.HeadYawRadians();
+         vr::VREvent_t event{};event.eventType=type;vr.HandleRuntimeEvent(event);
+         vr.HandleRuntimeEvent(event); // Coalesced reset notifications.
+@@ -137,11 +141,23 @@
+         vr.m_controllerPoseValid[0]=true;vr.m_controllerPose[0].m[1][3]=.93f;
+         vr.ApplyRuntimeRecenter();
+         Near(testOriginYaw,1,"origin reset compensates changed tracking yaw");
+-        Near(vr.HeadVerticalOffset(),0,"System reset recalibrates headset height");
++        Near(vr.HeadVerticalOffset(),-.2,"System reset preserves the existing physical head dip");
+         float right,down,forward;vr.FirstPersonControllerOffset(0,right,down,forward);
+-        Near(down,.3,"controller uses same recalibrated neutral as headset");
++        Near(down,.5,"controller retains the same standing neutral as headset");
+         const int count=testOriginChanges;vr.ApplyRuntimeRecenter();
+         Near(testOriginChanges,count,"runtime reset applies once");
++        const float savedNeck=vr.m_neutralEyeNeckY;
++        for(int cycle=0;cycle<8;++cycle) {
++            vr.HandleRuntimeEvent(event);vr.HandleRuntimeEvent(event);
++            vr.m_headPosRaw[1]=.8f+.07f*cycle;
++            vr.m_controllerPose[0].m[1][3]=vr.m_headPosRaw[1]-.3f;
++            vr.ApplyRuntimeRecenter();
++            Near(vr.HeadVerticalOffset(),-.2,"successive system resets preserve height without accumulating drift");
++            Near(vr.m_neutralEyeNeckY,savedNeck,"successive resets preserve the calibrated neck arc");
++            vr.FirstPersonControllerOffset(0,right,down,forward);
++            Near(down,.5,"successive resets keep controller and head height in the same frame");
++        }
++
+     }
+     vr::VREvent_t dashboard{};dashboard.eventType=vr::VREvent_DashboardActivated;
+     vr.HandleRuntimeEvent(dashboard);Near(vr.m_runtimeRecenterPending,false,"dashboard alone does not recalibrate height");
+--- README.md
++++ README.md
+@@ -3912,3 +3912,44 @@
+ and cover standing, jump/fall transitions, crate tops, both tracked-lean policies,
+ interpolated poses, ladder limb connections and native landing-camera behavior.
+ This is automated coverage, not an in-headset guarantee for every level's geometry.
++
++
++### TR4-5 VRIK changes ported to TR1-3 (2026-11-27)
++
++The applicable November 25-27 changes are now shared with this collection:
++
++- Physical walking adds inferred foot motion after the torso and tracked arms are
++  solved. It affects only the legs; turning in place and stick travel do not start
++  a room-scale stride. Physical turn centering uses a separate horizontal render
++  offset so it cannot change standing height or tilt the torso.
++- Stick turns retain the calibrated camera pivot. Runtime System recentering waits
++  for the headset and hands to share the new origin, then preserves standing
++  height, neck reference, body scale and torso fit. Repeated resets do not refit
++  from a transient animation; explicit keyboard recentering also retains model fit.
++- TR3 button crouch rises over 320 ms, with the body using the same stance height.
++  A stationary controller hold no longer freezes unsafe neck clearance during or
++  after standing. The correction retains its 12-degree bound and rigid spine.
++- Entering a ledge hang, ladder or monkey-bar grip removes inherited standing-body
++  displacement over 180 ms, preserving live head lean and native hand contacts.
++  Ladder handling remains TR2/3-only; native crouching and monkey bars remain TR3-only.
++- Takeoff and ordinary landing blend between live IK and native jump poses over
++  180 ms. Native impact clips, root travel, physics and tracked wrist targets retain
++  their existing ownership.
++- Fresh RT/LT presses can fire after withdrawing the corresponding gun while the
++  drawing grip remains held. Holding a trigger through the draw still requires a
++  release; actual holster transfers still suppress firing. Existing per-game weapon
++  and hand eligibility is retained.
++- Horizontal eye clearance is reduced from 64 to 56 native units (about 1.9 cm at
++  the default world scale). Vertical protection remains unchanged. The default
++  `FirstPersonWallCollision=0` allows deliberate physical head leaning; base camera
++  collision protection remains active. This does not change Lara's native capsule.
++
++Existing torso reach, climbing-arm connections and collection-specific handling
++were retained, including local work already present before this port. Earlier
++reverted clearance and body-centering experiments were not reintroduced.
++
++Validation includes the full locomotion/gun/camera suite, real tracking/recenter
++checks, climbing contacts, turn-pivot replay, and `tests\build_nov27_port_tests.cmd`
++for production room-scale legs, jump blending, crouch recovery, calibration and
++holster input. Both 15- and 32-bone body palettes and 60/90/120 Hz updates are covered
++where relevant. These are automated checks; headset confirmation is still needed.
+--- TombRaiderVR.vcxproj
++++ TombRaiderVR.vcxproj
+@@ -205,6 +205,7 @@
+     <ClInclude Include="src\InventoryProjection.h" />
+     <ClInclude Include="src\FirstPersonBodyIK.h" />
+     <ClInclude Include="src\JumpArmIK.h" />
++    <ClInclude Include="src\JumpBodyBlend.h" />
+     <ClInclude Include="src\PhysicalHolster.h" />
+     <ClInclude Include="src\PistolAnimationBlend.h" />
+     <ClInclude Include="src\WorldInventory.h" />

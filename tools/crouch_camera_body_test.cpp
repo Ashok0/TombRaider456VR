@@ -61,6 +61,10 @@ int main() {
   auto& goal=*reinterpret_cast<int16_t*>(itemMemory+off::item_goal_state);
   config.firstPersonRoomscaleMove=config.firstPersonBodyFollowsHead=false;
   g_stanceEye.Reset();g_groundEye.valid=true;g_groundEye.local={0,-850,0};g_groundEye.bodyLocal={};
+  g_torsoSurface.Add(object,1,{-140,-190,-80},{140,100,40},200);
+  TorsoEnvelope actual;actual.measured=true;
+  actual.centre=Scale(Add(g_torsoSurface.low,g_torsoSurface.high),.5f);
+  actual.radius=Scale(Sub(g_torsoSurface.high,g_torsoSurface.low),.5f);
   for(int hand=0;hand<2;++hand) {
    auto& h=VR().m_rawControllerPose[hand];h.m[0][3]+=(hand ? .18f : -.18f);h.m[1][3]-=.45f;h.m[2][3]-=.3f;
   }
@@ -68,8 +72,19 @@ int main() {
    clock.Advance(1./90.);++VR().m_poseSerial;
    state=goal=step>=30 && step<90 ? 71 : 2;
    PHD_3DPOS camera{};Check(Anchor(camera),"crouch fixture anchors the production camera");g_scenePose=camera;
+   // The renderer republishes outfit bounds after an item/level reset.
+   g_torsoSurface.Add(object,1,{-140,-190,-80},{140,100,40},200);
    Check(Detour_GetJoints(itemMemory,palette,0)==count,"crouch recovery returns complete production palette");
    Frame posed[15]{};for(int j=0;j<count;++j) posed[mapping[j]]=Multiply(ReadRows(palette+j*12),bind[mapping[j]]);
+   if(step>=90) {
+    Check(g_torsoClearance.after+.0001f>=std::min(1.f,g_torsoClearance.before),
+      "standing correction cannot worsen measured neck overlap during or after the camera rise");
+    locomotion::Vec view{};VR().FirstPersonViewOffset(view.x,view.z);
+    view=locomotion::Rotate(view,g_headingBase)*LiveWorldUnitsPerMetre();
+    const Vec eye{camera.x_pos+view.x,camera.y_pos+VR().FirstPersonVerticalOffset()*LiveWorldUnitsPerMetre(),camera.z_pos+view.z};
+    Check(actual.Clearance(posed[7],eye,LiveWorldUnitsPerMetre()*.05f)+.0001f>=std::min(1.f,g_torsoClearance.after),
+      "final tracked-arm pose retains the standing neck clearance");
+   }
    if(step==89) {std::memcpy(beforeStand,posed,sizeof(posed));beforeEye=camera.y_pos;}
    if(step==90) {
     firstHip=posed[0].origin.y;

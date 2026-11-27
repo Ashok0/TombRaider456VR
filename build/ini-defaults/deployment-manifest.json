@@ -1,0 +1,62 @@
+{
+  "123": {
+    "repo": "C:\\dev\\TombRaider123VR",
+    "work": "C:\\dev\\TombRaider456VR\\build\\ini-defaults\\123-work",
+    "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered",
+    "sources": {
+      "TombRaiderVR.ini": {
+        "before": "99fadd47e7f4c6fe38971d6650aaaa8589e140ad58d918710076c55f8fe13faa",
+        "after": "bc3c2071093bf85e8ce9f97175752114aa46bcb96e5bc6f2eca4b46ba2045d24"
+      },
+      "src/Config.h": {
+        "before": "fd04008372e75668632184478ac9676a9d42c3a1c8904f2da31c769a00318a44",
+        "after": "4efc6c8879249a5b299c65b9cfcd83499b0073270c1731eec95f98f4a74fac83"
+      },
+      "src/DefaultIni.h": {
+        "before": "b5dfc1d2b1e02a866b62e8cb43b77301630832df92775e977f1056deb9d45bac",
+        "after": "c8550113d2383ec407d1b52ed7963865e6fdddd8faa471a3ffe5b28ba9610274"
+      }
+    },
+    "bins": {
+      "TombRaiderVR.dll": {
+        "before": "551508a9842d12a172624d0eb489d98499bb2ca685472a4ff5ff1c99f5cf90cd",
+        "after": "1974c145b0d34bf41e6822652820ceb208aac7efa9640694fd0911c9a9539ae0"
+      },
+      "TombRaiderVR.pdb": {
+        "before": "6a42fee71ef570072985654215c68d2613ed0b7844111644995e96c966fe3361",
+        "after": "bf901806310899c1a2c574928cd05fc76d6b9fd95cc7b2bcef0d94550cf960e2"
+      }
+    },
+    "ini": "0a187ed153a0bf5fbe67c582d5d27b2ddf3ff4b34a3c99a4ff2f33c008a76e7f"
+  },
+  "456": {
+    "repo": "C:\\dev\\TombRaider456VR",
+    "work": "C:\\dev\\TombRaider456VR",
+    "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider IV-VI Remastered",
+    "sources": {
+      "TombRaiderVR.ini": {
+        "before": "c13b90b21aa9594370df7f5721e89e1bdb50f5a8f80d3f75e573623ccfa3c741",
+        "after": "ec2e870aa425730274fab9a1f928c5bd9f1b103882a420edcbb1a24a542240cb"
+      },
+      "src/Config.h": {
+        "before": "8bd6a94c12cb15dc41b9b1d509596121788e2a8f7d153b049581b373fbbe1960",
+        "after": "d09929d0f45a8a78edb4d87b1f76145f7b00d76c1a53cf4af3e429d2eb41d732"
+      },
+      "src/DefaultIni.h": {
+        "before": "c0e36aff02008a21b0fe01281d8e3f1079e56edf729253dc1998b6955273b05f",
+        "after": "5ae76443d40da02c112fa7087cfc98d1ff2b03fc59d185a1eb31e6ed5b235928"
+      }
+    },
+    "bins": {
+      "TombRaiderVR.dll": {
+        "before": "355de712691899f623861db6e8eef35361c6ad70fbd53416163a5e7982aa40f7",
+        "after": "2cffe2d0e301e21d944378901a59f0c0970ce64a8130d261e2e7966e3dc67c41"
+      },
+      "TombRaiderVR.pdb": {
+        "before": "18e8e5736a0f7263e7610851198e678b3ef5c5399162df2de8016857dda9c90e",
+        "after": "967c7ecad88a48735c9ae663fc037c40cff5bdcbacd25ecfdec9f35e308ef7ce"
+      }
+    },
+    "ini": "a9b5c426334a41b405d2358ff1cd5e71437b7b911c6fa79c2739356f246b3f5d"
+  }
+}

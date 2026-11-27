@@ -8,7 +8,7 @@
 // comments in the template carry most of what was learned tuning this thing,
 // and a generated key=value dump would throw all of it away.
 //
-// Source: TombRaiderVR.ini, 62209 bytes, 1235 lines.
+// Source: TombRaiderVR.ini, 62273 bytes, 1236 lines.
 #pragma once
 
 namespace tr {
@@ -28,10 +28,11 @@ inline const char* DefaultIniText() {
 ;   world tilts the wrong way when you lean  FlipViewY
 ;   depth inverted / eyes crossed .......... SwapEyes
 
+; Defaults synchronized with the active Steam INI on 2026-11-27.
 [VR]
 ; First-person arm fit, independent of body height. Live in VR Options.
-; 80..120 percent; default 100. Connected arms extend freely to the controllers.
-FirstPersonArmLengthPercent=100
+; 80..120 percent; default 80. Connected arms extend freely to the controllers.
+FirstPersonArmLengthPercent=80
 Enabled=1
 
 ; Mode = mono | stereo
@@ -190,9 +191,9 @@ VRBrighterColors=0
 
 ; Where the per-eye TRANSLATION is applied. Leave this at 3.
 ;
-;   0 = uViewMatrix translation column. BROKEN: 38 of the engine's 125 vertex
 )INI"
-           R"INI(;       shaders transform position as dot(uViewMatrix[i].xyz, p.xyz) -- rotation
+           R"INI(;   0 = uViewMatrix translation column. BROKEN: 38 of the engine's 125 vertex
+;       shaders transform position as dot(uViewMatrix[i].xyz, p.xyz) -- rotation
 ;       ONLY, never reading the translation column. Invisible to them, so: no
 ;       parallax, no depth, everything at infinity (reads oversized), and dead
 ;       IpdScale / WorldUnitsPerMetre keys.
@@ -339,9 +340,9 @@ Ortho3DDepthMetres=2.0
 ; 1 = head-locked convergence, and the default HERE even though the HUD defaults
 ;     the other way. An ortho projection has no perspective divide, so shifting
 ;     it is pure convergence: relative x, y AND z all survive untouched. The
-;     HUD's world-locked panel discards its z input, which is harmless for flat
 )INI"
-           R"INI(;     overlays and wrong for these -- they are meshes with real depth, and
+           R"INI(;     HUD's world-locked panel discards its z input, which is harmless for flat
+;     overlays and wrong for these -- they are meshes with real depth, and
 ;     flattening them makes every item z-fight with itself.
 ; 0 = world-locked panel, same construction as the HUD's but with the z column
 ;     filled in so ortho depth lands in a slab instead of on one plane.
@@ -471,7 +472,7 @@ HybridModernTankControls=0
 ; SteamVR Input bindings to separate A/B, thumbstick clicks and grip squeeze.
 ; Keep the TombRaiderVRBindings folder beside TombRaiderVR.dll.
 ; 0 retains the existing Touch-style legacy input for other controllers.
-ValveIndexControllers=0
+ValveIndexControllers=1
 ; Grip force thresholds (0..1). Lower Press for a lighter squeeze. Release must
 ; be below Press; the gap prevents chatter. Resting fingers alone do not grip.
 ValveIndexGripPress=0.55
@@ -493,9 +494,9 @@ GamepadLogButtons=0
 ;
 ; It does genuinely take something away: the engine aims and reads its look
 ; camera from the pitch this suppresses, so a shot lined up by tilting the stick
-; has to be lined up by tilting your head instead. It is ON by default anyway,
 )INI"
-           R"INI(; because DecoupledPitchChord below hands the stick pitch back whenever you hold
+           R"INI(; has to be lined up by tilting your head instead. It is ON by default anyway,
+; because DecoupledPitchChord below hands the stick pitch back whenever you hold
 ; RT+RB -- nothing is out of reach, and comfort is the right default in a
 ; headset. Set this to 0 for the stock two-axis stick.
 ;
@@ -644,9 +645,9 @@ WorldLaserSight=1
 DpadShift=1
 
 ; TR4/5 stereo VR: X opens the paused native inventory in front of the
-; headset, anchored there until closed, including with weapons active. Tap R3
 )INI"
-           R"INI(; to cycle supported ammo types. Release X, then LS navigates, A uses, B exits.
+           R"INI(; headset, anchored there until closed, including with weapons active. Tap R3
+; to cycle supported ammo types. Release X, then LS navigates, A uses, B exits.
 ; Native 3D items over the live head-tracked level; gameplay remains paused.
 WorldInventory=1
 
@@ -806,9 +807,9 @@ CullDumpKey=0x77
 ; Draw the HD sky at optical infinity. 1 = on and the default.
 ;
 ; DrawSkyHD already zeros the translation of the matrix it draws the dome
-; through, so the dome stays centred on the game camera -- that is "at
 )INI"
-           R"INI(; infinity" on a monitor. The stereo path then composes the per-eye
+           R"INI(; through, so the dome stays centred on the game camera -- that is "at
+; infinity" on a monitor. The stereo path then composes the per-eye
 ; transform, whose translation is IPD plus any 6DOF head offset, and the dome
 ; gets stereo disparity equal to its mesh radius: a painted sphere a few
 ; metres away, sitting in front of distant geometry.
@@ -842,7 +843,7 @@ FirstPerson=1
 FirstPersonJoint=14
 FirstPersonAnchorX=0
 FirstPersonAnchorY=-32
-FirstPersonAnchorZ=144
+FirstPersonAnchorZ=140
 
 ; Hanging, ledge pull-up, climbing and push/pull hold Lara against geometry.
 ; Retract only the forward eye offset in those states; never extend a custom
@@ -904,7 +905,7 @@ FirstPersonUnarmedIK=1
 ; No waist/foot trackers required. Set 0 to restore the earlier arm-only mode.
 FirstPersonFullBodyIK=1
 ; Visual first-person body offset: 0 restores default; VR Options adjusts 0-20 cm.
-FirstPersonBodyForwardCm=0
+FirstPersonBodyForwardCm=10
 ; Physical squats bend the legs, then enter native crouch at a 55 cm drop.
 ; Stand within 23 cm of calibrated height to release (ceiling clearance applies).
 ; Requires full-body IK above. Set 0 to keep native crouch button-only.
@@ -962,9 +963,9 @@ FirstPersonTurnDeadzone=0.25
 ; TR6 drives Lara's chest with two ordinary skeleton bones -- JUG_L_DYNAMIC
 ; and JUG_R_DYNAMIC, named in 6\DATA\CHAR\LARA_HD.CHR -- fed to the same
 ; spring solver as PONY1..10_DYNAMIC. TR4/TR5 have no such bones: Lara there
-; is the classic 15-node rigid hierarchy, and the chest is polygons inside
 )INI"
-           R"INI(; the TORSO mesh. So the solver can be reimplemented but not ported, and
+           R"INI(; is the classic 15-node rigid hierarchy, and the chest is polygons inside
+; the TORSO mesh. So the solver can be reimplemented but not ported, and
 ; whether it is worth reimplementing depends on whether 30 Hz source
 ; animation gives a spring anything smooth to chase at headset frame rates.
 ;
@@ -1126,9 +1127,9 @@ DynamicBonesShader=1
 ; (default); 1 or -1 forces it. Only force it if the back bounces instead.
 DynamicBonesForwardSign=0
 
-; How strongly the chest moves on the per-vertex path, as a multiple of the
 )INI"
-           R"INI(; solved motion. Shader path only.
+           R"INI(; How strongly the chest moves on the per-vertex path, as a multiple of the
+; solved motion. Shader path only.
 ;
 ; 1.0 moves the bust as far as the whole-torso view moved the whole upper body,
 ; which reads as much less because so much less of her moves. Simulated first

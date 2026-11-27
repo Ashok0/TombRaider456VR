@@ -392,7 +392,7 @@ struct Config {
     // Dark preserves the original VR presentation; Brighter enables native sRGB render targets.
     bool vrBrighterColors = false;
     // Opt-in Index actions separate face buttons from grip force. Restart required.
-    bool valveIndexControllers = false;
+    bool valveIndexControllers = true;
     float valveIndexGripPress = .55f;
     float valveIndexGripRelease = .35f;
     // Hybrid Modern/Tank Controls: opt-in third-person Walk + back hop (TR1-5).
@@ -708,7 +708,7 @@ struct Config {
     int   firstPersonJoint      = 14;
     int   firstPersonAnchorX    = 0;
     int   firstPersonAnchorY    = -32;
-    int   firstPersonAnchorZ    = 144;
+    int   firstPersonAnchorZ    = 140;
     int   firstPersonInteractionAnchorZ = 16;
     bool  firstPersonHeadTranslation = true;
     // Let physical head translation pass through walls without pushback.
@@ -734,9 +734,9 @@ struct Config {
     float firstPersonBodyLeanRadiusMetres = .15f;
     float firstPersonBodyFollowSpeedMetres = .9f;
     float firstPersonBodyHandYawWeight = .15f;
-    float firstPersonArmLengthPercent = 100; // Manual arm fit, independent of body height (80..120).
+    float firstPersonArmLengthPercent = 80; // Manual arm fit, independent of body height (80..120).
     float firstPersonBodyScale = 0; // 0: calibrated standing fit; 1: original model size.
-    float firstPersonBodyForwardCm = 0; // Cosmetic forward displacement; zero preserves the original fit.
+    float firstPersonBodyForwardCm = 10; // Cosmetic forward displacement; zero preserves the original fit.
     bool firstPersonPhysicalCrouch = true; // Native Duck from HMD height; opt out in INI.
     float firstPersonMotionGunGripForwardMetres = 0.2032f; // eight inches back
     float firstPersonMotionGunRaiseMetres = -0.06985f; // 2.75 inches controller-local down
