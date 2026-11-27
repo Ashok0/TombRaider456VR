@@ -19,6 +19,28 @@ void TestHolsterGestures() {
     Check(!zone.Hover(1,1,1,.301f,0,1) && !zone.Hover(0,0,2,.1f,0,2) &&
           !zone.Hover(1,2,4,.1f,4,1) && !zone.Hover(1,1,1,.1f,1,1),
           "hover rejects out-of-reach, wrong-hand, incompatible and busy weapon states");
+    for(int weapon:{1,2,3,4,5,6}) for(int hand:{0,1}) {
+        if(hand==0 && !tr::motiongun::DualWeapon(weapon)) continue;
+        HolsterInput h;
+        const int slot=weapon==1 || weapon==3 ? hand : 2;
+        h.Poll(hand,true,true,slot,weapon,.02f,0,weapon);
+        Check(!h.CanFire(hand,false),"trigger release cannot enable a gun still in its holster");
+        h.Poll(hand,true,true,slot,weapon,.40f,0,weapon);
+        Check(h.hand[hand].claimed && !h.Transferring(hand),"withdrawal completes transfer while retaining grip ownership");
+        Check(!h.CanFire(hand,true),"trigger already held through withdrawal requires a fresh press");
+        Check(h.CanFire(hand,false) && h.CanFire(hand,true),"either drawn gun can fire with its grip continuously held");
+        for(int n=0;n<4;++n) {
+            Check(h.Poll(hand,true,true,slot,weapon,.40f,4,weapon),"drawn grip stays consumed instead of becoming a gameplay chord");
+            Check(h.CanFire(hand,true),"held grip permits sustained fire outside holster");
+        }
+        h.Poll(hand,true,true,slot,weapon,.02f,4,weapon);
+        Check(h.Transferring(hand) && !h.CanFire(hand,true),"returning to holster blocks fire even without releasing grip");
+        h.Poll(hand,true,true,slot,weapon,.40f,4,weapon);
+        Check(!h.CanFire(hand,true) && h.CanFire(hand,false) && h.CanFire(hand,true),"withdrawing again requires only trigger release, not grip release");
+        h.Poll(hand,true,true,slot,weapon,.02f,4,weapon);
+        h.Poll(hand,false,true,slot,weapon,.02f,4,weapon);
+        Check(!h.Has(hand) && !h.CanFire(hand,false),"release inside holster still stows the weapon");
+    }
     for(int weapon:{1,3}) for(int first:{0,1}) {
         HolsterInput h;const int other=1-first;
         Check(!h.Poll(first,true,true,first,weapon,.5f,0,weapon),"grip away from a holster remains a normal button");

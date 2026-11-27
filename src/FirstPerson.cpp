@@ -3242,7 +3242,7 @@ int32_t FireWeaponForHand(int hand, int32_t weapon, void* target, void* extra,
     const bool separateTriggers=!longShot && hand>=0 && g_gunTriggers.active && MotionTriggerMode();
     if(hand>=0 && g_active && g_holsters.active && weapon==g_holsters.weapon &&
        (!g_holsters.Has(hand) || g_holsters.hand[hand].blockTrigger ||
-        g_holsters.hand[hand].claimed)) return 0;
+        g_holsters.Transferring(hand))) return 0;
     // Native return 0 skips ammo/hits, muzzle flash, shell, sound and shot stats.
     // Keep unknown callers and non-motion modes entirely native.
     if (separateTriggers && !g_gunTriggers.pending[hand]) return 0;
@@ -3307,7 +3307,7 @@ int32_t FireWeaponForHand(int hand, int32_t weapon, void* target, void* extra,
 template<class Fire>
 void RunLongShot(int weapon, bool projectile, Fire fire) {
     if (CurrentMotionWeapon()!=weapon || !MotionTriggerMode()) { fire(nullptr); return; }
-    if(g_holsters.active && weapon==g_holsters.weapon && (!g_holsters.Has(1) || g_holsters.hand[1].claimed ||
+    if(g_holsters.active && weapon==g_holsters.weapon && (!g_holsters.Has(1) || g_holsters.Transferring(1) ||
        g_holsters.hand[1].blockTrigger)) return;
     if (g_gunTriggers.active && !g_opticShot && !g_gunTriggers.pending[1]) return;
     LongShot shot{};
@@ -6074,7 +6074,7 @@ bool WeaponLaserAim(motiongun::Vec& muzzle,motiongun::Vec& direction,int16_t& ro
        LaraWaterStatus()==1 || LaraWaterStatus()==2) return false;
     room=*reinterpret_cast<const int16_t*>(item+off::item_room);
     if(g_active) {
-        if(g_holsters.active && (!g_holsters.Has(1) || g_holsters.hand[1].claimed)) return false;
+        if(g_holsters.active && (!g_holsters.Has(1) || g_holsters.Transferring(1))) return false;
         GunPose gun{};if(!BuildGunPose(1,gun)) return false;
         // Present consumes the exact palette used for this frame's weapon.
         // Do not fall back to guessed offsets when an attachment wasn't drawn.

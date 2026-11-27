@@ -9670,3 +9670,15 @@ This deliberately small adjustment replaces the earlier six-centimetre radius
 experiment. Focused tests check the retained margin at different approach
 angles, animation fractions and tracked offsets; headset crate testing is
 still required to assess the visible result.
+
+### Firing while holding the drawing grip (2026-11-26)
+
+After withdrawing a gun from its physical holster, RT can fire while RG stays
+held, and LT can fire a drawn left pistol/Uzi while LG stays held. The grip
+remains assigned to the weapon until release, avoiding accidental Walk, Duck
+or dual-grip Action. Actual holster transfers still suppress firing; a trigger
+held through a transfer must be released before firing again. Handgun, long-gun
+and laser guards now distinguish an active transfer from a completed draw.
+
+`tools/build_holster_fire_tests.cmd` covers both hands, TR4/5, hold/toggle equip
+styles, all six weapon IDs, native shot dispatch and returning guns to holsters.
