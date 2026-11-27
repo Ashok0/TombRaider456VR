@@ -1,0 +1,27 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "88053dae68293b28a7181e894d566400e9a8048b700e543da4475a4a249c96d0",
+    "after": "3716fdfb8c2c1e421073b1abcd43ae0559181f97c6e2ea6c6b082ee9b8da8d03"
+  },
+  {
+    "path": "src/InspectionTurnEvidence.h",
+    "before": "a007e6b9c98d4b2f84b0a64da30ecbd3a2e385c3507dc835f2b2958868f730bb",
+    "after": "338a59c908f76dd70daf164831096fb57e39d25f5ceee58d411e614180142cce"
+  },
+  {
+    "path": "tests/initial_roomscale_turn_tests.cpp",
+    "before": null,
+    "after": "3d7eb292e064b40cd42de2c3caacbb0f8c1ed6ab6f4ea08644e1e972264cf8a7"
+  },
+  {
+    "path": "tests/initial_roomscale_turn_capture.inl",
+    "before": null,
+    "after": "cd7725c5222b75bc0947aecd394f21ad46525bc19f45bb03b6d4def43cb543ef"
+  },
+  {
+    "path": "tests/build_initial_roomscale_turn_tests.cmd",
+    "before": null,
+    "after": "ebecdd618ae95d13233ccce4a2f6399ea80f59804240f7922f10fb89ef8c9b8b"
+  }
+]
