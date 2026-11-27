@@ -98,6 +98,7 @@ void TestJumpArmPalettes(uint8_t* objectInfo) {
     dll.getJointAbsPositionLerp=uint32_t(reinterpret_cast<uint64_t>(&FakeBodyJoint)-g_boundBase);
     g_hGetJoints.m_trampoline=reinterpret_cast<void*>(&FakeSkinJoints);
     config.firstPersonBodyScale=1;config.firstPersonJoint=14;
+    config.firstPersonBodyForwardCm=0; // Slider assertions measure centimetres from an explicit zero baseline.
     config.firstPersonAnchorX=config.firstPersonAnchorY=config.firstPersonAnchorZ=config.firstPersonInteractionAnchorZ=0;
     g_renderArm=-1;g_bodySkinScope=true;g_shadowDll=nullptr;
     auto& state=*reinterpret_cast<int16_t*>(itemMemory+off::item_anim_state);
@@ -191,8 +192,19 @@ void TestJumpArmPalettes(uint8_t* objectInfo) {
                         const int j=mapping[i];
                         const auto old=Multiply(ReadRows(palette+i*12),binds[i]);
                         const auto adjusted=Multiply(ReadRows(repeat+i*12),binds[i]);
-                        if(j<8 || j==14) Check(firstperson::Length(Sub(adjusted.origin,Add(old.origin,{0,0,cm*10})))<.05f,
-                            "live body position moves torso and legs forward by the chosen centimetres, including zero reset");
+                        if(j<7 || j==14) Check(firstperson::Length(Sub(adjusted.origin,Add(old.origin,{0,0,cm*10})))<.05f,
+                            "live body position moves pelvis, legs and head by the chosen centimetres, including zero reset");
+                        if(j==7) {
+                            Frame oldHip{},newHip{};
+                            for(int n=0;n<count;++n) if(mapping[n]==0) {
+                                oldHip=Multiply(ReadRows(palette+n*12),binds[n]);
+                                newHip=Multiply(ReadRows(repeat+n*12),binds[n]);break;
+                            }
+                            Check(firstperson::Length(Sub(adjusted.origin,Add(old.origin,{0,0,cm*10})))<=LiveWorldUnitsPerMetre()*.06f+.05f &&
+                                  std::fabs(firstperson::Length(Sub(adjusted.origin,newHip.origin))-
+                                            firstperson::Length(Sub(old.origin,oldHip.origin)))<.05f,
+                                  "body offset permits bounded torso reach for fitted arms without stretching the spine");
+                        }
                         if(j==10 || j==13) {
                             Frame target{},chain[3]{};Basis basis{};BuildControllerWrist(j==10 ? 1 : 0,target,basis);
                             for(int n=0;n<count;++n) if(mapping[n]>=j-2 && mapping[n]<=j) {

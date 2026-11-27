@@ -1,0 +1,22 @@
+[
+  {
+    "path": "src/FirstPerson.cpp",
+    "before": "20f3761a8389d488aa07700219de6cb26e8bf14e4fde294ba926b7de4f7c4880",
+    "after": "41278f855042730db719f8736412034d4a4426857b2aa195b3011168d477a882"
+  },
+  {
+    "path": "README.md",
+    "before": "87ef05710ccbdab1638a6987b7b44353295b00135ef9d052b0f52a75bfef2c6a",
+    "after": "63881641ac5bee1ede1a9f530e6b4fd79af10fa56f8c7328fecfe66b6bf07744"
+  },
+  {
+    "path": "tests/crate_face_collision_test.cpp",
+    "before": null,
+    "after": "bc5bf7766c7d181bfe0ddf570c2a2a35b6cdf52fa3c64278d953aa344f3cfaa1"
+  },
+  {
+    "path": "tests/build_crate_face_collision_tests.cmd",
+    "before": null,
+    "after": "45d0ce210c6e600eb1dc036addcb0ecb16078fca3e1262e21849391812bac8c4"
+  }
+]
