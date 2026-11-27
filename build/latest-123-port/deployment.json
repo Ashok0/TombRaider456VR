@@ -1,0 +1,12 @@
+{
+    "Source":  "C:\\dev\\TombRaider123VR",
+    "Installed":  "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered\\TombRaiderVR.dll",
+    "Backup":  "C:\\dev\\TombRaider456VR\\build\\latest-123-port\\before-install-20261126-075546",
+    "SHA256":  "119A3CCE33E6B1C5A5377D44A71BFF51A1D0FE2F97AAC9BF35E03267122D8258",
+    "SourceFileCount":  19,
+    "SettingsChange":  "FirstPersonWallCollision=1",
+    "OtherSettingsUnchanged":  true,
+    "FullSuiteChecks":  5906737,
+    "InHeadsetTested":  false,
+    "PickupLines":  "Unconfirmed; no rendering change included"
+}

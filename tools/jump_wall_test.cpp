@@ -5,12 +5,12 @@ namespace tr { void VRMenuShutdown() {} }
 namespace {
 int wallKind=0;float wallX=0,wallZ=1;
 void __cdecl AuditWall(tr::RoomCollision* c,int32_t x,int32_t y,int32_t z,int16_t,int32_t height) {
-    Check(c->radius==64,"rendered-eye sweep uses eye clearance radius");
+    Check(c->radius==56,"rendered-eye sweep retains a conservative 56-unit horizontal clearance radius");
     for(int i=0;i<18;i+=3) {
         c->floorSamples[i]=-y;c->floorSamples[i+1]=-4096-y+height;
     }
     const float at=x*wallX+z*wallZ;
-    if(at+64>=100) {
+    if(at+c->radius>=100) {
         if(wallKind==1)c->type=8;
         if(wallKind==2)c->floorSamples[3]=-768-y;
     }
@@ -53,8 +53,7 @@ int main() {
             const auto tracked=locomotion::Rotate({0,collide?lean*1000:0},heading);
             const float along=(eye.x_pos+tracked.x)*wallX+(eye.z_pos+tracked.z)*wallZ;
             const bool blocked=kind==1 || (kind==2 && before.y_pos+64>=-768);
-            if(blocked && along>=36.5f)std::printf("wall case game%d state%d frac%d tracked%d lean%.2f kind%d along%.2f\n",which,s,f,int(collide),lean,kind,along);
-            if(blocked)Check(along<36.5f,"standing, jumping and ladder eye cannot pass a wall at eye height");
+            if(blocked)Check(along<44.5f && along>42.f,"eyes gain eight units of approach while retaining at least 55.5 units of crate clearance after rounding");
             else {
                 Check(along>190,"open space and jumping above crate tops retain forward eye clearance");
                 if(!collide || lean<.3f)Check(eye.x_pos==before.x_pos && eye.z_pos==before.z_pos,"safe jump eye is not retracted");

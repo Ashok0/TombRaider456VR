@@ -489,7 +489,7 @@ void __cdecl FakeAboveWater(uint8_t* item, void*) {
 }
 void __cdecl FakeCollision(tr::RoomCollision* c, int32_t x, int32_t y, int32_t z,
                           int16_t room, int32_t height) {
-    if (c->radius == 64) {
+    if (c->radius == 64 || c->radius == tr::firstperson::EyeWallRadius) {
         ++cameraCollisionCalls;
         const bool airborne = c->badPos == 32512 && c->badNeg == -4096;
         Check((airborne || (c->badPos == 384 && c->badNeg == -384)) &&
@@ -514,7 +514,7 @@ void __cdecl FakeCollision(tr::RoomCollision* c, int32_t x, int32_t y, int32_t z
                 c->floorSamples[sample]=-y;
                 c->floorSamples[sample+1]=-4096-(y-height);
             }
-            if (x*impactNormalX+z*impactNormalZ+64>=100)
+            if (x*impactNormalX+z*impactNormalZ+c->radius>=100)
                 c->floorSamples[3]=-768-y; // front radius sample hits crate before eye centre
         }
         if (collisionMode==16 || collisionMode==17 || collisionMode==18) {
@@ -5027,7 +5027,7 @@ int main() {
             ClampRenderedHeadToCollision(itemMemory,p);
             const float eyeY=before.y_pos-(gate ? 0 : leanY*1000);
             if (-768<=eyeY+64)
-                Check(p.x_pos*impactNormalX+p.z_pos*impactNormalZ+64<101.5f,
+                Check(p.x_pos*impactNormalX+p.z_pos*impactNormalZ+firstperson::EyeWallRadius<101.5f,
                       "jump/lean eye radius cannot penetrate the raised crate at head height");
             else Check(p.x_pos==before.x_pos && p.z_pos==before.z_pos,
                        "camera crosses crate freely once eye clearance is above its top");

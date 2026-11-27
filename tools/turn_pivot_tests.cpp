@@ -21,18 +21,22 @@ int main() {
    a.Update(++serial,now+=1./hz,eye,left,right,0,0,true,false,.7f*i/hz,.15f,YawVector({0,0,1},.7f*i/hz));
   }
   Vec view{.31f,0,-.24f}; // Nonzero unconsumed tracking, as after physical travel.
-  const Vec pivot=Sub(view,a.visualOffset),foot=Add(pivot,{.035f,0,-.12f});
+  const Vec initialView=view,pivot=Sub(view,a.visualOffset),foot=Add(pivot,{.035f,0,-.12f});
+  const Vec eyeToFoot=Sub(foot,initialView);
   follower.Update(serial,now,0,0,0,foot,{},false,settings,pivot,false,true,0,true,true);
   float base=0;
-  for(int i=1;i<=hz*6;++i) {
+  for(int i=1;i<=hz*18;++i) {
    const float delta=direction*6.28318530718f/(hz*6),next=BodyAngle(base+delta);
    view=YawVector(view,-delta); // Production PivotHeadFloorOffset behavior.
    a.Update(++serial,now+=1./hz,eye,left,right,next,0,true,false,.7f,.15f,YawVector({0,0,1},.7f));
    const Vec worldPivot=YawVector(Sub(view,a.visualOffset),next);
-   Check(Length(Flat(Sub(worldPivot,pivot)))<.0001f,"stick yaw preserves the established world-space body pivot after walking/glancing");
-   follower.Update(serial,now,next,next,0,Add(pivot,YawVector(Sub(foot,pivot),base)),{},false,settings,worldPivot,false,true,0,true,true);
-   const Vec expected=Add(pivot,YawVector(Sub(foot,pivot),next));
-   Check(Length(Flat(Sub(follower.root,expected)))<.0002f,"analog turn does not accumulate an off-center footprint orbit");
+   const Vec worldEye=YawVector(view,next);
+   const Vec renderedFoot=Add(worldPivot,YawVector(Sub(foot,pivot),next));
+   Check(Length(Flat(Sub(worldEye,initialView)))<.0001f,"stick yaw keeps pending headset translation fixed in world space");
+   Check(Length(Flat(Sub(YawVector(Sub(renderedFoot,worldEye),-next),eyeToFoot)))<.0001f,
+         "rendered body keeps its eye-relative placement at every angle, not only after 360 degrees");
+   follower.Update(serial,now,next,next,0,Add(worldPivot,YawVector(Sub(foot,pivot),base)),{},false,settings,worldPivot,false,true,0,true,true);
+   Check(Length(Flat(Sub(follower.root,renderedFoot)))<.0002f,"IK footprint and rendered body share the camera-relative turn pivot");
    const auto held=a.visualHead;
    a.Update(serial,now,eye,left,right,next,0,true,false,.7f,.15f,YawVector({0,0,1},.7f));
    Check(Length(Sub(held,a.visualHead))==0,"duplicate stereo/accessory pass cannot apply the turn twice");

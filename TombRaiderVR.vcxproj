@@ -195,6 +195,7 @@
     <ClInclude Include="src\TorsoReach.h" />
     <ClInclude Include="src\TraversalArmIK.h" />
     <ClInclude Include="src\JumpArmIK.h" />
+    <ClInclude Include="src\JumpBodyBlend.h" />
     <ClInclude Include="src\WristCap.h" />
     <ClInclude Include="src\FirstPersonClearance.h" />
     <ClInclude Include="src\FirstPersonVisibility.h" />

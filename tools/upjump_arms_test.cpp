@@ -91,6 +91,7 @@ void TestJumpVisibilityRecovery() {
 void TestJumpArmPalettes(uint8_t* objectInfo) {
     using namespace tr;using namespace tr::motiongun;
     const auto identity=firstperson::IdentityBasis();
+    trackingtest::Clock clock;
     const Vec positions[15]={{0,-500,0},{-100,-500,0},{-100,-260,70},{-100,0,0},
         {100,-500,0},{100,-260,70},{100,0,0},{0,-650,-60},
         {180,-700,0},{240,-460,30},{180,-250,70},{-180,-700,0},{-240,-460,30},{-180,-250,70},{0,-850,0}};
@@ -114,6 +115,7 @@ void TestJumpArmPalettes(uint8_t* objectInfo) {
         *reinterpret_cast<int32_t**>(geom+48)=mapping;*reinterpret_cast<float**>(geom+72)=poses;
         skinFixture=fixture;skinFixtureCount=count;
         for(int step=0;step<5;++step) {
+            clock.Advance(step==3 ? .20 : 1./90.);
             state=int16_t(step==0 || step==4 ? 2 : step==1 ? 15 : 28);
             flags=state==28 ? 8 : 0;
             *reinterpret_cast<int16_t*>(itemMemory+off::item_anim_number)=state==28 ? 91 : 103;
@@ -163,8 +165,8 @@ void TestJumpArmPalettes(uint8_t* objectInfo) {
                                   "jump shoulder adjustment retains finite connected arm geometry in both eyes");
                         }
                     }
-                    if(state==28 && j<7) Check(!std::memcmp(palette+i*12,fixture+i*12,12*sizeof(float)),
-                                              "airborne legs retain their native animation while the collar keeps its upright reference");
+                    if(state==28 && j<7 && !g_jumpBodyBlend.blending) Check(!std::memcmp(palette+i*12,fixture+i*12,12*sizeof(float)),
+                                              "airborne legs return to exact native animation after the takeoff blend");
                     if(j==10 || j==13) {
                         Frame target{};Basis basis{};BuildControllerWrist(j==10 ? 1 : 0,target,basis);
                         Frame chain[3]{};
@@ -254,7 +256,7 @@ void TestJumpArmRecovery() {
     }
 }
 }
-int main() {
+int main(int argc,char** argv) {
     using namespace tr;
     TestTorsoClearance();
     g_boundBase=reinterpret_cast<uint64_t>(GetModuleHandleW(nullptr));
@@ -294,6 +296,14 @@ int main() {
         }
         actionInput=0;std::memset(analogMemory,0,sizeof(analogMemory));fraction=256;
     };
+    if(argc==2 && !std::strcmp(argv[1],"--jump-only")) {
+        for(int which:{0,1}) for(bool fullBody:{false,true}) {
+            reset(which,fullBody);TestJumpArmPalettes(objectInfo);
+        }
+        VR().m_system=nullptr;
+        std::printf("PASS: %d production jump transition checks (TR4/5, 15/33 joints, IK on/off)\n",checks);
+        return 0;
+    }
     for(int which:{0,1}) for(bool fullBody:{false,true}) for(bool recovery:{false,true}) {
         reset(which,fullBody);
         if(recovery) {

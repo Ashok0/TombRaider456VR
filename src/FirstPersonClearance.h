@@ -6,6 +6,11 @@
 
 namespace tr::firstperson {
 
+// Keep most of the original 64-unit horizontal reserve. Eight units gain
+// about 1.9 cm at the default scale without the previous large radius cut.
+// Vertical floor/ceiling clearance remains 64 units independently.
+inline constexpr int EyeWallRadius = 56;
+
 // GetCollisionInfo reports six floor/ceiling samples relative to Lara's
 // collision capsule. An eye may look over a drop even while Lara's feet are
 // grounded, but cannot enter a raised floor or ceiling at its own height.

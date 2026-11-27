@@ -9599,3 +9599,74 @@ TR4/5, 15/33 joints, straight/asymmetric bent arms, turns, camera retreats throu
 512 units, all supported grip states, repeated stereo draws and IK on/off.
 The tests verify native contacts, shoulder attachment, limb lengths, third-person
 restoration and unchanged camera/gameplay state. Headset validation is pending.
+
+### Stick-turn body centering (2026-11-26)
+
+TR4/5 now retains the visual body-to-eye correction in tracking space during
+analog rotation. Counter-rotating that correction kept it fixed in the world,
+so a retained lean or walking correction moved sideways relative to the camera
+and returned to its original alignment once per full revolution. The pending
+headset translation still uses its existing turn compensation.
+
+`tools/build_turn_pivot_tests.cmd` checks eye-relative alignment throughout three
+revolutions in both directions at 60/90/120 Hz, repeated stereo calls and stopping
+at a partial turn. It also exercises production tracking and mesh placement in
+both TR4 and TR5. The focused tests and general self-tests pass; the full
+first-person suite stops at the existing "calibrated HMD height can request
+native crouch" assertion, reproduced with the pre-fix code. Headset validation
+of this correction is pending.
+
+### Wall approach, stance recovery and jump transitions (2026-11-26)
+
+TR4/5's horizontal rendered-eye sweep now uses a world-scale-aware six-centimetre
+margin (bounded to 16–64 game units), instead of always reserving 64 units, about
+15 cm at the normal scale. Native movement collision and vertical floor/ceiling
+protection remain active. Stick rotation also preserves the calibrated eye
+offset in world space, removing the small orbit around Lara's collision root.
+
+Button crouch recovery eases the camera to standing height over 0.32 seconds.
+The body uses that same stance height without a second torso-filter delay.
+Physical headset movement retains its immediate response.
+
+Full-body IK blends takeoff and return to the live standing pose over 0.18
+seconds. Bone directions blend without shortening limbs; native jump travel
+remains live, and controller wrists are solved after the body transition.
+Hard-landing impacts retain their authored pose, with their return to IK blended.
+Grounded transitions retain solved foot contacts. Shadows and gameplay poses
+are unchanged.
+
+`tools/build_movement_transition_tests.cmd` covers wall clearance, the production
+crouch camera/body, crouch controls, and jump palettes for TR4/5 with 15/33 joints
+and IK on/off. `tools/build_turn_pivot_tests.cmd` checks stationary turn pivots.
+Both focused suites pass. The broader `upjump_arms_test` also exercises unrelated
+run/stop torso stability and currently fails its sub-unit chest-position assertion;
+that mismatch reproduces with the new jump blend disabled. Headset validation of
+the new margins and transition timing is pending.
+
+### Crate clearance and hanging follow-up (2026-11-26)
+
+The six-centimetre eye margin above caused crate clipping in headset testing;
+the horizontal sweep again reserves the original 64 game units. The successful
+jump blending and fixed stick-turn pivot are retained.
+
+Torso/neck clearance now updates throughout button crouch recovery even when
+the controllers are stationary. Entering a ledge, ladder or monkey-bar grip
+smoothly consumes the inherited horizontal body tracking offset over 0.18
+seconds, aligning the camera with the native arms. Head-only lean and new head
+movement remain live; native hand contacts, collision root, height calibration
+and head orientation are preserved.
+
+The movement test script now includes the production grip-alignment test across
+TR4/5, grip states, headings and 60/90/120 Hz. Focused crouch, collision, jump,
+grip, climbing contact, ledge camera and stick-turn suites pass. The new neck
+and hanging corrections still need headset validation.
+
+### Slightly closer crate approach (2026-11-26)
+
+The horizontal eye radius is now 56 game units, an eight-unit reduction from
+the restored 64-unit margin (about 1.9 cm closer at the default world scale).
+The swept collision checks and 64-unit vertical protection remain in place.
+This deliberately small adjustment replaces the earlier six-centimetre radius
+experiment. Focused tests check the retained margin at different approach
+angles, animation fractions and tracked offsets; headset crate testing is
+still required to assess the visible result.

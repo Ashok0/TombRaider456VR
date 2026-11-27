@@ -94,11 +94,13 @@ struct ControllerBodyAnchor {
         if(valid && serial==frame && artificial==base) return;
         const bool turn=valid && std::fabs(BodyAngle(artificial-base))>1.e-6f;
         if(!valid || now<time || now-time>.5 || turn) {
-            // Stick yaw changes the world/tracking transform, not the inferred
-            // player position. Preserve the rendered pivot in world space as
-            // VRSystem counter-rotates the eye's pending tracking offset.
+            // This correction is the body-to-eye separation in tracking space.
+            // Keep it in that basis so artificial yaw carries the body with the
+            // eye. Counter-rotating it pins the correction in world space and
+            // makes the mesh drift sideways until each full revolution.
+            // Only VRSystem's pending eye translation is counter-rotated.
             const bool carryVisual=turn && now>=time && now-time<=.5;
-            const Vec carriedOffset=carryVisual ? YawVector(visualOffset,BodyAngle(base-artificial)) : Vec{};
+            const Vec carriedOffset=carryVisual ? visualOffset : Vec{};
             const Vec calibratedEyeOffset=neutralEyeOffset;
             *this={};valid=true;held=true;serial=frame;time=moved=referenceTime=rotated=now;base=artificial;
             // Recentring while looking down makes calibrated height drop zero.
