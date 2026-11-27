@@ -428,4 +428,33 @@ inline bool ReposeTorso(Frame (&pose)[15],const Frame (&target)[4],Vec forward,c
     for(int j=0;j<15;++j) pose[j]=result[j];
     return true;
 }
+// A final visual leg layer, outside all standing/calibration filters. Keep
+// pelvis, torso, head and tracked arms byte-for-byte unchanged by each step.
+inline bool ApplyRoomscaleLegMotion(Frame (&pose)[15],Vec forward,float scale,
+                                   float phase,float weight,Vec direction) {
+    if(weight==0) return true;
+    if(!std::isfinite(scale+phase+weight) || scale<=1) return false;
+    Vec travel{};if(!Unit({direction.x,0,direction.z},travel)) return false;
+    weight=std::clamp(weight,0.f,1.f);
+    Frame legs[6]{};
+    for(int leg=0;leg<2;++leg) {
+        const int first=1+leg*3;
+        const Frame chain[3]={pose[first],pose[first+1],pose[first+2]};
+        Frame foot=chain[2],changes[3]{};
+        const float wave=std::sin(phase+leg*3.14159265359f);
+        foot.origin=Add(foot.origin,Scale(travel,wave*.055f*scale*weight));
+        foot.origin.y-=std::max(0.f,wave)*.035f*scale*weight;
+        const float a=Length(Sub(chain[1].origin,chain[0].origin)),b=Length(Sub(chain[2].origin,chain[1].origin));
+        const Vec toFoot=Sub(foot.origin,chain[0].origin);Vec axis{};
+        const float distance=Length(toFoot);
+        if(a<.001f || b<.001f || !Unit(toFoot,axis)) return false;
+        foot.origin=Add(chain[0].origin,Scale(axis,std::clamp(distance,std::fabs(a-b)+.001f,a+b-.001f)));
+        if(!SolveArm(chain,foot,forward,changes,nullptr,nullptr,false)) return false;
+        for(int j=0;j<3;++j) legs[leg*3+j]=Multiply(changes[j],chain[j]);
+        legs[leg*3+2]=foot;
+    }
+    for(const auto& joint:legs) if(!Finite(joint)) return false;
+    for(int j=0;j<6;++j) pose[j+1]=legs[j];
+    return true;
+}
 } // namespace tr::firstperson

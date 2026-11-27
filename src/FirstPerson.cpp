@@ -310,6 +310,7 @@ bool BodyControllersStationary();
 bool HasControllerBodyAnchor();
 bool BodyControllersPermitTravel();
 void BodyTrackingOffset(float& right,float& forward,bool physical=false);
+void BodyRenderTrackingOffset(float& right,float& forward);
 firstperson::BodySizeCalibration g_bodySize;
 firstperson::TorsoPoseFilter g_torsoPose;
 firstperson::TraversalArmIK g_traversalArms[2];
@@ -340,12 +341,12 @@ firstperson::BodyFollowSettings BodyFollowSettings() {
     s.leanRadius=Cfg().firstPersonBodyLeanRadiusMetres;s.leanRelease=s.leanRadius*.6f;
     s.followSpeed=Cfg().firstPersonBodyFollowSpeedMetres;return s;
 }
-void ResetBodyFollower() {
+void ResetBodyFollower(bool preserveFit=false) {
     ResetControllerBodyAnchor();
     for(auto& reach:g_connectedWeaponReach) reach={};
-    g_torsoSurface.Reset();
+    if(!preserveFit) g_torsoSurface.Reset();
     g_torsoClearance.Reset();
-    g_groundTorso.Reset();
+    if(!preserveFit) g_groundTorso.Reset();
     g_mountEyeTransition.Reset();
     g_gripEye.Reset();
     for(auto& arm:g_traversalArms) arm.Reset();
@@ -353,7 +354,7 @@ void ResetBodyFollower() {
     g_pistolRoll={};
     g_pistolArmPose.valid=false;
     g_bodyFollower.Reset();g_roomscaleFollower={};g_roomscaleFollowTime={};
-    g_bodySize.Reset();g_bodySizeObject=-1;
+    if(!preserveFit) { g_bodySize.Reset();g_bodySizeObject=-1; }
     g_torsoPose.Reset();
     g_groundGait.Reset();g_groundGaitObject=-1;
     g_jumpLanding.Reset();g_jumpBodyReference.Reset();g_jumpBodyObject=-1;
@@ -1936,7 +1937,7 @@ bool FitAirborneBodyPalette(uint8_t* item,float* joints,int count) {
     if(!ReadIKJoint(obj,joints,count,bones,mapping,poses,0,pelvis) ||
        !ReadIKJoint(obj,joints,count,bones,mapping,poses,14,head)) return false;
     const auto camera=BodyPaletteCameraOrigin(item,head);
-    locomotion::Vec view{};BodyTrackingOffset(view.x,view.z);
+    locomotion::Vec view{};BodyRenderTrackingOffset(view.x,view.z);
     view=locomotion::Rotate(view,g_headingBase)*LiveWorldUnitsPerMetre();
     const auto anchor=locomotion::Rotate(g_groundEye.bodyLocal,BodyPlacementHeading(item));
     stabilization::OffsetBodyPalette(joints,count,{
@@ -1951,7 +1952,7 @@ motiongun::Vec FixedBodyPlacement(uint8_t* item,motiongun::Vec pelvis,motiongun:
     const float heading=g_bodyFollower.valid ? g_bodyFollower.yaw :
         Radians(reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos)->y_rot);
     const auto anchor=locomotion::Rotate(g_groundEye.bodyLocal,heading);
-    locomotion::Vec view{};BodyTrackingOffset(view.x,view.z);
+    locomotion::Vec view{};BodyRenderTrackingOffset(view.x,view.z);
     view=locomotion::Rotate(view,g_headingBase)*LiveWorldUnitsPerMetre();
     // Cancel horizontal animation/root settling before the user's offset and
     // hand IK. The stable eye carries intentional travel, turns and roomscale.
@@ -2333,6 +2334,11 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
     vr::HmdMatrix34_t head{};if(!VR().HeadPose(head)) return false;
     const Basis headRotation=Multiply(ControllerBasis(head.m,g_headingBase),inverseBody.basis);
     const Vec forward{std::sin(heading),0,std::cos(heading)};
+    // Physical walking leaves native Lara in STOP. Add only inferred leg
+    // motion; never ask native walking animation to move the root or camera.
+    const float roomscaleGait=Cfg().firstPersonRoomscaleMove && Cfg().firstPersonMovementStabilization &&
+        state==2 && !moving && !grip && !preparingJump && !landing && !g_stanceEye.transition &&
+        VisualBodyPostureDrop(item)<.12f ? g_bodyFollower.stepWeight : 0.f;
     if(grip) {
         if(!firstperson::SolveBody(native,headDelta,headRotation,forward,scale,posed,true)) return false;
     } else {
@@ -2397,7 +2403,7 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
             if(!firstperson::SolveFollowingBody(sized,sizedAnchor,Add(anchorInPalette,headDelta),
                 Wrap(heading-nativeHeading),headRotation,forward,scale,rootOffset,
                 firstperson::BodyChestTwist(Wrap(headYaw-heading),BodyControllersStationary() || g_bodyFollower.supportedHands),
-                grounded,g_bodyFollower.phase,(standing || landing) ? 0.f : g_bodyFollower.stepWeight,posed,upright,
+                grounded,0,0,posed,upright,
                 landing ? 0.f : (Cfg().firstPersonBodyScale==0 ? g_bodySize.eyeGap : 0.f)-
                 std::max(0.f,VR().FirstPersonHeightDrop()-VisualBodyPostureDrop(item))*scale,landing ? Vec{} : Sub(postureEye,eye),landing)) return false;
         } else if(!firstperson::SolveBodyAtEye(native,joint,anchorInPalette,Add(anchorInPalette,headDelta),
@@ -2420,8 +2426,9 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
         firstperson::YawVector(Scale(Sub(native[3].origin,animationRoot),1/scale),-nativeHeading),
         firstperson::YawVector(Scale(Sub(native[6].origin,animationRoot),1/scale),-nativeHeading)};
     const bool stanceChanging=g_stanceEye.transition && !CanUseCrouchCamera(item) && !g_physicalCrouchCamera;
-    if(!g_torsoPose.Update(VR().PoseSerial(),TurnTime(),reference,eyeReference,quiet && !stanceChanging,grip,filtered,forward,
-        quiet && !stanceChanging,VisualBodyPostureDrop(item),contacts,landing)) return false;
+    const bool plantedIdle=quiet && !stanceChanging;
+    if(!g_torsoPose.Update(VR().PoseSerial(),TurnTime(),reference,eyeReference,plantedIdle,grip,filtered,forward,
+        plantedIdle,VisualBodyPostureDrop(item),contacts,landing)) return false;
     for(int j=0;j<15;++j) { posed[j]=filtered[j];posed[j].origin=Scale(filtered[j].origin,scale); }
     if(!landing && Cfg().firstPersonMovementStabilization && g_groundEye.valid && CanFitStandingBody(item) &&
        !g_groundTorso.Apply(obj,posed,body,Sub(eye,cameraOffset),scale,VisualBodyPostureDrop(item),true)) return false;
@@ -2502,7 +2509,7 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
             g_torsoClearance.measured,g_torsoClearance.angle*57.2957795f,g_torsoClearance.before,g_torsoClearance.after);
         LogF("firstperson: body stance state=%d posture=%.3fm idle=%d recovery=%d hands=%d planted=%d follow=%.2f gait=%.2f knee-bend=(%.1f,%.1f)deg",
             state,VisualBodyPostureDrop(item),quiet,g_torsoPose.recovering,g_bodyFollower.supportedHands,g_torsoPose.planted,g_bodyFollower.stepWeight,
-            quiet ? 0.f : g_bodyFollower.stepWeight,
+            roomscaleGait,
             firstperson::KneeBendDegrees(posed,1),firstperson::KneeBendDegrees(posed,4));
     }
     Frame reachReference[2][3]{};
@@ -2564,6 +2571,10 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
             }
         }
     }
+    // Add inferred steps only after the standing filters and tracked upper
+    // body are final. Foot lift must never release or recalibrate the torso.
+    if(!firstperson::ApplyRoomscaleLegMotion(posed,forward,scale,g_bodyFollower.phase,
+        roomscaleGait,g_bodyFollower.stepDirection)) return false;
     // Validate every correction before touching a palette. Helpers sharing a
     // native joint receive the same transform, including nonidentity bindings.
     for(int joint=0;joint<15;++joint) {
@@ -6223,7 +6234,12 @@ void FirstPersonRecenter() {
     ResetPhysicalFlareThrow();
     ResetPhysicalCrowbar();
     g_autoBodyCalibration.pending=g_autoBodyCalibration.waiting=false;
-    ResetBodyFollower();
+    // A new tracking origin does not change Lara's proportions or the upright
+    // torso reference. Re-fitting from the first transient/tilted draw after
+    // System recenter is different from the stable new-game calibration.
+    const bool preserveFit=g_active && g_scenePoseValid && g_groundTorso.valid &&
+        std::fabs(g_groundTorso.units-LiveWorldUnitsPerMetre())<.01f;
+    ResetBodyFollower(preserveFit);
     CancelHolsterTracking();
     ResetPhysicalSwitch();
     ResetPhysicalPulleys();

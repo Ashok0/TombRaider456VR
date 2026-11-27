@@ -9682,3 +9682,88 @@ and laser guards now distinguish an active transfer from a completed draw.
 
 `tools/build_holster_fire_tests.cmd` covers both hands, TR4/5, hold/toggle equip
 styles, all six weapon IDs, native shot dispatch and returning guns to holsters.
+
+### Room-scale walking legs (2026-11-26)
+
+Full-body IK now adds alternating leg motion while physically walking with
+room-scale movement enabled. The existing body follower supplies accepted
+physical travel: distance advances the step cycle, speed blends its strength,
+and direction guides forward, backward and sideways foot swings. Stopping
+blends back to planted standing. Head-only leaning, turning in place and
+stick movement do not start this extra gait. Crouching, jumps and climbing
+retain their existing pose handling.
+
+These are inferred steps from headset/controller motion, not tracked feet.
+The change affects the rendered legs without advancing native walk animation
+or adding movement to Lara's collision root or camera. The production tests in
+`tools/build_roomscale_legs_tests.cmd` cover TR4/5, 15/33-bone models, armed and
+unarmed poses, four travel directions and 60/90/120 Hz, including settled feet,
+bone lengths, repeated stereo draws and unchanged gameplay/tracking state.
+Room-scale, crouch, jump, hanging, collision and stick-turn tests pass; headset
+validation of the stepping appearance is pending.
+
+### Upright torso during room-scale steps (2026-11-26)
+
+The first stepping implementation released the entire standing-pose filter,
+and headset testing reported a persistent left lean. Room-scale steps now run
+as a final leg-only layer after standing stabilization and tracked arm solving.
+The layer changes only the six leg joints; it cannot alter the pelvis, torso,
+head or arms, and the standing filter remains active while walking. Regression
+checks compare the production upper-body palette with steps enabled and disabled
+and retain the existing leg, stopping, collision and camera checks.
+
+### Physical-turn body centering (2026-11-27)
+
+Confirmed room-scale turns now retire the visual body correction left by prior
+physical movement, using the same calibrated body-to-eye reference as physical
+walking. Previously only walking refreshed that correction; a physical turn
+could carry a sideways mesh offset until stick travel cleared it. Correction
+speed remains bounded, and head-only glances do not authorize recentering.
+The independent physical anchor, collision consumption and turn detection are
+unchanged (11,859 poses from the reported session replay identically).
+
+`tools/build_physical_turn_centering_tests.cmd` checks retained visual offsets,
+both rotation directions, partial/full turns, pitched gaze and 60/90/120 Hz,
+along with recorded planted glances, close-hand motion and slow room-scale
+movement. The regression fails with the previous code and passes with this fix.
+Headset validation is pending.
+
+### Preserve height during physical-turn centering (2026-11-27)
+
+The first physical-turn centering fix fed its cosmetic correction into the
+posture anchor, allowing horizontal recentering to change the solved body
+height. The previous posture anchor is restored. A separate render offset now
+centers only the final mesh in X/Z, after the standing solve, and carries across
+analog turns without changing camera height, body sizing or physical crouch.
+All 11,898 samples from the height-regression session reproduce the pre-fix
+posture inputs exactly. Production checks additionally apply a large horizontal
+render correction and verify unchanged pelvis and camera height. The leg-only
+walking layer and upright-torso fix remain active.
+
+### Stable System-button recalibration (2026-11-27)
+
+Tracking-origin resets now preserve the established body size, torso surface
+and upright torso reference. Recalibration still clears transient tracking and
+movement state, but no longer re-fits Lara from the first pose after a Meta
+System-button reset. Head and controller poses are copied into the new tracking
+origin before recalibration runs.
+
+The origin is rebased immediately while preserving the existing physical
+height displacement and standing neck reference. The previous implementation
+captured a lowered head as the new standing height, then waited for an upright
+pose to correct it. That raised the view away from Lara when recalibrating
+while inspecting the mesh. System resets now transport the working height
+reference into the new origin, including any change in runtime floor height,
+without waiting for the player to look forward. Head and controllers continue
+to share the same vertical reference. Level/model changes retain their normal
+body-fit initialization; explicit in-game height calibration remains available.
+
+`tools/build_runtime_recenter_body_tests.cmd` passes 51,144 checks across TR4/5,
+15/33-bone models, armed/unarmed poses and 60/90/120 Hz. Repeated resets with
+changed yaw/floor origins, downward gaze and left head tilt preserve the fit
+and retain the rendered camera height on the reset frame and while continuing
+to look down. Returning upright recovers the original pelvis/chest heights
+within the standing filter's 3 mm deadzone, without moving the native collision
+root or adding torso roll. The immediate-height assertion fails with the
+previous build. Crouch, hanging, jump, wall-clearance and stick-turn
+regressions also pass. Meta headset validation is pending.
