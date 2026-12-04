@@ -1,0 +1,77 @@
+{
+  "confirmed_order": [
+    "rotation with independent arm movement",
+    "planted glances",
+    "sidesteps",
+    "mixed movement"
+  ],
+  "approximate_intervals_seconds_from_first_body_pose": [
+    {
+      "start": 0,
+      "end": 16,
+      "action": "settling and stare ahead"
+    },
+    {
+      "start": 16,
+      "end": 61,
+      "action": "rotation"
+    },
+    {
+      "start": 61,
+      "end": 75,
+      "action": "pause"
+    },
+    {
+      "start": 75,
+      "end": 130,
+      "action": "glances, heading reset within block"
+    },
+    {
+      "start": 130,
+      "end": 146,
+      "action": "pause and reset"
+    },
+    {
+      "start": 146,
+      "end": 195,
+      "action": "sidesteps"
+    },
+    {
+      "start": 195,
+      "end": 210,
+      "action": "pause and reset"
+    },
+    {
+      "start": 210,
+      "end": 260,
+      "action": "mixed"
+    },
+    {
+      "start": 260,
+      "end": 273,
+      "action": "settling and pause"
+    }
+  ],
+  "installed_files_unchanged": {
+    "123": {
+      "TombRaiderVR.dll": true,
+      "TombRaiderVR.pdb": true,
+      "ini": true
+    },
+    "456": {
+      "TombRaiderVR.dll": true,
+      "TombRaiderVR.pdb": true,
+      "ini": true
+    },
+    "source456": true,
+    "source123": true
+  },
+  "production_fix_ready": false,
+  "findings": [
+    "The three-point rigid fit rejects legitimate independent arm motion during turns.",
+    "The existing turn gate uses the displacement of the hand midpoint; opposite hand motion can cancel there.",
+    "A stationary pivot fit with a freely chosen center can incorrectly explain walking; short shared translations can also accept planted upper-body motion.",
+    "Older tests omitted this realistic arm movement and the complete newly labeled sequence. Their pass result did not establish adequate behavior."
+  ],
+  "candidate_status": "Isolated candidates recover additional real turns but still fail the newly labeled glance and sidestep checks. None installed."
+}

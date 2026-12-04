@@ -1,0 +1,40 @@
+{
+  "change": [
+    "Use projected forward heading instead of roll-contaminated right-axis yaw",
+    "Keep neck reference in physical tracking coordinates across virtual turns",
+    "Preserve horizontal camera/body references and accepted collision counters through delayed automatic standing calibration"
+  ],
+  "tests": {
+    "geometric_pivot_per_collection": 68118,
+    "headset_recording_per_collection": 478179,
+    "recorded_frames_per_collection_with_mirrors": 116366,
+    "runtime_collision_456": 141952,
+    "runtime_recenter_mesh_height_456": 250032,
+    "negative_controls": [
+      "Previous header fails new projected-heading fixture",
+      "Old automatic calibration fails horizontal mesh continuity assertion; patched path passes"
+    ]
+  },
+  "builds": {
+    "123": "Release x64 passed",
+    "456": "Release x64 passed"
+  },
+  "antivirus": "Start-MpScan custom scans completed; both DLLs remain readable",
+  "sources": {
+    "123": {
+      "src/ControllerBodyAnchor.h": "c900fee5785c820000562ad6f47364f579e29d4a22a146eed080f86f11f398ce",
+      "src/ControllerBodyAnchor.inl": "bb33a4205aaac388c60aba035b7e7c3b57b9a0525e531dc7df1be9d91533d29e",
+      "src/FirstPerson.cpp": "b35da590b00241663837a4d628d383ed872c2a1a11913116e834070acaf7da0a"
+    },
+    "456": {
+      "src/ControllerBodyAnchor.h": "8cbba5c40f76a343ad800c2eaeb645e85a7ee5597813d4870424e0680395c409",
+      "src/ControllerBodyAnchor.inl": "b69eb6bbcecef0c521d4aa8944e288e898da9560648700379edd1f0f16de8283",
+      "src/FirstPerson.cpp": "7c4ad6a4a139c7618d6b0f038b1d5d88d7b5924a8140cfc24dd7b5520510070f"
+    }
+  },
+  "limitations": [
+    "Headset playtest still required",
+    "Native collision/palette/automatic calibration fixture covers TR4/5; TR1-3 shares adapter tests and builds against its own integration",
+    "Near vertical gaze singularity holds last body heading; raw camera pose is unchanged"
+  ]
+}

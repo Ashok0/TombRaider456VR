@@ -1,0 +1,27 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "786c5d274d4e2c8a31f0ccaa0a4468f68c222f86c5ab582db38c53d2c2aacedb",
+    "after": "db90e04f63da2efc49a4ff1458aac3e93bc1112679752e96bc4dd3b1c1ba672b"
+  },
+  {
+    "path": "src/TrackedTurnTravelGuard.h",
+    "before": null,
+    "after": "1c9d4b39e6487561fcf632b5acef32727c81db6cd42f348aa235b210932ffb49"
+  },
+  {
+    "path": "tests/inspection_pose_tests.cpp",
+    "before": "c3bbc430fb9b2d9fe1ce7c83e7c90b729d244cfbf81e4fd588dc93c7d0d34c3a",
+    "after": "493b6f0851fd73f956eebc007a7168dedb4a8daa2cf4370122185735033bc163"
+  },
+  {
+    "path": "tests/build_inspection_pose_tests.cmd",
+    "before": "b272628384cb4e538e58c6d25241a6654ff0f7beec183d6a417fa9a774cef418",
+    "after": "9430c32fa412dc8ddb70eca2731495a4144f3ad7baf22a730bca836050cf7735"
+  },
+  {
+    "path": "tests/labelled_roomscale_pose_capture.log",
+    "before": null,
+    "after": "654d0ac2e66a799de9347ab9fbcbd40ec7616a9608dd7762595a7373ad9e4e42"
+  }
+]

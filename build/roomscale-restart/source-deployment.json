@@ -1,0 +1,27 @@
+[
+  {
+    "path": "src/RoomscaleMotion.h",
+    "before": null,
+    "after": "eb841d542ebf785d7fbf2b4b24941ce85a3859066f2d5728da747e6cb0464ecc"
+  },
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "db90e04f63da2efc49a4ff1458aac3e93bc1112679752e96bc4dd3b1c1ba672b",
+    "after": "8bd04288829b75556b26a41d1378bcfa70f7708c5e6380610c31f893faf3d9c7"
+  },
+  {
+    "path": "src/ControllerBodyAnchor.inl",
+    "before": "b3ee7339ef945599dfbd8646f2ac35b1d0d14827a5c5c90252c5065f47ffa4a7",
+    "after": "7c8a587af95e9093d30fe3d18ec409ae218dee655e0bf48bbf2aa0fcfb08f2b6"
+  },
+  {
+    "path": "tests/recorded_hands_out_regression.inl",
+    "before": "2456455bca3e4247205ac77b01558fcce5e36cdbcc7a045cd1cdd5c639b406f5",
+    "after": "9d201b66315f8969afc35434ec6f0c66680cd64f29db5c1770c6f446ec3fac82"
+  },
+  {
+    "path": "tests/close_hands_motion_regression.inl",
+    "before": "a384c7e59d1c0dee82bb114f9a3ff8c77d8a655f3df9d2e8eb902d0ec8aaf16b",
+    "after": "1f72e23ab0a306e85004080ed3bb288862671cfb83433996d5b3988a1ea8b320"
+  }
+]

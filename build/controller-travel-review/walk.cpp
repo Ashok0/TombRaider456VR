@@ -1,0 +1,4 @@
+#include "ControllerBodyAnchor.h"
+#include <cstdio>
+using namespace tr::firstperson;
+int main(){ControllerBodyAnchor a;Vec initial{},travel{};for(int i=0;i<600;++i){const float t=std::max(0,i-90)/90.f,yaw=.8f*std::sin(t*1.5f),pitch=1.4f;const auto forward=YawVector({0,-std::sin(pitch),std::cos(pitch)},yaw);travel={0,0,t*.2f};auto eye=Add(travel,Add({0,1.7f,-.15f},Scale(forward,.15f)));auto before=a.head;a.Update(i+1,i/90.,eye,Add(travel,{-.2f,1.3f,.5f}),Add(travel,{.2f,1.3f,.5f}),0,0,true,false,yaw,.15f,forward);if(!i)initial=a.head;if(i>90 && (i%10==0 || a.head.z-before.z<-.001f))printf("%d body %.4f travel %.4f err %.4f move %d shared %d held %d step %d ref %.4f\n",i,a.head.z-initial.z,travel.z,a.head.z-initial.z-travel.z,a.translating,a.sharedTravel.active,a.held,a.stepIntent.moving,a.motionEye.z);}}

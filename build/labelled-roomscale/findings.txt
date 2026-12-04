@@ -1,0 +1,16 @@
+TR2 labelled roomscale profiling - 2026-11-29
+
+User confirmed sequence: stationary, body rotation, stationary, planted glances, stationary, sidesteps, then mixed transitions. Timings below are conservative motion windows inferred from the quiet intervals, relative to first body-input time 275953.7087076. They are not exact user-marked event timestamps. Capture contains 10312 body-input samples over 228.5211904 seconds, including a few repeated serials at artificial-heading changes.
+
+Installed detector observations:
+- Rotation window 20-55 seconds: physical anchor accumulates 1.537 m of path despite planted rotation. This is path length over repeated turns, not net displacement.
+- Glance window 72-115 seconds: recorded body yaw accumulates 1176 degrees of changes despite the intended planted-glance task. This includes a short analog-input intervention around 95-100 seconds, so total anchor path in this interval is not a clean physical-translation error metric. The substantial automated heading changes begin earlier.
+- Sidestep window 130-162 seconds: body anchor path 4.416 m versus HMD path 5.876 m. HMD path includes head motion and is not a foot ground-truth distance. Horizontal body/HMD X separation varies by 36.8 cm.
+
+Experimental work is isolated in this directory. No production source, INI or installed DLL was changed. The installed DLL/PDB/INI and pre-work source were preserved.
+
+Candidates tested position agreement, common device rotation, tracked-triangle rigid yaw, upper-body tilt, independent entry/continuation evidence and retained movement reference. Some candidates hold position during the new pure rotation section and hold heading/position during its pure glance section. They still lose sidestep travel or fail an earlier user-labelled planted-glance recording. Clearing historical tilt evidence prevents those old false steps but also suppresses genuine travel in other recordings. None meets the combined acceptance criteria; no candidate is approved for installation.
+
+A shallow learned classifier was also checked using later parts of each phase held out from training. Its held-out glance error was unacceptable. That experiment was rejected, not integrated.
+
+Do not describe replaying only one session as proof of a complete fix. Preserve the older negative and positive captures when evaluating any replacement. These three tracked devices do not directly measure the feet, so planted status is inferred rather than observed. Failure of these candidates does not prove that no better estimator is possible.

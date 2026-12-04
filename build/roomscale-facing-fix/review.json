@@ -1,0 +1,15 @@
+{
+  "installed_binaries_unchanged": {
+    "123": true,
+    "456": true
+  },
+  "findings": [
+    "Latest trace has no virtual heading changes during reported turns; prior virtual-reference correction is not the cause of this orbit.",
+    "Final logged hip placement follows computed neck-pivot translation within about 2 engine units (about 5 mm) over the sampled 5-second blocks.",
+    "Rotating HMD traces around 10-25 seconds fit an approximately 19-21 cm forward horizontal radius; the fixed modeled neck correction is smaller. Exact foot center is not tracked.",
+    "Body heading currently follows projected HMD gaze, so genuine inspection yaw still rotates the body. Roll correction only removed false yaw from tilt.",
+    "Active INI uses zero cosmetic BodyForwardCm. A nonzero cosmetic-offset fixture exposed a separate orbit case, but this is not the cause in this session and no production change was made for it."
+  ],
+  "pending": "User preference for preserving real body turns while looking down versus holding facing during body inspection.",
+  "production_changed": false
+}

@@ -1,0 +1,22 @@
+[
+  {
+    "path": "src/Hooks.cpp",
+    "before": "397882d5a0df29141ced939840c13933e50e3967654ca88bccb7d5679d7c83c2",
+    "after": "1a61f5a4c87b6002ff575a6cd3e869587155dbf11daab24cba3f6d9a383e5448"
+  },
+  {
+    "path": "src/OrthoPanelClip.h",
+    "before": null,
+    "after": "8f6905d062f50c95159dfc6d14682664c03f8a14acf8335b4df91efedab95fb1"
+  },
+  {
+    "path": "tests/ortho_panel_clip_test.cpp",
+    "before": null,
+    "after": "b589f20ccceec9518747352fb84cbbcdb4c862afd8c790d79f38b036a118b4b0"
+  },
+  {
+    "path": "tests/build_ortho_panel_clip_tests.cmd",
+    "before": null,
+    "after": "eef02b45f9ffdf4106122b0ce68bd7c90d456f7898dc97c1cc8dce754d6cbce9"
+  }
+]

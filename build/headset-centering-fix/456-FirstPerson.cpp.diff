@@ -1,0 +1,20 @@
+--- build\headset-centering-fix\FirstPerson.cpp
++++ src\FirstPerson.cpp
+@@ -5620,7 +5620,17 @@
+         !g_stanceEye.transition && VR().HeadPose(calibrationHead);
+     if(g_autoBodyCalibration.Ready(standing,{calibrationHead.m[0][3],calibrationHead.m[1][3],calibrationHead.m[2][3]},TurnTime(),
+         {-calibrationHead.m[0][2],-calibrationHead.m[1][2],calibrationHead.m[2][2]})) {
++        // This delayed startup/transition calibration may finish after the
++        // player has walked and turned. Refit standing height without moving
++        // the already-established horizontal eye, physical pivot or pending
++        // collision consumption. Explicit user recenter keeps its full reset.
++        locomotion::Vec horizontal{};VR().FirstPersonViewOffset(horizontal.x,horizontal.z);
++        const auto bodyAnchor=g_controllerBodyAnchor;
++        const auto dragPrevious=g_dragPrevious,dragCurrent=g_dragCurrent,dragShown=g_dragShown;
+         FirstPersonRecenter();
++        VR().ConsumeHeadFloorOffset(-horizontal.x,-horizontal.z);
++        g_controllerBodyAnchor=bodyAnchor;
++        g_dragPrevious=dragPrevious;g_dragCurrent=dragCurrent;g_dragShown=dragShown;
+         Log("firstperson: automatic standing body calibration after level/water transition");
+     }
+     const bool unarmedMovement=g_active && item && CanTurnBody(item) &&

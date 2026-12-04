@@ -1,0 +1,93 @@
+--- before
++++ after
+@@ -181,7 +181,7 @@
+     std::array<Sample,256> samples{};int count=0,next=0;
+     bool valid=false,haveStepOrigin=false,haveTurnOrigin=false;Mode mode=Mode::Quiet;
+     Vec position{};float facing=0;Pose previous{};Sample stepOrigin{},turnOrigin{};
+-    Evidence evidence{};double stepSince=-1,turnSince=-1,lastStepApplied=-INFINITY,lastTurnApplied=-INFINITY,lastStepMotion=-INFINITY;Sample pendingTurn{},pendingStep{};
++    Evidence evidence{};double stepSince=-1,turnSince=-1,lastStepApplied=-INFINITY,lastTurnApplied=-INFINITY,lastStepMotion=-INFINITY,lastTurnEvidence=-INFINITY,stepBoundary=-INFINITY;Sample pendingTurn{},pendingStep{};
+     void Reset(){*this={};}
+     void Capture(const Pose& p,Vec anchor,float yaw) {
+         Reset();valid=true;position=anchor;facing=yaw;previous=p;
+@@ -190,16 +190,18 @@
+     void Update(const Pose& p) {
+         if(!valid)return;
+         if(p.time<previous.time || p.time-previous.time>.5){Capture(p,position,facing);return;}
+-        Sample reference{},earliestStep{};bool selected=false,haveEarlierStep=false;evidence={};
++        Sample reference{},earliestStep{},glanceReference{};
++        Evidence glanceEvidence{};
++        bool selected=false,haveEarlierStep=false,recentGlance=false,confirmedGlance=false;evidence={};
+         const Vec currentHead=Horizontal(Sub(p.eye,previous.eye));
+         const Vec currentLeft=Horizontal(Sub(p.point[1],previous.point[1])),currentRight=Horizontal(Sub(p.point[2],previous.point[2]));
+         const auto agrees=[&](Vec hand){return Dot(currentHead,hand)>.7f*Length(currentHead)*Length(hand);};
+         const bool currentShared=Length(currentHead)>.00005f && agrees(currentLeft) && agrees(currentRight);
+-        for(double age:{.12,.24,.40,.60,1.0,1.5}) {
++        for(double age:{.04,.08,.12,.24,.40,.60,1.0,1.5,p.time-stepBoundary}) {
+             const Sample* found=nullptr;double error=1.e9;
+             for(int k=0;k<count;++k) {
+                 const auto& s=samples[(next-count+k+256)%256];const double elapsed=p.time-s.pose.time;
+-                if(elapsed<.04 || elapsed>1.65)continue;
++                if(elapsed<.025 || elapsed>1.65)continue;
+                 if(std::fabs(elapsed-age)<error){error=std::fabs(elapsed-age);found=&s;}
+             }
+             if(!found || error>.035)continue;
+@@ -207,6 +209,17 @@
+             for(int k=0;k<count;++k){const auto& s=samples[(next-count+k+256)%256];if(s.pose.time>found->pose.time)path.AddPose(found->pose,s.pose);}
+             path.AddPose(found->pose,p);const auto pivot=path.Solve();
+             const auto candidate=Evaluate(found->pose,p,&pivot);
++            // Short intervals can identify the beginning of a glance before a
++            // longer window has shed the preceding walk. They can suspend a
++            // step, but do not grant a new step or turn by themselves.
++            if(age<.1){
++                if(candidate.pivot.valid && candidate.pivot.error<.002f+.2f*candidate.pivot.travel &&
++                   std::fabs(Angle(p.headYaw-found->pose.headYaw))>.02f && candidate.mode!=Mode::Turn){
++                    recentGlance=true;glanceEvidence=candidate;glanceReference=*found;confirmedGlance=confirmedGlance || std::fabs(Angle(p.headYaw-found->pose.headYaw))>.06f;
++                }
++                continue;
++            }
++            if(candidate.mode==Mode::Step && found->pose.time<stepBoundary)continue;
+             if(candidate.mode==Mode::Step && candidate.decisive && currentShared) {
+                 const Vec travel=Horizontal(Sub(Center(p),Center(found->pose)));
+                 bool coherent=Dot(travel,currentHead)>0;float progress=-.005f;
+@@ -231,17 +244,29 @@
+             if(candidate.decisive && !selected){reference=*found;evidence=candidate;selected=true;}
+         }
+         mode=selected?evidence.mode:Mode::Quiet;
++        if(recentGlance && mode!=Mode::Turn){mode=Mode::Glance;haveEarlierStep=false;evidence=glanceEvidence;reference=glanceReference;}
+         const float leftFresh=Length(Horizontal(Sub(p.point[1],previous.point[1])));
+         const float rightFresh=Length(Horizontal(Sub(p.point[2],previous.point[2])));
+         const bool freshHands=leftFresh>1.e-6f && rightFresh>1.e-6f;
+-        const bool continuing=haveStepOrigin && freshHands && currentShared;
+-        if(haveStepOrigin && !continuing && (p.time-lastStepMotion>.12))haveStepOrigin=false;
++        const bool plantedGlance=recentGlance || (mode==Mode::Glance && std::fabs(Angle(p.headYaw-reference.pose.headYaw))>.035f);
++        // Once the angular change is clear, old walking samples must not
++        // re-acquire a step during this glance. Keep the last accepted endpoint
++        // available so resuming real walking does not throw away its distance.
++        if(confirmedGlance)stepBoundary=lastStepApplied;
++        const bool continuing=haveStepOrigin && freshHands && currentShared && !plantedGlance && mode!=Mode::Turn;
++        if(mode==Mode::Turn || (haveStepOrigin && !continuing && p.time-lastStepMotion>.12)){haveStepOrigin=false;stepSince=-1;}
+         const bool stepSupported=(mode==Mode::Step || continuing) && freshHands && currentShared &&
+             (haveStepOrigin || (haveEarlierStep && Length(Horizontal(Sub(Center(p),Center(earliestStep.pose))))>(evidence.straight?.015f:.04f)));
+         if(!stepSupported)stepSince=-1;else if(stepSince<0){stepSince=p.time;pendingStep=haveEarlierStep?earliestStep:reference;}
+         else if(!haveStepOrigin && haveEarlierStep && earliestStep.pose.time<pendingStep.pose.time)pendingStep=earliestStep;
+         const bool turnSupported=mode==Mode::Turn && freshHands;
+-        if(!turnSupported)turnSince=-1;else if(turnSince<0){turnSince=p.time;pendingTurn=reference;}
++        // Brief inconclusive samples pause output without erasing the turn's
++        // pending angle. Otherwise slow/interrupted turns restart the 8-degree
++        // acquisition on every gap. A step or sustained gap ends this history.
++        if(turnSupported){
++            if(turnSince<0){turnSince=p.time;pendingTurn=reference;}
++            lastTurnEvidence=p.time;
++        } else if(mode==Mode::Step || p.time-lastTurnEvidence>.3){turnSince=-1;haveTurnOrigin=false;}
+         if(stepSupported && (haveStepOrigin || p.time-stepSince>=.06)) {
+             haveTurnOrigin=false;
+             if(!haveStepOrigin){stepOrigin=pendingStep;haveStepOrigin=true;}
+@@ -266,7 +291,7 @@
+                 if(past.pose.time>=turnOrigin.pose.time && past.pose.time>lastTurnApplied)
+                     past.facing=Angle(turnOrigin.facing+FacingChange(turnOrigin.pose,past.pose));}
+             lastTurnApplied=p.time;
+-        } else if(mode==Mode::Glance) {haveTurnOrigin=false;}
++        }
+         if(count==0 || p.time-samples[(next+255)%256].pose.time>=.008) {
+             samples[next]={p,position,facing};next=(next+1)%256;count=std::min(256,count+1);
+         }

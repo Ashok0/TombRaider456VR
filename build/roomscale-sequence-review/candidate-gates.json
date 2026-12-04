@@ -1,0 +1,36 @@
+{
+  "passed": false,
+  "mirror": false,
+  "checks": [
+    {
+      "name": "independent arm motion during real turns",
+      "passed": false,
+      "poses": 2376,
+      "head_degrees": 2244.502222375219,
+      "body_degrees": 1513.0322196435948,
+      "body_translation_metres": 0.07290985567927295
+    },
+    {
+      "name": "first planted glance segment",
+      "passed": false,
+      "poses": 1331,
+      "body_translation_metres": 0.0,
+      "body_degrees": 25.865033745590754
+    },
+    {
+      "name": "second planted glance segment",
+      "passed": false,
+      "poses": 1509,
+      "body_translation_metres": 0.3013245691581913,
+      "body_degrees": 0.0
+    },
+    {
+      "name": "complete repeated sidestep excursion",
+      "passed": false,
+      "poses": 2572,
+      "head_lateral_span_metres": 1.6462999999999999,
+      "body_lateral_span_metres": 1.4806,
+      "note": "10 cm allows posture variation; headset travel is a proxy, not measured foot ground truth."
+    }
+  ]
+}

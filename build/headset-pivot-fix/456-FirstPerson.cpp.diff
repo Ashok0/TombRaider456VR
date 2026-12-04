@@ -1,0 +1,16 @@
+--- build\headset-pivot-fix\FirstPerson.cpp
++++ src\FirstPerson.cpp
+@@ -3807,10 +3807,10 @@
+     if (*reinterpret_cast<const uint32_t*>(item+0x1820)&8) return {};
+     if (!g_boundDll->getCollisionInfo || !g_boundDll->getFloor ||
+         !g_boundDll->getHeight || !g_boundDll->itemNewRoom) return {};
+-    // Consume horizontal HMD displacement even after the headset stops.
+-    // A controller/intent gate here can strand pending collision movement.
++    // Consume physical pivot translation even after the headset stops. The
++    // camera keeps the raw eye pose; its rotation about the neck is not a step.
+     Vec pending;
+-    VR().FirstPersonViewOffset(pending.x,pending.z);
++    BodyTrackingOffset(pending.x,pending.z,true);
+     const float scale = LiveWorldUnitsPerMetre();
+     if (!std::isfinite(scale) || scale <= 1) return {};
+     pending = pending - Rotate(g_dragCurrent - g_dragShown, -g_headingBase);

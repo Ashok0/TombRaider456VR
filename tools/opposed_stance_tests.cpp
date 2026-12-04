@@ -47,7 +47,10 @@ void Synthetic() {
         for(int i=0;i<hz*3;++i) update(actual,actual,1.2f,0);
         if(std::fabs(BodyAngle(body.yaw-actual))>=.06f) std::printf("case hz=%d sign=%.0f seconds=%.0f yaw=%.1f actual=%.1f recovered=%d active=%d held=%d target=%.1f facingOrigin=%.1f bodyOrigin=%.1f\n",hz,sign,seconds,body.yaw*57.29578f,actual*57.29578f,recovered,anchor.opposedRecovery.active,anchor.loweredInspectionHold,anchor.heading.target*57.29578f,anchor.heading.facingOrigin*57.29578f,anchor.heading.bodyOrigin*57.29578f);
         Check(std::fabs(BodyAngle(body.yaw-actual))<.06f,"slow half-turn recovers even after all tracked movement stops");
-        Check(Length(Flat(Sub(anchor.head,YawVector(eye,actual))))<.10f,"recovered body does not stay on the old side of the player");
+        // Heading recovery changes facing around the held footprint. Moving
+        // this physical anchor to the current eye was the source of sideways
+        // mesh motion when a glance followed the accepted turnaround.
+        Check(Length(Flat(Sub(anchor.head,eye)))<.10f,"half-turn recovery preserves the physical footprint");
         const auto settled=anchor.head;const float settledYaw=body.yaw;
         for(int i=0;i<hz*3;++i) {
             update(actual+.5f*std::sin(i*3.f/hz),actual,1.2f,0);

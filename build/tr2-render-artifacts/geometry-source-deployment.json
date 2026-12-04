@@ -1,0 +1,12 @@
+[
+  {
+    "path": "src/Hooks.cpp",
+    "before": "1a61f5a4c87b6002ff575a6cd3e869587155dbf11daab24cba3f6d9a383e5448",
+    "after": "9e532bbbc2484b369374a24b2b2b4310e71e50984757eadfb93aa4fca38c2d99"
+  },
+  {
+    "path": "src/PickupGeometryTrace.h",
+    "before": null,
+    "after": "12fcfd161ccd9bfc415f4b2cc397e646785faa1d8dd02db3fc2d6f8c0585827d"
+  }
+]

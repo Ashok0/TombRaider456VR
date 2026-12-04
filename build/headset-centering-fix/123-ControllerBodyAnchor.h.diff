@@ -1,0 +1,49 @@
+--- C:\dev\TombRaider123VR\src\ControllerBodyAnchor.h
++++ build\headset-centering-fix\123-work\src\ControllerBodyAnchor.h
+@@ -9,7 +9,7 @@
+ // The legacy name is retained for rendering/calibration call-site compatibility.
+ struct ControllerBodyAnchor {
+     struct Heading {bool active=false;float target=0;} heading;
+-    bool valid=false,held=false,rotating=false,translating=false;
++    bool valid=false,held=false,rotating=false,translating=false,verticalHeading=false;
+     uint64_t serial=0;double time=0;
+     float base=0,yaw=0,height=0,positionYaw=0,turnOutput=0;
+     int reason=0;float handTravel[2]{};
+@@ -58,18 +58,32 @@
+         if(fresh) {
+             Reset();valid=true;positionYaw=bodyYaw;height=eye.y;
+             neckReference=lever;
+-        } else if(artificial!=base) {
+-            // VR's artificial turn rotates the unconsumed raw eye offset.
+-            // Transport its neck component through that same basis change.
+-            neckReference=Sub(lever,YawVector(offset,-BodyAngle(artificial-base)));
+         }
++        // This reference belongs to physical tracking space, just like the
++        // current lever. Artificial yaw rotates their world-space result; it
++        // must not rewrite the user's anatomy/reference inside tracking space.
+         // Never rewrite vertical tracking/calibration, or accumulate deltas
+         // across a reset. The VR origin and collision consumer own rebasing.
+         offset=Sub(lever,neckReference);
+         head={eye.x-offset.x,height,eye.z-offset.z};
+         translating=!fresh && Length(Flat(Sub(head,before)))>1.e-6f;
+         held=!translating;
+-        yaw=allowBodyTurn ? BodyAngle(std::isfinite(orientationYaw)?orientationYaw:headYaw) : bodyYaw;
++        Vec facing=forward;
++        if(orientations && Finite({orientations[0],{}})) {
++            const auto& r=orientations[0].r;
++            facing={-r[0][2],-r[1][2],r[2][2]};
++        }
++        float target=std::isfinite(orientationYaw)?orientationYaw:headYaw;
++        if(Finite({IdentityBasis(),facing}) && Length(facing)>.1f) {
++            // A rolled right axis acquires apparent yaw when looking down.
++            // Project gaze instead: pitch/roll cannot rotate a fixed heading.
++            // Only the near-vertical singularity needs a held last heading.
++            const float horizontal=std::hypot(facing.x,facing.z);
++            if(horizontal<.1f)verticalHeading=true;
++            else if(horizontal>.15f)verticalHeading=false;
++            target=verticalHeading ? (fresh?bodyYaw:yaw) : std::atan2(facing.x,facing.z);
++        }
++        yaw=allowBodyTurn ? BodyAngle(target) : bodyYaw;
+         rotating=allowBodyTurn && std::fabs(BodyAngle(yaw-bodyYaw))>1.e-6f;
+         heading.active=allowBodyTurn;heading.target=yaw;
+         reason=walking?3:translating?1:rotating?2:0;

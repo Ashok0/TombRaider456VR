@@ -1,0 +1,16 @@
+{
+  "123": {
+    "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered",
+    "ini": "0a187ed153a0bf5fbe67c582d5d27b2ddf3ff4b34a3c99a4ff2f33c008a76e7f",
+    "bins": {
+      "TombRaiderVR.dll": {
+        "before": "b8b67e17ef672d6024f992eb83d2d2559159ed371fa0f065e0ede67bfd97057f",
+        "after": "1bf839db1488163386ac3f28eda11515b6f3a47eeb73288fb2171185f285808f"
+      },
+      "TombRaiderVR.pdb": {
+        "before": "04a2eb86f25d0d6d77e16cb881939d3bb43fa7e8e6d4b2699a06ebceba209d1b",
+        "after": "18b47cf50da35f01f9d377e1b9ad26cd6975651568f644293a1dfceeb8b70a5a"
+      }
+    }
+  }
+}

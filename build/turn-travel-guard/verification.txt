@@ -1,0 +1,14 @@
+Narrow rotation/translation correction, 2026-11-29
+
+Retained change: TrackedTurnTravelGuard recognizes sustained raw head/controller yaw around a near-head pivot. All three tracked positions must preserve their full 3D arrangement, the head must corroborate the controller-pair yaw in sign and magnitude, and the hands must sweep farther than the head. Fresh shared linear motion releases the guard. Discard the rejected eye orbit instead of retaining it as pending translation. Facing classification is otherwise unchanged.
+
+New user-labelled TR2 capture, 20-55 second in-place turn window:
+Installed baseline body translation path: approximately 1.5367 m accumulated over repeated turns.
+Corrected path: approximately 0.1662 m, an 89.2 percent reduction. This is accumulated path, not net displacement, and is not zero.
+The 130-162 second sidestep interval has 1714 recorded poses. Relative body travel remains within 7 mm of the installed baseline; the temporary largest discrepancy is about 6.5 mm, after which the path rejoins. The regression allows at most 1 cm per pose. Recorded, mirrored, open-loop and follower-feedback variants pass.
+
+674709 tracked pose checks pass in both collections, including older planted-glance negatives and reported missed-step positives. The old installed source fails the new turn-translation regression. Existing physical centering, slow steps/turns, initial/recovered turns, planted glances, turn/glance transitions, analog pivot and native recenter/height checks also pass.
+
+Rejected experiments: broader glance-heading override; headset/controller common-yaw substitution in step recovery. Both introduced unacceptable stepping differences. Neither is present in the staged source or built DLLs. The earlier standalone classifier experiments under build/labelled-roomscale are also not used.
+
+Remaining limitations: this change does not fix the false body yaw in the new planted-glance phase or all missed-step behavior. It is a bounded rotation-sliding improvement, not a complete solution of all three cases. Headset playthrough remains unverified.

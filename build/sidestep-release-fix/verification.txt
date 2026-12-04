@@ -1,0 +1,5 @@
+Reported left sidestep: poses 6330-6420 in session.log. Previous installed detector: 0 cm body travel. Revised detector: X=-25.8 cm Z=8.0 cm versus raw HMD X=-27.5 cm Z=6.1 cm. Mirrored and follower-feedback replays also pass.
+Negative recordings: all 1711 poses from previous planted session with actual orientation matrices and reconstructed raw yaw; all 501 poses in labelled final glance interval. No physical translation.
+413509 combined tracked-pose checks pass in both game collections. Existing rotation, turn/glance transition, step, body-position and native recenter/height suites also pass. Baseline fails new reported sidestep assertion.
+Change: corroborated displacement may admit downward-looking steps when it exceeds the established controller/head turn envelopes and is not explained by tracked tilt or a planted torso arc. Existing bilateral motion gates remain. No new fixed cooldown.
+Validation is recorded-pose and native regression testing, not a new headset playthrough.

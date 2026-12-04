@@ -24,7 +24,7 @@ int main() {
     if(i>hz/2) {const float e=std::fabs(BodyAngle(b.yaw-yaw));worstTurn=std::max(worstTurn,e);
      if(e>.06f)std::printf("turn hz=%d pitch=%.1f reach=%.2f speed=%.2f t=%.2f error=%.1f\n",hz,pitch,reach,speed,i/float(hz),e*57.3f);
      Check(e<.06f,"slow physical turns follow within 3.5 degrees while still turning");}
-    Check(Length(Flat(Sub(a.visualHead,YawVector(eye,yaw))))<.012f,"slow turn keeps the body centered around the physical pivot");
+    Check(Length(Flat(Sub(a.visualHead,eye)))<.012f,"slow turn retains the planted body position");
    }
    for(int i=0;i<hz;++i)tick(yaw,yaw);
    const auto held=a.visualHead;const float facing=b.yaw;

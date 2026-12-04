@@ -1,0 +1,16 @@
+{
+  "session_sha256": "759521093125b290626678cbd2b35a5991e6bcdecfe95406493680d10984f80c",
+  "installed_builds": {
+    "123": {
+      "TombRaiderVR.dll": "2ed48bca103f85d502d910cc0eea0ea62cdab1db32b0ac5bae15d7cca77cafd3",
+      "TombRaiderVR.pdb": "ae5d9e317ebb742d5a1edb91589eaea339b88a97e43ecfc1b9b5001f087b8c15",
+      "TombRaiderVR.ini": "d4e9c976b29147e9e720390be28899c31ac74f78be2227fbf1c7077ae618200a"
+    },
+    "456": {
+      "TombRaiderVR.dll": "589540bb1bbd8c55a7ec3a7d644b7752fba21c927b68d197371a708365423da3",
+      "TombRaiderVR.pdb": "d68945886204df9a69a6384372fe7c99b8b773d79700c9cc248d77fb73e6e2c1",
+      "TombRaiderVR.ini": "a9b5c426334a41b405d2358ff1cd5e71437b7b911c6fa79c2739356f246b3f5d"
+    }
+  },
+  "production_source_modified": false
+}

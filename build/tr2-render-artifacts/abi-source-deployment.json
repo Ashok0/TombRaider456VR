@@ -1,0 +1,42 @@
+[
+  {
+    "path": "src/FirstPerson.cpp",
+    "before": "41278f855042730db719f8736412034d4a4426857b2aa195b3011168d477a882",
+    "after": "8edb1b3c249f8711117902e20434acdd6bccfa9f561d5ee0cae4d66f8cf4f87e"
+  },
+  {
+    "path": "src/Hooks.cpp",
+    "before": "9e532bbbc2484b369374a24b2b2b4310e71e50984757eadfb93aa4fca38c2d99",
+    "after": "8505fd9430a5e977057012c55792b59a2aa312ed8ce4c0fb435e0e4898acd044"
+  },
+  {
+    "path": "src/ClassicItemMatrixBridge.asm",
+    "before": null,
+    "after": "2440f46454a46a92d54a7ce2aa5d88d35429e2f6cf900d897b35afd06545b19a"
+  },
+  {
+    "path": "TombRaiderVR.vcxproj",
+    "before": "cca22a46ceffcbd953e7c6e13d3e12a38b8782af8c37357cc456749ccef91525",
+    "after": "8b089371713404857a15daa15f69f0dcaa93259048336b9183c08b9e7d26e701"
+  },
+  {
+    "path": "tests/classic_matrix_bridge_probe.asm",
+    "before": null,
+    "after": "df819e9e9c4d24115b2dc998f9b0827ccebffc7abb9ce954ed6221346e69e589"
+  },
+  {
+    "path": "tests/classic_matrix_bridge_test.cpp",
+    "before": null,
+    "after": "cbe76ec0682f39784079173631c338c9cfd060409bf3719208eeecb163c53d76"
+  },
+  {
+    "path": "tests/build_classic_matrix_bridge_tests.cmd",
+    "before": null,
+    "after": "f5260df4352d9a1049248fcffd26e558c9b8e187e17ff25962eed1a367abb15e"
+  },
+  {
+    "path": "tests/verify_classic_matrix_abi.py",
+    "before": null,
+    "after": "8fa43736516a9050cc5095b0369bde0a7ea3806b7a1c260a9a82ac9c97c29a33"
+  }
+]

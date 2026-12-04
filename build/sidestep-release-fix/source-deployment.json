@@ -1,0 +1,32 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "742969f013cd74f62d9dfdc30c4ad9f43667800d1e5b1d6570244106c3df869f",
+    "after": "786c5d274d4e2c8a31f0ccaa0a4468f68c222f86c5ab582db38c53d2c2aacedb"
+  },
+  {
+    "path": "src/ControllerTravel.h",
+    "before": "a93c6deff1c122889092fd5904e644eb318bea6f294ccf34e14315a3e46f2a74",
+    "after": "e8725159d96c75d09fc71b5c6d99a5e7b7bd8d2608952d4df5b0a7f2c41e47d8"
+  },
+  {
+    "path": "tests/inspection_pose_tests.cpp",
+    "before": "a72e956be262cae40c01708ac398e34c6b94d8e1264a27972c691a1c25cd1434",
+    "after": "c3bbc430fb9b2d9fe1ce7c83e7c90b729d244cfbf81e4fd588dc93c7d0d34c3a"
+  },
+  {
+    "path": "tests/build_inspection_pose_tests.cmd",
+    "before": "1d3f7441cc7465531fad1b2f57494d79c981a9960c72d74fd34de32b0b77b187",
+    "after": "b272628384cb4e538e58c6d25241a6654ff0f7beec183d6a417fa9a774cef418"
+  },
+  {
+    "path": "tests/reported_sidestep_pose_capture.log",
+    "before": null,
+    "after": "b78f1311a2f053b5f1fc9075c2f6cc88d3b29ecddf9343b7270ffb97b67e3b09"
+  },
+  {
+    "path": "tests/planted_orientation_pose_capture.log",
+    "before": null,
+    "after": "3e22b82cab4768b4adeab847c1e7f3f0a757241289d52269db8772a3b033aaed"
+  }
+]

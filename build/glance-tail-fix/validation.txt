@@ -1,0 +1,22 @@
+Latest log: 5,318 tracked poses. User identified final left/right movements as planted glances.
+Regression segment: poses 4900-5400 inclusive. Original build fails at pose 4971.
+Root cause: shared-travel recovery bypassed planted inspection. Quieter tails could also reuse prior inspection movement to satisfy step-release checks; flattened comparisons omitted vertical hand movement.
+Correction: preserve inspection admission guard; compare step evidence in 3D; use actual headset and both controller orientation matrices to identify shared tilt; retire positional observation windows from that gesture without discarding facing evidence. Fresh rigid translation clears angular history on observed motion, without a fixed cooldown.
+
+Validation:
+- 242,481 tracked-inspection checks against both TR123 and TR456 headers.
+- Entire 501-pose planted segment has zero admitted steps and zero anchor displacement, mirrored and with body-heading feedback.
+- Synthetic actual steps beginning at the captured inspection pose work in all four directions at 60/90/120 Hz and 0.15/0.4 m/s; acquisition <= 0.45 s, final travel error < 2.5 cm.
+- Earlier recovered lateral interval retains >15 cm travel, now tested with actual orientation matrices, mirrored and with heading feedback.
+- Original installed header fails the new regression at pose 4971 (expected baseline failure).
+- 95,871 position-ownership checks.
+- Initial turn/extended-arm/pitched-glance suite: 615,958; analog-pivot: 121,494; reacquisition: 41/41 turns, 0/181 prior glances.
+- Inspection-heading/walking: 11,320; lowered inspection: 4,140; inspection-turn: 48,460; opposed stance: 34,646.
+- Physical-turn centering: 27,039; slow movement: 345,168 (worst lag 1.92 degrees; step error 5 mm); continuation: 1,347.
+- Prior planted capture: 36,997; startup/turn-glance transition: 15,897; rising turn: 3,587.
+- Native palette and repeated runtime calibration: 126,744 checks, TR4/5, 15/33 bones, armed/unarmed, 60/90/120 Hz.
+- Both Release x64 DLL/PDB builds passed. Existing constant-cast build warning unchanged.
+- git diff --check passed; CRLF normalization notices only.
+
+Headset confirmation remains necessary. No claim of perfect foot-state inference from three articulated tracked devices.
+Installation verifies original source and binary hashes, saves backups, and verifies active INIs remain unchanged.

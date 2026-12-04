@@ -1,0 +1,44 @@
+--- build\headset-roomscale\FirstPerson.cpp
++++ src\FirstPerson.cpp
+@@ -3807,31 +3807,20 @@
+     if (*reinterpret_cast<const uint32_t*>(item+0x1820)&8) return {};
+     if (!g_boundDll->getCollisionInfo || !g_boundDll->getFloor ||
+         !g_boundDll->getHeight || !g_boundDll->itemNewRoom) return {};
+-    // Fixed physical hands prohibit roomscale root consumption as well as
+-    // render following. Otherwise a pending HMD lean can keep walking Lara.
+-    if(Cfg().firstPersonFullBodyIK && (BodyControllersStationary() ||
+-       !BodyControllersPermitTravel())) {
+-        g_roomscaleFollower={};g_roomscaleFollowTime={};return {};
+-    }
++    // Consume horizontal HMD displacement even after the headset stops.
++    // A controller/intent gate here can strand pending collision movement.
+     Vec pending;
+-    VR().HeadFloorOffset(pending.x, pending.z);
+-    if(Cfg().firstPersonFullBodyIK && Cfg().firstPersonMovementStabilization)
+-        BodyTrackingOffset(pending.x,pending.z,true);
++    VR().FirstPersonViewOffset(pending.x,pending.z);
+     const float scale = LiveWorldUnitsPerMetre();
+     if (!std::isfinite(scale) || scale <= 1) return {};
+     pending = pending - Rotate(g_dragCurrent - g_dragShown, -g_headingBase);
+-    Vec request=DragRequest(pending,Cfg().firstPersonRoomscaleDeadzoneMetres);
+-    if(Cfg().firstPersonFullBodyIK) {
+-        auto settings=BodyFollowSettings();
+-        if(HasControllerBodyAnchor()) {
+-            // Controller agreement already distinguishes a step from a lean.
+-            // Do not require another 15 cm of travel after that decision.
+-            settings.leanRadius=std::clamp(Cfg().firstPersonRoomscaleDeadzoneMetres,0.f,settings.leanRadius);
+-            settings.leanRelease=std::min(settings.leanRelease,settings.leanRadius*.5f);
+-        }
+-        const auto follow=g_roomscaleFollower.Request({pending.x,0,pending.z},Elapsed(g_roomscaleFollowTime),settings);
+-        request={follow.x,follow.z};
+-    }
++    // This consumer is independent of whether full-body IK is enabled.
++    // Keep the existing positional deadzone, speed cap and collision sweep.
++    auto settings=BodyFollowSettings();
++    settings.leanRadius=std::clamp(Cfg().firstPersonRoomscaleDeadzoneMetres,0.f,settings.leanRadius);
++    settings.leanRelease=std::min(settings.leanRelease,settings.leanRadius*.5f);
++    const auto follow=g_roomscaleFollower.Request({pending.x,0,pending.z},Elapsed(g_roomscaleFollowTime),settings);
++    const Vec request{follow.x,follow.z};
+     const Vec requested=Rotate(request,g_headingBase)*scale;
+     const float distance = Length(requested);
+     // Do not turn tracking loss/teleports into a physical walk across a level.

@@ -27,7 +27,7 @@ void __cdecl NativeCompressionConsumer(uint8_t* item,void*) {
         Angle(Radians(body.y_rot)+(target==27 ? -kPi/2 : target==26 ? kPi/2 : target==25 ? kPi : 0));
 }
 float edgeYaw=0;
-int edgeDistance=0,edgeDrop=1024,edgeQueries=0,edgeLaunch=-1;
+int edgeDistance=0,edgeDrop=1024,edgeQueries=0,edgeLaunch=-1,edgeAccept=-1;
 bool edgeMissing=false;
 void* __cdecl EdgeFloor(int32_t,int32_t,int32_t,int16_t* room) {
     ++edgeQueries; *room=9; return edgeMissing ? nullptr : &floorToken;
@@ -59,7 +59,8 @@ void __cdecl NativeEdgeJumpConsumer(uint8_t* item,void* collision) {
     auto& p=*reinterpret_cast<PHD_3DPOS*>(item+off::item_pos);
     const bool running=state==1;
     NativeGroundJumpConsumer(item,collision);
-    if (running && state==3) frame=360;
+    // Jump accepted on this stride; the run-up then glides 7 ticks before gravity.
+    if (running && state==3) {frame=360;edgeAccept=int(std::lround(p.x_pos*std::sin(edgeYaw)+p.z_pos*std::cos(edgeYaw)));}
     else if(state==3) ++frame;
     if(state==3 && frame==367) {
         edgeLaunch=int(std::lround(p.x_pos*std::sin(edgeYaw)+p.z_pos*std::cos(edgeYaw)));
@@ -244,7 +245,7 @@ void TestGroundJumpPriority() {
             *reinterpret_cast<int32_t*>(a+12)=47<<16;
             *reinterpret_cast<int16_t*>(a+28)=360;*reinterpret_cast<int16_t*>(a+30)=366;
         }
-        edgeDistance=4096;edgeDrop=1024;edgeQueries=0;edgeLaunch=-1;edgeMissing=false;edgeYaw=0;
+        edgeDistance=4096;edgeDrop=1024;edgeQueries=0;edgeLaunch=-1;edgeAccept=-1;edgeMissing=false;edgeYaw=0;
         g_hLaraAboveWater.m_trampoline=reinterpret_cast<void*>(&NativeEdgeJumpConsumer);
     };
     for(int which:{0,1}) for(bool first:{false,true}) for(float yaw:{0.f,.65f,-.65f,1.5707963f,-1.5707963f,2.4f,-2.4f,3.1415926f})
@@ -259,8 +260,9 @@ void TestGroundJumpPriority() {
             Check((actionInput&((uint64_t(1)<<40)|0x10))==((uint64_t(1)<<40)|0x10),"edge wait restores physical Jump and preserves high input bits");
             if(tick==0) {Check(state==1 && g_groundJump.edgeWaiting,"held forward Jump waits instead of taking off far from edge");g_groundJump.until=TurnTime()-1;}
         }
-        Check(edgeLaunch>=0 && edgeDistance-edgeLaunch>0 && edgeDistance-edgeLaunch<=49,
-              "native seven-frame run-up launches in the last supported run tick in TR4/5, both views and cardinal/diagonal headings");
+        Check(edgeAccept>=0 && edgeDistance-edgeAccept>0 && edgeDistance-edgeAccept<=49 &&
+              edgeLaunch-edgeDistance>=270 && edgeLaunch-edgeDistance<=329,
+              "Jump accepted on the last supported stride; the run-up glides past the ledge like a late native press (TR4/5, both views, all headings)");
         Check(g_groundJump.edgeBlocked && !g_groundJump.edgeWaiting,"takeoff consumes automatic hold even beyond tap timeout");
         state=goal=1;clip=0;flags=0;body.x_pos=body.z_pos=0;
         x=0;y=1;r=0;
@@ -295,8 +297,9 @@ void TestGroundJumpPriority() {
                               "fixed, heavy, playable spot and X-ray camera changes retain the held ledge-jump request");
             if(tick==0) g_groundJump.until=TurnTime()-1;
         }
-        Check(edgeLaunch>=0 && edgeDistance-edgeLaunch>0 && edgeDistance-edgeLaunch<=49,
-              "third-person camera changes retain native run-up and launch on the last supported run tick");
+        Check(edgeAccept>=0 && edgeDistance-edgeAccept>0 && edgeDistance-edgeAccept<=49 &&
+              edgeLaunch-edgeDistance>=270 && edgeLaunch-edgeDistance<=329,
+              "third-person camera changes retain the last-stride acceptance and full native run-up past the ledge");
         Check(g_groundJump.edgeBlocked && !g_groundJump.edgeWaiting,
               "camera-independent auto-jump still consumes a hold only once");
     }
@@ -328,8 +331,9 @@ void TestGroundJumpPriority() {
             x=0;y=1;r=0;FirstPersonInput(x,y,r,false,true);actionInput=locomotion::Forward|0x10;
             Detour_LaraAboveWater(itemMemory,nullptr);
         }
-        Check(edgeLaunch>=0 && edgeDistance-edgeLaunch>0 && edgeDistance-edgeLaunch<=49,
-              "the same FP hold still launches at the ledge after native camera suspension and heading reacquisition");
+        Check(edgeAccept>=0 && edgeDistance-edgeAccept>0 && edgeDistance-edgeAccept<=49 &&
+              edgeLaunch-edgeDistance>=270 && edgeLaunch-edgeDistance<=329,
+              "the same FP hold still jumps from the last stride, run-up intact, after camera suspension and heading reacquisition");
         UpdateControlMode(false);
     }
     for(int which:{0,1}) for(int blocker=0;blocker<6;++blocker) {
@@ -359,7 +363,7 @@ void TestGroundJumpPriority() {
         dll.vonCroyCutscene=oldVon;
     }
     for(int which:{0,1}) for(int terrain:{0,256,384,-512,-32512,1024}) {
-        edgeReset(which,true);edgeDistance=200;edgeDrop=terrain;edgeMissing=terrain==1024;
+        edgeReset(which,true);edgeDistance=40;edgeDrop=terrain;edgeMissing=terrain==1024;
         float x=0,y=1,r=0;FirstPersonInput(x,y,r,false,true);actionInput=locomotion::Forward|0x10;
         Detour_LaraAboveWater(itemMemory,nullptr);
         Check(bool(jumpBitsSeen&0x10)==(terrain==-32512),"flat ground, normal steps, walls and missing query do not masquerade as a ledge; NO_HEIGHT is a drop");
@@ -382,7 +386,7 @@ void TestGroundJumpPriority() {
     state=goal=2;clip=103;actionInput=locomotion::Forward|0x10;
     Detour_LaraAboveWater(itemMemory,nullptr);
     Check(state==2 && !(jumpBitsSeen&0x10),"holding forward plus Jump before running cannot invoke standing jump priority");
-    edgeReset(0,true);edgeDistance=350;jumpClearance=false;
+    edgeReset(0,true);edgeDistance=40;jumpClearance=false;
     ex=er=0;ey=1;FirstPersonInput(ex,ey,er,false,true);actionInput=locomotion::Forward|0x10;
     Detour_LaraAboveWater(itemMemory,nullptr);
     Check(state==1 && g_groundJump.edgeWaiting && !g_groundJump.edgeBlocked,"native rejection cannot consume automatic Jump before takeoff");

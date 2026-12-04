@@ -1,0 +1,1 @@
+Old build fails downward startup calibration and immediate post-turn head-glance render-position assertions. Both exit codes 1, as expected.

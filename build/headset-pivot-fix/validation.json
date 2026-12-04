@@ -1,0 +1,33 @@
+{
+  "change": "Geometric yaw/pitch/roll neck-pivot correction shared by body placement and collision movement; raw camera pose preserved",
+  "tests": {
+    "geometric_pivot_per_collection": 58398,
+    "headset_recording_per_collection": 516395,
+    "recorded_frames_per_collection_with_mirrors": 125920,
+    "runtime_collision_456": 141952,
+    "runtime_recenter_mesh_height_456": 187320,
+    "negative_control": "Previous header fails geometric pivot fixture; current headers pass"
+  },
+  "builds": {
+    "123": "Release x64 passed",
+    "456": "Release x64 passed"
+  },
+  "antivirus": "Start-MpScan custom scans completed; both DLLs remain readable",
+  "sources": {
+    "123": {
+      "src/ControllerBodyAnchor.h": "4c0f5614414270174370553a6ca536da2cf40833a6df4f5936b5b2a1114e5235",
+      "src/ControllerBodyAnchor.inl": "bb33a4205aaac388c60aba035b7e7c3b57b9a0525e531dc7df1be9d91533d29e",
+      "src/FirstPerson.cpp": "92e6e9beed5065508f48bf2141ee98550acc27a961764b9699e3d36e92168464"
+    },
+    "456": {
+      "src/ControllerBodyAnchor.h": "9166eae5d19c267f33c5e064c407006f8def840833c5effdcf07776fe49d4c78",
+      "src/ControllerBodyAnchor.inl": "f506de1b65e61d7d3c245dfe8e8fd42e4c3ec770e02c885f0015cf9de87ad048",
+      "src/FirstPerson.cpp": "3d5d09f07147d1a1817d65304e183450bcef301d9ad086b57cbf8a8bea246f09"
+    }
+  },
+  "limitations": [
+    "Headset playtest still required; fixed anatomical lever is an approximation",
+    "No measured neck/foot ground truth in the supplied recording",
+    "Native collision and palette runtime fixtures cover TR4/5; TR1-3 shares adapter tests and builds against its own integration"
+  ]
+}

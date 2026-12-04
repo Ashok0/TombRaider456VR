@@ -1,0 +1,52 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "0a0d741966b8156d730e5afceaed926c08552f1e3b8cab3a600fecacece89c1f",
+    "after": "742969f013cd74f62d9dfdc30c4ad9f43667800d1e5b1d6570244106c3df869f"
+  },
+  {
+    "path": "src/CoherentBodyMotion.h",
+    "before": "fca02d6d0a9b7a61d630e14ec4e03dd14fd1c7815057e7aa6fb545300bba29d0",
+    "after": "f25d0009867342d626970e688bf0d0f08a40be65002b39fec2496444c14e232e"
+  },
+  {
+    "path": "src/InspectionStepEvidence.h",
+    "before": "4a6cde6bb515770f3a846c992433efedeb3e24e028302c963a73018a77e56a2e",
+    "after": "20571e1a998f9f1979882edf53dd738ea61b2d2647a49612a55716b7a4a8d100"
+  },
+  {
+    "path": "src/InspectionTravelEvidence.h",
+    "before": "484b98faf65e0103d0154c476764019de8cb155c5ce906724d29f5cbd6a42b45",
+    "after": "428185f18accda676b762ef003ace9b8951a9cb88965a7a37cd044076e030aab"
+  },
+  {
+    "path": "src/TrackedInspectionMotion.h",
+    "before": null,
+    "after": "c39118cf6f31f54d9cf8776d0aeedd5a158ce6cc1c7c5b140aa8af0dec05e926"
+  },
+  {
+    "path": "src/ControllerBodyAnchor.inl",
+    "before": "1d2255c26c5114519b3f2498f2caf87293dde248b8c522a7acaea725ad25165d",
+    "after": "b3ee7339ef945599dfbd8646f2ac35b1d0d14827a5c5c90252c5065f47ffa4a7"
+  },
+  {
+    "path": "tests/inspection_pose_tests.cpp",
+    "before": null,
+    "after": "a72e956be262cae40c01708ac398e34c6b94d8e1264a27972c691a1c25cd1434"
+  },
+  {
+    "path": "tests/build_inspection_pose_tests.cmd",
+    "before": null,
+    "after": "1d3f7441cc7465531fad1b2f57494d79c981a9960c72d74fd34de32b0b77b187"
+  },
+  {
+    "path": "tests/inspection_pose_capture.log",
+    "before": null,
+    "after": "6a79a8fb5a15ff704b23906687a7cc17b381a7c437196d5a3195141210cf3fd4"
+  },
+  {
+    "path": "tests/inspection_pose_steps_capture.log",
+    "before": null,
+    "after": "f9a60e23df1c65d271164ff33951c6a5190bbb7fe82b65d0035d0cce70887379"
+  }
+]

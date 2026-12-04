@@ -1,0 +1,239 @@
+{
+  "restored": [
+    {
+      "target": "C:\\dev\\TombRaider123VR\\TombRaiderVR.vcxproj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\before-install-20261128-004439\\source\\TombRaiderVR.vcxproj",
+      "before": "d27227bd67954d0e1fc5b169b7558f63e8a6d654d583abd25d8985bb665f4930",
+      "after": "8b089371713404857a15daa15f69f0dcaa93259048336b9183c08b9e7d26e701"
+    },
+    {
+      "target": "C:\\dev\\TombRaider123VR\\README.md",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\before-install-20261128-004439\\source\\README.md",
+      "before": "8b6286b7ce87f900fa6fd9cdfaade0640e6b4cda6f842cdccb23745ae1aeb99c",
+      "after": "63881641ac5bee1ede1a9f530e6b4fd79af10fa56f8c7328fecfe66b6bf07744"
+    },
+    {
+      "target": "C:\\dev\\TombRaider123VR\\src\\FirstPerson.cpp",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\before-install-20261128-004439\\source\\src\\FirstPerson.cpp",
+      "before": "7d8d1ee9e2ec31c758ab65c4f45a02a710c7e61d01bc0be029ad924bd7f81aac",
+      "after": "8edb1b3c249f8711117902e20434acdd6bccfa9f561d5ee0cae4d66f8cf4f87e"
+    },
+    {
+      "target": "C:\\dev\\TombRaider123VR\\src\\ArmTorsoClearance.h",
+      "source": null,
+      "before": "4e334af99d71cc4756ab757f80011d88fab0cae2e483d3423b695facfd6b2a71",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider123VR\\tests\\arm_torso_clearance_tests.cpp",
+      "source": null,
+      "before": "0ff434b8213e7798eee358c73210cc9a44b5d28cb17c1d6c6ca86ba1f77d0a0d",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider123VR\\tests\\build_arm_torso_clearance_tests.cmd",
+      "source": null,
+      "before": "f3013aa23fc02beeba685c5578fca0f0ca9ad12dbb07b3436506716fda5c8f6c",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider123VR\\tests\\arm_torso_integration_test.cpp",
+      "source": null,
+      "before": "fc04ae7a81378339fd42ad426fdcd2238bdb7562c554adbb5909b740957efce0",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider123VR\\tests\\build_arm_torso_integration_tests.cmd",
+      "source": null,
+      "before": "9a958ff69c5b20b5d59357a0d8208f1748607075660678aad92a6d94183afe2a",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider123VR\\tests\\connected_reach_expected.h",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\before-install-20261128-004439\\source\\tests\\connected_reach_expected.h",
+      "before": "52a74955ec5b8721dced018c572fd729e3882deacc7d850302db630b0a4eec8a",
+      "after": "f9f3e01a8af8940b56568d327ae240265b62b7db62990e4faabda464fb7ec2ee"
+    },
+    {
+      "target": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered\\TombRaiderVR.dll",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\before-install-20261128-004439\\123\\TombRaiderVR.dll",
+      "before": "a89d2ce60c84067a02dcd71f2abda79e971a249815ad16c6e30646dd2682d48c",
+      "after": "691fcf5f27f20c440be3d72b1fd0b19228d3b7f14d41d994764201721854c902"
+    },
+    {
+      "target": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered\\TombRaiderVR.pdb",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\before-install-20261128-004439\\123\\TombRaiderVR.pdb",
+      "before": "4baca7f104cd6df9d199e124d2876f37b43f0b4241bb8709d7e691842f84b1d2",
+      "after": "7ea65c301d41ccbc97efcd37a1a8eafe57dc80ce229b4637fb916898fe9dc5dc"
+    },
+    {
+      "target": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider IV-VI Remastered\\TombRaiderVR.dll",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\before-install-20261128-004439\\456\\TombRaiderVR.dll",
+      "before": "b0dd0a196d6cd8a3d3d6760de61ab1797ea053ab7327bdb7e183509e7da0a147",
+      "after": "15f06f30d08c4117de65bb7089bcf21547179a3db81a1092d862d0408891730c"
+    },
+    {
+      "target": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider IV-VI Remastered\\TombRaiderVR.pdb",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\before-install-20261128-004439\\456\\TombRaiderVR.pdb",
+      "before": "0d1812e59d4e64e3a2e64f4e3cc036c89ff9bf23c3caaacc7bb6b6b2d8af3d2b",
+      "after": "931758258d327ea9e3eef1b77b239eb02509a0dffae5d8174788b94753f4228d"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\README.md",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\README.md",
+      "before": "4b8e633b0b946e92f4bcb01f19e329dd11832c38abc73b835b38dcd09fd770b7",
+      "after": "7c1630a77ae1eeb0f8d9748c3d6c9387f581a2b2570b4aab8d589ec1b35cb95b"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\TombRaiderVR.vcxproj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\TombRaiderVR.vcxproj",
+      "before": "f43c4e078e0dcc166347a89146fa14e9cf28ef105e4b15f6db312faf74944130",
+      "after": "8c0a90fd529d7344e35599c5ab8085eaac28121bb5d4eb8b11664c6e8f5db5ef"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\tools\\body_transition_regression.inl",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\tools\\body_transition_regression.inl",
+      "before": "f5e7848c8f65984f59290a972b9f19c04bdeeb0b4ccad61b47bd50c5e8d22bec",
+      "after": "f547a120a0eac949dc00af89955efb208816db049de1922bd5c8ea89886a9876"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\tools\\unarmed_ik_regression.inl",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\tools\\unarmed_ik_regression.inl",
+      "before": "3bf643c564d527f334818165bd92483d4d4bc3d95b19b5bd56618d9155058735",
+      "after": "3e483ff5b18111cbd1d7dd0cc75107648c3b00a8f268ef66b48e5828cea8f4d8"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\climbing-reach\\climbing.exe",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\climbing-reach\\climbing.exe",
+      "before": "956287fe3939a51108e864fef153da846911ab767d114df49a52aed581462c20",
+      "after": "697d3af6e3ca135781eb57e0fc705ddc206568bbe6e5a3d3f4fedaffbbb1223b"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\climbing-reach\\climbing_reach_test.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\climbing-reach\\climbing_reach_test.obj",
+      "before": "af16af9fc383ece87fb91a2aa00d372a9e2156f5934650a28b9b0dd4d1227dd3",
+      "after": "cb18d4db69c8c19993d551a6c1e3b23eb84082b9c6743484bc8db3ad77b9869a"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\climbing-reach\\dynamic_bones_regression.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\climbing-reach\\dynamic_bones_regression.obj",
+      "before": "799d970ce11d8e567295a6249172bc538218ae855e732b5d0baeeac961155ac4",
+      "after": "c1aafa0990db0b4e378e8d08b6934df629cc8cbb1d7a2dea9c5fa2919573c585"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\crouch-transition-test\\crouch_transition_test.exe",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\crouch-transition-test\\crouch_transition_test.exe",
+      "before": "a7d91310ddc776cd8d0929ae96bf44c8ea9598175d189617f2ae6802813f4f48",
+      "after": "400de54cb06435d65ec942e3dea313632947bd75b0ce713264cbbe550b3f5404"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\crouch-transition-test\\crouch_transition_test.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\crouch-transition-test\\crouch_transition_test.obj",
+      "before": "a172f3af2ca7f2a526397f186927a51dcdadb1cfa66101eff1738128216045ac",
+      "after": "064e06756e6c5f1bf5f83e510247f7063786a0b79441697f3921ef3f570d25e6"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\crouch-transition-test\\dynamic_bones_regression.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\crouch-transition-test\\dynamic_bones_regression.obj",
+      "before": "05a115ca439905d358f224a0f5701d1d7397b78ff622ed04d301cbcd4a300e60",
+      "after": "0489204ed5578a798d9e8f9dc948ca43d7b5b374bb12abc751110e29322b04ce"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\torso-assisted-reach\\dynamic_bones_regression.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\torso-assisted-reach\\dynamic_bones_regression.obj",
+      "before": "790fc5f5ab348259f8adeeb9e87d8088fa9a446d2e4ffb7fae5259ac326d8a2a",
+      "after": "bd4c4bcde16fea188c04ed1e5289d39fb1ff911a63cbe4470807ac84391616e5"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\torso-assisted-reach\\production.exe",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\torso-assisted-reach\\production.exe",
+      "before": "b43b1024a9fcc65263d6c15e3cad35245574571442726a79b36f36b18e1947e9",
+      "after": "5c6fa144fb6b4a5bb89ce62985d37c43faf510fce3a9912f30e56745e9ae4f2c"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\torso-assisted-reach\\torso.exe",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\torso-assisted-reach\\torso.exe",
+      "before": "f6d2a89932e07a52d25f8f6084477d7a51899f8fdcc2414f6dd20e3286a917e0",
+      "after": "04f3b04b47c15f8a989e59470171f34f17a82c724c6f0f780e7a4fcb8f7a78b9"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\torso-assisted-reach\\torso.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\torso-assisted-reach\\torso.obj",
+      "before": "6acd9b2703e2689c9ad6358143332370090cda4b70b5f32d1ea5b174bf659d8a",
+      "after": "6daeab2f4a16e1e1b9b5cdd9b1d212c01c0b0e75dd097b28bdae0541f26b620d"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\torso-assisted-reach\\torso_reach_integration_test.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\torso-assisted-reach\\torso_reach_integration_test.obj",
+      "before": "3ef389fd4649daacf95adab598bcaf72290c95ab94217c47b455d91687e4fade",
+      "after": "43e26608527ae8129878cc351bc753b27fd48f102a923b65a3e954ba343c1b5c"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\upjump-arms\\tests\\dynamic_bones_regression.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\upjump-arms\\tests\\dynamic_bones_regression.obj",
+      "before": "857c5a2cfe52f174b891e6a4214948e9221dccb186b648ee74badbe2f64f71b0",
+      "after": "e25be01ecf6a10a8251e9340557467dc4b8e93092f2f390a30785a6d91076fde"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\upjump-arms\\tests\\upjump_arms_test.exe",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\upjump-arms\\tests\\upjump_arms_test.exe",
+      "before": "c8f298fb915fd331917cfd8ec6aaa6c75528e1b52c67088fa23dd71aa7051b6e",
+      "after": "94654bedb257a3d5647fe375ce64c21bbaea1153a0e3f1743d47342545d88a9a"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\build\\upjump-arms\\tests\\upjump_arms_test.obj",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\rollback-originals\\build\\upjump-arms\\tests\\upjump_arms_test.obj",
+      "before": "3c924ddd47534338c9dad0dae6fec912c925947e5fca1e217753aeb2916add6c",
+      "after": "10897b66afb8fdc77ef4e50f49a050137f49975884fdd6bf913ad0b3b60b9f20"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\src\\FirstPerson.cpp",
+      "source": "C:\\dev\\TombRaider456VR\\build\\arm-torso-clearance\\FirstPerson.before.cpp",
+      "before": "3e85f24c763149b55e814c8e4f8c2b04123d618bc7a31350a5324a1af100cad9",
+      "after": "909d7978c7200e3510e8f774cbfd1cd085c61a864f7c777675b28f0863d6665a"
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\src\\ArmTorsoClearance.h",
+      "source": null,
+      "before": "4e334af99d71cc4756ab757f80011d88fab0cae2e483d3423b695facfd6b2a71",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\tools\\arm_torso_clearance_tests.cpp",
+      "source": null,
+      "before": "0ff434b8213e7798eee358c73210cc9a44b5d28cb17c1d6c6ca86ba1f77d0a0d",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\tools\\arm_torso_integration_test.cpp",
+      "source": null,
+      "before": "133a9ad5554555f8feb7d99859fe24ee31ffac4c158b7921e5657f16e714993c",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\tools\\build_arm_torso_clearance_tests.cmd",
+      "source": null,
+      "before": "f3013aa23fc02beeba685c5578fca0f0ca9ad12dbb07b3436506716fda5c8f6c",
+      "after": null
+    },
+    {
+      "target": "C:\\dev\\TombRaider456VR\\tools\\build_arm_torso_integration_tests.cmd",
+      "source": null,
+      "before": "531430312ca71d4a2f2e6c217b2efa8465df5828e7fadc3acac0afad9ba855f5",
+      "after": null
+    }
+  ],
+  "protected": {
+    "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered\\TombRaiderVR.ini": "d4e9c976b29147e9e720390be28899c31ac74f78be2227fbf1c7077ae618200a",
+    "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider IV-VI Remastered\\TombRaiderVR.ini": "a9b5c426334a41b405d2358ff1cd5e71437b7b911c6fa79c2739356f246b3f5d",
+    "C:\\dev\\TombRaider456VR\\src\\ControllerBodyAnchor.h": "a81c47f4e279a43511014bd5bf6d5d61583698ab99882dc37faa0977378e3043",
+    "C:\\dev\\TombRaider456VR\\src\\InspectionTurnEvidence.h": "d4aefb877d73fc4211a23ef4779cf2da34879294e043c58edd4a85afdd53dee8",
+    "C:\\dev\\TombRaider456VR\\src\\Hooks.cpp": "9dcb088430edf396c6efc31ab8b3449423fd1aab1cf0aef716ff36ef3b11cef2",
+    "C:\\dev\\TombRaider456VR\\src\\OrthoPanelClip.h": "8f6905d062f50c95159dfc6d14682664c03f8a14acf8335b4df91efedab95fb1",
+    "C:\\dev\\TombRaider123VR\\src\\ControllerBodyAnchor.h": "91adf7838ac17786ef2d5a305e8798595a93f4397f45d303e20a1f386df569c9",
+    "C:\\dev\\TombRaider123VR\\src\\InspectionTurnEvidence.h": "d4aefb877d73fc4211a23ef4779cf2da34879294e043c58edd4a85afdd53dee8",
+    "C:\\dev\\TombRaider123VR\\src\\Hooks.cpp": "8505fd9430a5e977057012c55792b59a2aa312ed8ce4c0fb435e0e4898acd044",
+    "C:\\dev\\TombRaider123VR\\src\\OrthoPanelClip.h": "8f6905d062f50c95159dfc6d14682664c03f8a14acf8335b4df91efedab95fb1"
+  },
+  "status": "verified"
+}

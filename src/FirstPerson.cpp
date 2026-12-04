@@ -2305,7 +2305,7 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
     // Collision retraction belongs to the shared eye/body frame, not the
     // inferred physical step. Apply it immediately once to the whole body.
     const Vec wallShift{g_bodyWallOffset.x,0,g_bodyWallOffset.z};
-    locomotion::Vec bodyView{};BodyTrackingOffset(bodyView.x,bodyView.z);
+    locomotion::Vec bodyView{};BodyRenderTrackingOffset(bodyView.x,bodyView.z);
     bodyView=locomotion::Rotate(bodyView,g_headingBase)*scale;
     // The posture solver needs the same controller-anchored horizontal eye
     // as the footprint. The actual eye still owns rendering and hidden-head IK.
@@ -2316,7 +2316,8 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
         // Center the standing footprint under the eye in the BODY's facing.
         // Keeping this offset in artificial yaw leaves the hips on the old
         // side of the eye when the player physically turns around.
-        const float bodyYaw=g_bodyFollower.valid ? g_bodyFollower.yaw : nativeHeading;
+        const float bodyYaw=g_bodyFollower.valid ?
+            Wrap(g_bodyFollower.yaw-g_bodyFollower.base+g_headingBase) : nativeHeading;
         const auto standingOffset=locomotion::Rotate(g_groundEye.bodyLocal,bodyYaw);
         followerGoal={physicalEye.x-standingOffset.x,simulationRoot.y,physicalEye.z-standingOffset.z};
         followerNative=simulationRoot;
@@ -2327,7 +2328,7 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
         Scale(followerGoal,1/scale),Scale(followerNative,1/scale),moving,BodyFollowSettings(),Scale(physicalEye,1/scale),handsForward,
         Cfg().firstPersonMovementStabilization && g_groundEye.valid,physicalTurn,BodyControllersStationary(),g_controllerBodyAnchor.valid,
         g_controllerBodyAnchor.heading.active && Cfg().firstPersonBodyHandYawWeight>0 ?
-            Wrap(g_headingBase+g_controllerBodyAnchor.heading.target) : NAN,g_controllerBodyAnchor.rotating);
+            Wrap(g_headingBase+g_controllerBodyAnchor.heading.target) : NAN,g_controllerBodyAnchor.rotating,g_controllerBodyAnchor.valid);
     const float heading=grip || !g_bodyFollower.valid ? nativeHeading : g_bodyFollower.yaw;
     const Basis body{{{std::cos(heading),0,std::sin(heading)},{0,1,0},{-std::sin(heading),0,std::cos(heading)}}};
     Frame inverseBody{};Inverse({body,{}},inverseBody);
@@ -3806,31 +3807,20 @@ locomotion::Vec DragBody(uint8_t* item) {
     if (*reinterpret_cast<const uint32_t*>(item+0x1820)&8) return {};
     if (!g_boundDll->getCollisionInfo || !g_boundDll->getFloor ||
         !g_boundDll->getHeight || !g_boundDll->itemNewRoom) return {};
-    // Fixed physical hands prohibit roomscale root consumption as well as
-    // render following. Otherwise a pending HMD lean can keep walking Lara.
-    if(Cfg().firstPersonFullBodyIK && (BodyControllersStationary() ||
-       !BodyControllersPermitTravel())) {
-        g_roomscaleFollower={};g_roomscaleFollowTime={};return {};
-    }
+    // Consume physical pivot translation even after the headset stops. The
+    // camera keeps the raw eye pose; its rotation about the neck is not a step.
     Vec pending;
-    VR().HeadFloorOffset(pending.x, pending.z);
-    if(Cfg().firstPersonFullBodyIK && Cfg().firstPersonMovementStabilization)
-        BodyTrackingOffset(pending.x,pending.z,true);
+    BodyTrackingOffset(pending.x,pending.z,true);
     const float scale = LiveWorldUnitsPerMetre();
     if (!std::isfinite(scale) || scale <= 1) return {};
     pending = pending - Rotate(g_dragCurrent - g_dragShown, -g_headingBase);
-    Vec request=DragRequest(pending,Cfg().firstPersonRoomscaleDeadzoneMetres);
-    if(Cfg().firstPersonFullBodyIK) {
-        auto settings=BodyFollowSettings();
-        if(HasControllerBodyAnchor()) {
-            // Controller agreement already distinguishes a step from a lean.
-            // Do not require another 15 cm of travel after that decision.
-            settings.leanRadius=std::clamp(Cfg().firstPersonRoomscaleDeadzoneMetres,0.f,settings.leanRadius);
-            settings.leanRelease=std::min(settings.leanRelease,settings.leanRadius*.5f);
-        }
-        const auto follow=g_roomscaleFollower.Request({pending.x,0,pending.z},Elapsed(g_roomscaleFollowTime),settings);
-        request={follow.x,follow.z};
-    }
+    // This consumer is independent of whether full-body IK is enabled.
+    // Keep the existing positional deadzone, speed cap and collision sweep.
+    auto settings=BodyFollowSettings();
+    settings.leanRadius=std::clamp(Cfg().firstPersonRoomscaleDeadzoneMetres,0.f,settings.leanRadius);
+    settings.leanRelease=std::min(settings.leanRelease,settings.leanRadius*.5f);
+    const auto follow=g_roomscaleFollower.Request({pending.x,0,pending.z},Elapsed(g_roomscaleFollowTime),settings);
+    const Vec request{follow.x,follow.z};
     const Vec requested=Rotate(request,g_headingBase)*scale;
     const float distance = Length(requested);
     // Do not turn tracking loss/teleports into a physical walk across a level.
@@ -4190,31 +4180,26 @@ void PrepareGroundDirection(uint8_t* item,uint64_t action) {
 }
 
 // Native run -> jump clips 16/18 each move forward for seven grounded frames
-// before their end command enables gravity. Read their run-up from the loaded
-// table, and allow one more running tick when deciding whether to keep waiting.
-// Installed TR4/5 PDP dispatch/commands are checked by verify_jump_priority.py.
+// before their end command enables gravity. Their state-3 collision
+// (lara_col_forwardjump) has no run-off-the-edge test while gravity is off, so
+// a jump accepted on the last supported running stride glides over the drop
+// for the whole run-up -- the original game's late-press maximum-distance
+// jump. Hold Jump until the NEXT stride would leave the floor. Releasing it
+// earlier, to finish the run-up at the edge, took off up to eight strides
+// short and missed the widest gaps. Every stride frame dispatches state 3
+// (verify_jump_priority.py), so the last stride is always accepted.
 int RunningJumpLookahead() {
     if (!g_boundDll->anims || !g_boundDll->getFloor || !g_boundDll->getHeight) return 0;
     const auto* anims=*Ptr<const uint8_t*>(g_boundDll->anims);
     if (!anims) return 0;
-    int distance=0;
-    bool immediate=g_active && g_boundDll->laraAsCompress;
     for (int clip:{16,18}) {
         const auto* a=anims+clip*48;
         const int frames=*reinterpret_cast<const int16_t*>(a+30)-*reinterpret_cast<const int16_t*>(a+28)+1;
         const int speed=*reinterpret_cast<const int32_t*>(a+12)>>16;
         if (*reinterpret_cast<const int16_t*>(a+10)!=3 || frames!=7 || speed!=47 ||
             *reinterpret_cast<const int32_t*>(a+16)!=0) return 0;
-        const auto* airborne=anims+(clip+1)*48;
-        immediate=immediate && *reinterpret_cast<const int16_t*>(a+40)==5 &&
-            *reinterpret_cast<const int16_t*>(a+32)==clip+1 &&
-            *reinterpret_cast<const int16_t*>(a+34)==*reinterpret_cast<const int16_t*>(airborne+28) &&
-            *reinterpret_cast<const int16_t*>(airborne+10)==3;
-        distance=(frames+1)*speed;
     }
-    // First person skips the grounded run-up once native control accepts the
-    // jump. Wait until the ledge is one running step away, not eight steps.
-    return immediate ? 47 : distance;
+    return 47; // one running stride
 }
 
 bool RunningJumpEdgeAhead(const uint8_t* item,int distance) {
@@ -4438,13 +4423,10 @@ void SkipFirstPersonJumpPreparation(uint8_t* item) {
         state=*reinterpret_cast<const int16_t*>(a+10);
         g_groundMoveAction=0;g_stabilizeRoot=g_hardStopRoot=false;g_rootMotion.Reset();
     };
-    // lara_as_run has already accepted this request (including stride and
-    // clearance). Preserve its left/right leading-leg airborne animation.
-    if(state==1 && goal==3 && clip==0 && frame>=0 && frame<=21) {
-        const int takeoff=frame+1<=11 ? 18 : 16;
-        if(validTakeoff(takeoff,3,takeoff+1,7)) launch(takeoff);
-        return;
-    }
+    // Running jumps keep their native seven-frame run-up. lara_col_forwardjump
+    // carries Lara over a ledge during those grounded frames; skipping them
+    // launched her up to ~376 units early and short of maximum-distance gaps.
+    // Only the stationary compression (no horizontal travel) is skipped below.
     const bool entering=state==2 && goal==15 && (clip==11 || clip==103);
     const bool compressing=state==15 && clip==73;
     if(!entering && !compressing) return;
@@ -5628,8 +5610,19 @@ void UpdateSceneCamera(PHD_3DPOS& pose) {
         *reinterpret_cast<const int16_t*>(item+off::item_anim_state)==2 && CanTurnBody(item) &&
         !UseLandingCamera(item) && !g_mountBodyTransition.active && !g_mountEyeTransition.active &&
         !g_stanceEye.transition && VR().HeadPose(calibrationHead);
-    if(g_autoBodyCalibration.Ready(standing,{calibrationHead.m[0][3],calibrationHead.m[1][3],calibrationHead.m[2][3]},TurnTime())) {
+    if(g_autoBodyCalibration.Ready(standing,{calibrationHead.m[0][3],calibrationHead.m[1][3],calibrationHead.m[2][3]},TurnTime(),
+        {-calibrationHead.m[0][2],-calibrationHead.m[1][2],calibrationHead.m[2][2]})) {
+        // This delayed startup/transition calibration may finish after the
+        // player has walked and turned. Refit standing height without moving
+        // the already-established horizontal eye, physical pivot or pending
+        // collision consumption. Explicit user recenter keeps its full reset.
+        locomotion::Vec horizontal{};VR().FirstPersonViewOffset(horizontal.x,horizontal.z);
+        const auto bodyAnchor=g_controllerBodyAnchor;
+        const auto dragPrevious=g_dragPrevious,dragCurrent=g_dragCurrent,dragShown=g_dragShown;
         FirstPersonRecenter();
+        VR().ConsumeHeadFloorOffset(-horizontal.x,-horizontal.z);
+        g_controllerBodyAnchor=bodyAnchor;
+        g_dragPrevious=dragPrevious;g_dragCurrent=dragCurrent;g_dragShown=dragShown;
         Log("firstperson: automatic standing body calibration after level/water transition");
     }
     const bool unarmedMovement=g_active && item && CanTurnBody(item) &&

@@ -1,0 +1,16 @@
+--- C:\dev\TombRaider123VR\src\FirstPerson.cpp
++++ build\headset-pivot-fix\123-work\src\FirstPerson.cpp
+@@ -1595,10 +1595,10 @@
+     if (!CanWalk(item) || g_shifted || !Cfg().firstPersonRoomscaleMove ||
+         !Cfg().positionalTracking || !Cfg().firstPersonHeadTranslation) return {};
+     if(*reinterpret_cast<const uint16_t*>(item+off::item_flags)&8) return {};
+-    // Consume horizontal HMD displacement even after the headset stops.
+-    // A controller/intent gate here can strand pending collision movement.
++    // Consume physical pivot translation even after the headset stops. The
++    // camera keeps the raw eye pose; its rotation about the neck is not a step.
+     Vec pending;
+-    VR().FirstPersonViewOffset(pending.x,pending.z);
++    BodyTrackingOffset(pending.x,pending.z,true);
+     const float scale = LiveWorldUnitsPerMetre();
+     if (!std::isfinite(scale) || scale <= 1) return {};
+     // Exclude motion already simulated but not yet displayed by interpolation.

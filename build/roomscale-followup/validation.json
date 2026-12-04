@@ -1,0 +1,20 @@
+{
+  "source_sha256": "c7096762e918806189fc8a075dbf41590b63bb74ced298a46f2b3d89673fa1ed",
+  "analytic_checks_per_collection": 231,
+  "centering_checks_per_collection": 27043,
+  "native_recenter_checks": 126744,
+  "transitions_per_collection": 144,
+  "worst_constructed_glance_travel_metres": 0.008414867794564589,
+  "headset_test_performed": false,
+  "limitations": "Recorded head/controllers do not measure feet. The 8 degree turn threshold remains; pending acquisition now survives brief inconclusive intervals. Physical centering and natural turn acquisition need headset verification.",
+  "reports": {
+    "acceptance-123.json": "a5e4c24e4fdffb65506c70856b6815a8cb6ac163baae3eb6145f69f9bc110088",
+    "transitions-123.json": "50c487707a5705ae5700bcff36ac509034e4383e46a4ada178affd52a9751d5b",
+    "acceptance-123-mirror.json": "0348d5d2a932c851bc80325742e7e3231e202fb2b1451127a481e41ad42d317f",
+    "transitions-123-mirror.json": "98acb8935d07ff7e7ac7e141d48843dd3e8d3e30b1b4bde56aca15b426fb5e15",
+    "acceptance-456.json": "a5e4c24e4fdffb65506c70856b6815a8cb6ac163baae3eb6145f69f9bc110088",
+    "transitions-456.json": "50c487707a5705ae5700bcff36ac509034e4383e46a4ada178affd52a9751d5b",
+    "acceptance-456-mirror.json": "0348d5d2a932c851bc80325742e7e3231e202fb2b1451127a481e41ad42d317f",
+    "transitions-456-mirror.json": "98acb8935d07ff7e7ac7e141d48843dd3e8d3e30b1b4bde56aca15b426fb5e15"
+  }
+}

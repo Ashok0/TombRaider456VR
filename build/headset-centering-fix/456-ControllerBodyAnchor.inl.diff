@@ -1,0 +1,13 @@
+--- build\headset-centering-fix\ControllerBodyAnchor.inl
++++ src\ControllerBodyAnchor.inl
+@@ -26,8 +26,8 @@
+         {right.m[0][3],right.m[1][3],-right.m[2][3]},g_headingBase,
+         bodyYaw,tracked,walking,headYaw,Cfg().firstPersonRoomscaleNeckMetres,{-head.m[0][2],-head.m[1][2],head.m[2][2]},
+         VR().FirstPersonHeightDrop(),Cfg().firstPersonBodyHandYawWeight>0,
+-        // The horizontal right axis retains head turns during a downward
+-        // glance, where locomotion yaw is frozen and gaze yaw loses rotation.
++        // Keep the legacy right-axis sample for log/replay compatibility.
++        // The adapter uses full-pose forward heading whenever it is available.
+         std::atan2(head.m[2][0],head.m[0][0]),orientations);
+     if(trace) LogF("body-input: %llu %.17g %.9g %.9g %d %d %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g %.9g -> %.9g %.9g %d %d %d drop=%.9g orientation-yaw=%.9g",
+         frame,time,g_headingBase,bodyYaw,int(tracked),int(walking),headYaw,Cfg().firstPersonRoomscaleNeckMetres,

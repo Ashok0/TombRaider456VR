@@ -1,0 +1,33 @@
+{
+  "policy": "HMD horizontal displacement, independent of controllers and full-body IK; headset yaw target without intent acquisition",
+  "tests": {
+    "headset_456": 443177,
+    "headset_123": 443177,
+    "recorded_frames_per_collection_with_mirrors": 107616,
+    "runtime_collision_456": 26688,
+    "runtime_recenter_mesh_height_456": 144048
+  },
+  "builds": {
+    "123": "Release x64 passed",
+    "456": "Release x64 passed"
+  },
+  "antivirus": "Start-MpScan custom scans completed; both DLLs remain readable",
+  "sources": {
+    "123": {
+      "src/ControllerBodyAnchor.h": "2eedd666534e9eb9737904967afad3374399b2961b01a28bbd52a392ce7bac29",
+      "src/ControllerBodyAnchor.inl": "5cb95a65ef1c56750b611e29d626e53f2af7f8092cb530114161554da4f311a2",
+      "src/FirstPerson.cpp": "eb1de277bdb17f033942bc110adcc2dd5f1c6cf565c351a977ba0a4e8c05551b"
+    },
+    "456": {
+      "src/ControllerBodyAnchor.h": "6c07706f79676f4080ac22bc4e4a77fc4e7994f948ab4929ce0f632db5855570",
+      "src/ControllerBodyAnchor.inl": "e3d66b98f934e592b5697573e16be1b30b9bc8cd01aaa9cec86d278414c95a1f",
+      "src/FirstPerson.cpp": "16c2355cd48802cf69410110635a8d484cd60007fd1cc5d879496eba172be170"
+    }
+  },
+  "limitations": [
+    "Headset playtest still required",
+    "Real horizontal HMD displacement during a planted glance/lean is now positional movement by design",
+    "Body facing follows HMD yaw, including glances",
+    "Native collision runtime fixture covers TR4/5; TR1-3 shares adapter tests and builds against its own native integration"
+  ]
+}

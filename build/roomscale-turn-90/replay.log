@@ -1,0 +1,127 @@
+Mismatch at line 6090 pose 3671: position 15.3978 mm, flags 1/1/0 expected 0/1/1
+Mismatch at line 6096 pose 3672: position 2.7194 mm, flags 0/1/1 expected 0/1/1
+Mismatch at line 26161 pose 7388: position 26.2901 mm, flags 1/1/0 expected 1/1/0
+Mismatch at line 26166 pose 7389: position 26.2883 mm, flags 1/1/0 expected 1/1/0
+Mismatch at line 26171 pose 7390: position 3.8791 mm, flags 1/1/0 expected 1/1/0
+Mismatch at line 53027 pose 12196: position 0.0000 mm, flags 0/1/1 expected 0/0/1
+Mismatch at line 53037 pose 12197: position 0.0000 mm, flags 0/1/1 expected 0/0/1
+Mismatch at line 53044 pose 12198: position 0.0000 mm, flags 0/1/1 expected 0/0/1
+STATE 13010 189033.023 body=-0.4 head=8.1 pitch=-0.23 drop=0.03 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189033.02 ht=8.1 bt=0.0 quiet=189033.02/2.40 span=0.33
+MAIN 13010 target=-1.7 ref=-0.4 origin=-1.7 age=0.27 quiet=0.03 geo=-1.00 count=0 yaw=-0.4
+STATE 13020 189033.189 body=11.6 head=11.9 pitch=-0.24 drop=0.03 rot=0 hold=0/0 lead=1 ttl=-189033.19 probe=0/0 age=189033.19 ht=11.9 bt=0.0 quiet=189033.19/2.56 span=0.33
+MAIN 13020 target=11.6 ref=11.9 origin=11.6 age=0.00 quiet=0.00 geo=-1.00 count=0 yaw=11.6
+STATE 13030 189033.392 body=11.9 head=13.8 pitch=-0.27 drop=0.03 rot=0 hold=0/0 lead=1 ttl=-189033.39 probe=0/0 age=189033.39 ht=13.8 bt=0.0 quiet=189033.39/2.76 span=0.31
+MAIN 13030 target=11.6 ref=11.9 origin=11.6 age=0.20 quiet=0.20 geo=-1.00 count=0 yaw=11.9
+STATE 13040 189033.655 body=11.9 head=17.1 pitch=-0.30 drop=0.04 rot=0 hold=0/0 lead=1 ttl=-189033.65 probe=0/0 age=189033.65 ht=17.1 bt=0.0 quiet=189033.65/3.03 span=0.32
+MAIN 13040 target=11.6 ref=11.9 origin=11.6 age=0.47 quiet=0.06 geo=-1.00 count=0 yaw=11.9
+STATE 13050 189033.807 body=11.9 head=18.9 pitch=-0.30 drop=0.04 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189033.81 ht=18.9 bt=0.0 quiet=189033.81/3.18 span=0.40
+MAIN 13050 target=11.6 ref=11.9 origin=11.6 age=0.62 quiet=0.00 geo=-1.00 count=0 yaw=11.9
+STATE 13060 189033.990 body=11.9 head=19.5 pitch=-0.31 drop=0.04 rot=0 hold=0/0 lead=1 ttl=0.42 probe=0/0 age=189033.99 ht=19.5 bt=0.0 quiet=189033.99/3.36 span=0.51
+MAIN 13060 target=11.6 ref=11.9 origin=11.6 age=0.80 quiet=0.05 geo=0.10 count=0 yaw=11.9
+STATE 13070 189034.157 body=11.9 head=17.8 pitch=-0.31 drop=0.04 rot=0 hold=0/0 lead=1 ttl=0.25 probe=0/0 age=189034.16 ht=17.8 bt=0.0 quiet=189034.16/3.53 span=0.48
+MAIN 13070 target=11.6 ref=17.8 origin=11.6 age=0.01 quiet=0.01 geo=-1.00 count=0 yaw=11.9
+STATE 13080 189034.394 body=11.9 head=12.7 pitch=-0.26 drop=0.03 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189034.39 ht=12.7 bt=0.0 quiet=189034.39/3.77 span=0.39
+MAIN 13080 target=11.6 ref=17.8 origin=11.6 age=0.25 quiet=0.00 geo=0.01 count=0 yaw=11.9
+STATE 13090 189034.609 body=11.9 head=-3.6 pitch=-0.22 drop=0.02 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189034.61 ht=-3.6 bt=0.0 quiet=189034.61/3.98 span=0.35
+MAIN 13090 target=11.6 ref=17.8 origin=11.6 age=0.47 quiet=0.00 geo=0.23 count=0 yaw=11.9
+STATE 13100 189034.757 body=11.9 head=-52.2 pitch=-0.13 drop=0.01 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189034.76 ht=-52.2 bt=0.0 quiet=189034.76/4.13 span=0.31
+MAIN 13100 target=11.6 ref=17.8 origin=11.6 age=0.61 quiet=0.02 geo=-1.00 count=0 yaw=11.9
+STATE 13110 189034.978 body=11.9 head=-73.6 pitch=-0.09 drop=0.01 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189034.98 ht=-73.6 bt=0.0 quiet=189034.98/4.35 span=0.30
+MAIN 13110 target=11.6 ref=17.8 origin=11.6 age=0.83 quiet=0.00 geo=-1.00 count=0 yaw=11.9
+STATE 13120 189035.142 body=11.9 head=-82.0 pitch=-0.07 drop=0.00 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189035.14 ht=-82.0 bt=0.0 quiet=189035.14/4.51 span=0.30
+MAIN 13120 target=11.6 ref=17.8 origin=11.6 age=1.00 quiet=0.17 geo=-1.00 count=0 yaw=11.9
+STATE 13130 189035.308 body=11.9 head=-90.6 pitch=-0.02 drop=-0.00 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189035.31 ht=-90.6 bt=0.0 quiet=189035.31/4.68 span=0.29
+MAIN 13130 target=11.6 ref=17.8 origin=11.6 age=1.16 quiet=0.09 geo=-1.00 count=0 yaw=11.9
+STATE 13140 189035.497 body=11.9 head=-92.6 pitch=0.00 drop=-0.01 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189035.50 ht=-92.6 bt=0.0 quiet=189035.50/4.87 span=0.29
+MAIN 13140 target=11.6 ref=17.8 origin=11.6 age=1.35 quiet=0.28 geo=-1.00 count=0 yaw=11.9
+STATE 13150 189035.743 body=11.9 head=-33.3 pitch=-0.16 drop=0.01 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189035.74 ht=-33.3 bt=0.0 quiet=189035.74/5.12 span=0.28
+MAIN 13150 target=11.6 ref=17.8 origin=11.6 age=1.60 quiet=0.00 geo=-1.00 count=0 yaw=11.9
+STATE 13160 189035.892 body=11.9 head=2.5 pitch=-0.26 drop=0.03 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189035.89 ht=2.5 bt=0.0 quiet=189035.89/5.27 span=0.31
+MAIN 13160 target=11.6 ref=17.8 origin=11.6 age=1.75 quiet=0.00 geo=0.08 count=0 yaw=11.9
+STATE 13170 189036.059 body=11.9 head=9.9 pitch=-0.28 drop=0.03 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189036.06 ht=9.9 bt=0.0 quiet=189036.06/5.43 span=0.31
+MAIN 13170 target=11.6 ref=9.9 origin=11.6 age=0.00 quiet=0.00 geo=-1.00 count=0 yaw=11.9
+STATE 13180 189036.251 body=11.9 head=15.5 pitch=-0.29 drop=0.03 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189036.25 ht=15.5 bt=0.0 quiet=189036.25/5.62 span=0.37
+MAIN 13180 target=11.6 ref=9.9 origin=11.6 age=0.19 quiet=0.00 geo=-1.00 count=0 yaw=11.9
+STATE 13190 189036.450 body=11.9 head=17.1 pitch=-0.29 drop=0.04 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189036.45 ht=17.1 bt=0.0 quiet=189036.45/5.82 span=0.42
+MAIN 13190 target=11.6 ref=9.9 origin=11.6 age=0.39 quiet=0.00 geo=-1.00 count=0 yaw=11.9
+STATE 13200 189036.592 body=11.9 head=19.6 pitch=-0.29 drop=0.04 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189036.59 ht=19.6 bt=0.0 quiet=189036.59/5.97 span=0.54
+MAIN 13200 target=11.6 ref=9.9 origin=11.6 age=0.53 quiet=0.02 geo=0.10 count=0 yaw=11.9
+STATE 13210 189036.816 body=11.9 head=19.0 pitch=-0.29 drop=0.04 rot=0 hold=0/0 lead=1 ttl=0.44 probe=0/0 age=189036.82 ht=19.0 bt=0.0 quiet=189036.82/6.19 span=0.44
+MAIN 13210 target=11.6 ref=19.8 origin=11.6 age=0.06 quiet=0.00 geo=-1.00 count=0 yaw=11.9
+STATE 13220 189036.981 body=11.9 head=18.2 pitch=-0.29 drop=0.04 rot=0 hold=0/0 lead=1 ttl=0.27 probe=0/0 age=189036.98 ht=18.2 bt=0.0 quiet=189036.98/6.35 span=0.36
+MAIN 13220 target=11.6 ref=19.8 origin=11.6 age=0.22 quiet=0.03 geo=0.07 count=0 yaw=11.9
+STATE 13230 189037.143 body=11.9 head=18.8 pitch=-0.31 drop=0.04 rot=0 hold=0/0 lead=1 ttl=0.11 probe=0/0 age=189037.14 ht=18.8 bt=0.0 quiet=189037.14/6.52 span=0.35
+MAIN 13230 target=11.6 ref=19.8 origin=11.6 age=0.38 quiet=0.15 geo=0.23 count=0 yaw=11.9
+STATE 13240 189037.310 body=11.9 head=18.9 pitch=-0.32 drop=0.04 rot=0 hold=0/0 lead=1 ttl=-0.06 probe=0/0 age=189037.31 ht=18.9 bt=0.0 quiet=189037.31/6.68 span=0.25
+MAIN 13240 target=11.6 ref=18.8 origin=11.6 age=0.15 quiet=0.01 geo=-1.00 count=0 yaw=11.9
+STATE 13250 189037.527 body=11.9 head=18.2 pitch=-0.32 drop=0.04 rot=0 hold=0/0 lead=1 ttl=-0.28 probe=0/0 age=189037.53 ht=18.2 bt=0.0 quiet=189037.53/6.90 span=0.28
+MAIN 13250 target=11.6 ref=18.8 origin=11.6 age=0.37 quiet=0.03 geo=-1.00 count=0 yaw=11.9
+STATE 13260 189037.697 body=11.9 head=1.1 pitch=-0.26 drop=0.03 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189037.70 ht=1.1 bt=0.0 quiet=189037.70/7.07 span=0.35
+MAIN 13260 target=11.6 ref=18.8 origin=11.6 age=0.54 quiet=0.00 geo=-1.00 count=0 yaw=11.9
+STATE 13270 189037.928 body=11.9 head=-61.2 pitch=-0.06 drop=0.01 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189037.93 ht=-61.2 bt=0.0 quiet=189037.93/7.30 span=0.29
+MAIN 13270 target=11.6 ref=18.8 origin=11.6 age=0.77 quiet=0.00 geo=0.00 count=0 yaw=11.9
+STATE 13280 189038.154 body=11.9 head=-95.6 pitch=0.01 drop=-0.00 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189038.15 ht=-95.6 bt=0.0 quiet=189038.15/7.53 span=0.27
+MAIN 13280 target=11.6 ref=18.8 origin=11.6 age=0.99 quiet=0.00 geo=0.23 count=0 yaw=11.9
+STATE 13290 189038.394 body=11.9 head=-114.2 pitch=0.06 drop=-0.01 rot=0 hold=0/0 lead=1 ttl=0.43 probe=0/0 age=189038.39 ht=-114.2 bt=0.0 quiet=189038.39/7.77 span=0.25
+MAIN 13290 target=11.6 ref=-98.8 origin=11.6 age=0.21 quiet=0.00 geo=-1.00 count=2 yaw=11.9
+STATE 13300 189038.596 body=11.9 head=-120.4 pitch=0.10 drop=-0.02 rot=0 hold=0/0 lead=1 ttl=0.23 probe=0/0 age=189038.60 ht=-120.4 bt=0.0 quiet=189038.60/7.97 span=0.24
+MAIN 13300 target=11.6 ref=-98.8 origin=11.6 age=0.42 quiet=0.05 geo=-1.00 count=2 yaw=11.9
+STATE 13310 189038.863 body=-11.9 head=-122.8 pitch=0.13 drop=-0.02 rot=1 hold=0/0 lead=1 ttl=-0.04 probe=0/0 age=189038.86 ht=-122.8 bt=0.0 quiet=189038.86/8.24 span=0.24
+MAIN 13310 target=-31.8 ref=-98.8 origin=11.6 age=0.68 quiet=0.32 geo=-1.00 count=3 yaw=-11.9
+STATE 13320 189039.108 body=-35.9 head=-120.9 pitch=0.13 drop=-0.02 rot=1 hold=0/0 lead=1 ttl=-0.28 probe=0/0 age=189039.11 ht=-120.9 bt=0.0 quiet=189039.11/8.48 span=0.24
+MAIN 13320 target=-35.8 ref=-98.8 origin=11.6 age=0.93 quiet=0.56 geo=-1.00 count=3 yaw=-35.9
+STATE 13330 189039.262 body=-34.7 head=-118.0 pitch=0.12 drop=-0.02 rot=0 hold=0/0 lead=1 ttl=-0.43 probe=0/0 age=189039.26 ht=-118.0 bt=0.0 quiet=189039.26/8.64 span=0.24
+MAIN 13330 target=-34.7 ref=-118.8 origin=-34.7 age=0.04 quiet=0.04 geo=-1.00 count=0 yaw=-34.7
+STATE 13340 189039.462 body=-34.7 head=-98.4 pitch=0.09 drop=-0.02 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189039.46 ht=-98.4 bt=0.0 quiet=189039.46/8.83 span=0.24
+MAIN 13340 target=-34.7 ref=-118.8 origin=-34.7 age=0.24 quiet=0.05 geo=-1.00 count=0 yaw=-34.7
+STATE 13350 189039.675 body=-34.7 head=-33.4 pitch=-0.07 drop=-0.00 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189039.67 ht=-33.4 bt=0.0 quiet=189039.67/9.05 span=0.24
+MAIN 13350 target=-34.7 ref=-118.8 origin=-34.7 age=0.45 quiet=0.02 geo=0.02 count=0 yaw=-34.7
+STATE 13360 189039.845 body=-34.7 head=-4.6 pitch=-0.13 drop=0.01 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189039.85 ht=-4.6 bt=0.0 quiet=189039.85/9.22 span=0.24
+MAIN 13360 target=-34.7 ref=-118.8 origin=-34.7 age=0.62 quiet=0.05 geo=0.19 count=0 yaw=-34.7
+STATE 13370 189040.012 body=-34.7 head=7.1 pitch=-0.17 drop=0.01 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189040.01 ht=7.1 bt=0.0 quiet=189040.01/9.38 span=0.23
+MAIN 13370 target=-34.7 ref=1.3 origin=-34.7 age=0.10 quiet=0.02 geo=-1.00 count=1 yaw=-34.7
+STATE 13380 189040.197 body=-34.7 head=12.0 pitch=-0.20 drop=0.02 rot=0 hold=0/0 lead=1 ttl=0.47 probe=0/0 age=189040.20 ht=12.0 bt=0.0 quiet=189040.20/9.57 span=0.24
+MAIN 13380 target=-34.7 ref=1.3 origin=-34.7 age=0.29 quiet=0.10 geo=-1.00 count=2 yaw=-34.7
+STATE 13390 189040.345 body=-34.7 head=10.9 pitch=-0.27 drop=0.03 rot=0 hold=0/0 lead=1 ttl=0.32 probe=0/0 age=189040.35 ht=10.9 bt=0.0 quiet=189040.35/9.72 span=0.25
+MAIN 13390 target=-34.7 ref=1.3 origin=-34.7 age=0.43 quiet=0.13 geo=-1.00 count=2 yaw=-34.7
+STATE 13400 189040.549 body=-34.7 head=-0.5 pitch=-0.70 drop=0.12 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189040.55 ht=-0.5 bt=0.0 quiet=189040.55/9.92 span=0.29
+MAIN 13400 target=-34.7 ref=1.3 origin=-34.7 age=0.64 quiet=0.14 geo=-1.00 count=2 yaw=-34.7
+STATE 13410 189040.712 body=-34.7 head=-4.6 pitch=-0.86 drop=0.18 rot=0 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189040.71 ht=-4.6 bt=0.0 quiet=189040.71/10.09 span=0.32
+MAIN 13410 target=-34.7 ref=1.3 origin=-34.7 age=0.80 quiet=0.13 geo=-1.00 count=0 yaw=-34.7
+STATE 13420 189040.898 body=-34.7 head=-5.2 pitch=-0.92 drop=0.21 rot=0 hold=0/1 lead=1 ttl=0.60 probe=0/0 age=0.14 ht=-0.1 bt=0.0 quiet=0.14/0.14 span=0.34
+MAIN 13420 target=-34.7 ref=-5.2 origin=-34.7 age=0.00 quiet=0.00 geo=-1.00 count=0 yaw=-34.7
+STATE 13430 189041.062 body=-34.7 head=-4.4 pitch=-0.92 drop=0.21 rot=0 hold=0/1 lead=1 ttl=0.44 probe=0/0 age=0.31 ht=0.7 bt=0.0 quiet=0.10/0.31 span=0.35
+MAIN 13430 target=-34.7 ref=-4.4 origin=-34.7 age=0.00 quiet=0.00 geo=-1.00 count=0 yaw=-34.7
+STATE 13440 189041.313 body=-34.7 head=-8.4 pitch=-0.89 drop=0.20 rot=0 hold=0/1 lead=1 ttl=0.60 probe=0/0 age=0.56 ht=-3.4 bt=0.0 quiet=0.00/0.00 span=0.33
+MAIN 13440 target=-34.7 ref=-8.4 origin=-34.7 age=0.00 quiet=0.00 geo=-1.00 count=0 yaw=-34.7
+STATE 13450 189041.463 body=-34.7 head=-20.9 pitch=-0.78 drop=0.16 rot=0 hold=0/1 lead=1 ttl=0.60 probe=0/0 age=0.71 ht=-15.9 bt=0.0 quiet=0.05/0.00 span=0.31
+MAIN 13450 target=-34.7 ref=-20.9 origin=-34.7 age=0.00 quiet=0.00 geo=-1.00 count=0 yaw=-34.7
+STATE 13460 189041.635 body=-34.7 head=-40.7 pitch=-0.60 drop=0.12 rot=0 hold=0/1 lead=1 ttl=0.49 probe=0/0 age=0.88 ht=-35.7 bt=0.0 quiet=0.00/0.02 span=0.30
+MAIN 13460 target=-34.7 ref=-40.7 origin=-34.7 age=0.00 quiet=0.00 geo=-1.00 count=0 yaw=-34.7
+STATE 13470 189041.813 body=-34.7 head=-66.7 pitch=-0.42 drop=0.08 rot=0 hold=0/1 lead=1 ttl=0.31 probe=0/0 age=1.06 ht=-61.6 bt=0.0 quiet=0.02/0.02 span=0.28
+MAIN 13470 target=-34.7 ref=-66.7 origin=-34.7 age=0.00 quiet=0.00 geo=-1.00 count=0 yaw=-34.7
+STATE 13480 189041.980 body=-34.7 head=-85.4 pitch=-0.38 drop=0.07 rot=1 hold=0/0 lead=1 ttl=0.14 probe=0/0 age=189041.98 ht=-85.4 bt=0.0 quiet=189041.98/0.11 span=0.27
+MAIN 13480 target=-84.4 ref=-72.2 origin=-34.7 age=0.11 quiet=0.00 geo=-1.00 count=0 yaw=-34.7
+STATE 13490 189042.293 body=-34.7 head=-112.9 pitch=-0.30 drop=0.05 rot=1 hold=0/0 lead=1 ttl=-0.17 probe=0/0 age=189042.29 ht=-112.9 bt=0.0 quiet=189042.29/0.42 span=0.30
+MAIN 13490 target=-113.7 ref=-72.2 origin=-34.7 age=0.42 quiet=0.07 geo=-1.00 count=0 yaw=-34.7
+STATE 13500 189042.504 body=-56.1 head=-132.6 pitch=-0.31 drop=0.05 rot=1 hold=0/0 lead=1 ttl=-0.38 probe=0/0 age=189042.50 ht=-132.6 bt=0.0 quiet=189042.50/0.63 span=0.31
+MAIN 13500 target=-135.2 ref=-72.2 origin=-34.7 age=0.63 quiet=0.00 geo=-1.00 count=0 yaw=-56.1
+STATE 13510 189042.698 body=-78.3 head=-157.1 pitch=-0.31 drop=0.04 rot=1 hold=0/0 lead=1 ttl=-0.58 probe=0/0 age=189042.70 ht=-157.1 bt=0.0 quiet=189042.70/0.83 span=0.29
+MAIN 13510 target=-159.0 ref=-72.2 origin=-34.7 age=0.83 quiet=0.00 geo=-1.00 count=0 yaw=-78.3
+STATE 13520 189042.865 body=-96.4 head=-175.5 pitch=-0.32 drop=0.05 rot=1 hold=0/0 lead=1 ttl=-0.74 probe=0/0 age=189042.86 ht=-175.5 bt=0.0 quiet=189042.86/0.99 span=0.29
+MAIN 13520 target=-177.1 ref=-72.2 origin=-34.7 age=0.99 quiet=0.03 geo=-1.00 count=0 yaw=-96.4
+STATE 13530 189043.031 body=-114.1 head=165.5 pitch=-0.31 drop=0.05 rot=1 hold=0/0 lead=1 ttl=-0.91 probe=0/0 age=189043.03 ht=165.5 bt=0.0 quiet=189043.03/1.16 span=0.30
+MAIN 13530 target=164.5 ref=-72.2 origin=-34.7 age=1.16 quiet=0.02 geo=-1.00 count=0 yaw=-114.1
+STATE 13540 189043.238 body=-134.0 head=149.2 pitch=-0.34 drop=0.05 rot=1 hold=0/0 lead=1 ttl=-1.11 probe=0/0 age=189043.24 ht=149.2 bt=0.0 quiet=189043.24/1.37 span=0.30
+MAIN 13540 target=142.2 ref=-72.2 origin=-34.7 age=1.37 quiet=0.00 geo=-1.00 count=0 yaw=-134.0
+STATE 13550 189043.384 body=-151.1 head=139.6 pitch=-0.34 drop=0.05 rot=1 hold=0/0 lead=1 ttl=-1.26 probe=0/0 age=189043.38 ht=139.6 bt=0.0 quiet=189043.38/1.51 span=0.31
+MAIN 13550 target=129.8 ref=-72.2 origin=-34.7 age=1.51 quiet=0.02 geo=-1.00 count=0 yaw=-151.1
+STATE 13560 189043.555 body=-156.9 head=139.1 pitch=-0.33 drop=0.05 rot=1 hold=0/0 lead=1 ttl=-1.43 probe=0/0 age=189043.55 ht=139.1 bt=0.0 quiet=189043.55/1.68 span=0.28
+MAIN 13560 target=124.9 ref=-72.2 origin=-34.7 age=1.68 quiet=0.02 geo=-1.00 count=0 yaw=-156.9
+STATE 13570 189043.740 body=-155.2 head=142.6 pitch=-0.36 drop=0.05 rot=1 hold=0/0 lead=1 ttl=0.60 probe=0/0 age=189043.74 ht=142.6 bt=0.0 quiet=189043.74/1.87 span=0.24
+MAIN 13570 target=128.4 ref=-72.2 origin=-34.7 age=1.87 quiet=0.04 geo=-1.00 count=0 yaw=-155.2
+STATE 13580 189043.939 body=-144.6 head=150.5 pitch=-0.49 drop=0.07 rot=1 hold=0/0 lead=1 ttl=0.40 probe=0/0 age=189043.94 ht=150.5 bt=0.0 quiet=189043.94/2.07 span=0.28
+MAIN 13580 target=141.0 ref=-72.2 origin=-34.7 age=2.07 quiet=0.00 geo=-1.00 count=0 yaw=-144.6
+STATE 13590 189044.124 body=-133.0 head=157.3 pitch=-0.56 drop=0.08 rot=1 hold=0/0 lead=1 ttl=0.22 probe=0/0 age=189044.12 ht=157.3 bt=0.0 quiet=189044.12/2.25 span=0.44
+MAIN 13590 target=151.0 ref=-72.2 origin=-34.7 age=2.25 quiet=0.00 geo=-1.00 count=0 yaw=-133.0
+Replayed 13333 poses; 1303 mismatches; maximum position error 263.343231 mm

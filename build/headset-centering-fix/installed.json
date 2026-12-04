@@ -1,0 +1,33 @@
+{
+  "backup": "C:\\dev\\TombRaider456VR\\build\\headset-centering-fix\\before-install-20261129-192724",
+  "games": {
+    "123": {
+      "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered",
+      "ini": "d4e9c976b29147e9e720390be28899c31ac74f78be2227fbf1c7077ae618200a",
+      "bins": {
+        "TombRaiderVR.dll": {
+          "before": "a845678e119c6bb7275e0bc8f479281e389a366d8e854818a283378c67af7755",
+          "after": "28d18349d4843356d904e55c9143e23fe4abe7fd152455dbca2773113bd1ad12"
+        },
+        "TombRaiderVR.pdb": {
+          "before": "65813a61cd614d1057233ac00ff355f554b8c4fb509cd91d6c194f2e17494d43",
+          "after": "aa96401059553ff0a8f860d374f7517f0c8306aa294a112f0cf60cc54b7204b4"
+        }
+      }
+    },
+    "456": {
+      "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider IV-VI Remastered",
+      "ini": "a9b5c426334a41b405d2358ff1cd5e71437b7b911c6fa79c2739356f246b3f5d",
+      "bins": {
+        "TombRaiderVR.dll": {
+          "before": "bae1ebb542ac67d0d4834132396e6491f4ec3ac570e98d9e35e35f1f0b416178",
+          "after": "95ea9579fb71e59f67aa666735a75c3633d4d0194eebe08aac926bf748a0f117"
+        },
+        "TombRaiderVR.pdb": {
+          "before": "860eee479b4a58b5a6e6acbca2e2583acfd6209e0ceb94fd0e5dff57ce3f7f9c",
+          "after": "bbedae1407a9fb236439d423ec6e4cef584da2b0622d6dbd618e68cff547a084"
+        }
+      }
+    }
+  }
+}

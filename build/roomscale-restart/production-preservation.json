@@ -1,0 +1,40 @@
+[
+  {
+    "collection": "456",
+    "source_files": 133,
+    "changed_sources": [],
+    "installed_files": [
+      {
+        "file": "TombRaiderVR.dll",
+        "unchanged": true
+      },
+      {
+        "file": "TombRaiderVR.pdb",
+        "unchanged": true
+      },
+      {
+        "file": "TombRaiderVR.ini",
+        "unchanged": true
+      }
+    ]
+  },
+  {
+    "collection": "123",
+    "source_files": 117,
+    "changed_sources": [],
+    "installed_files": [
+      {
+        "file": "TombRaiderVR.dll",
+        "unchanged": true
+      },
+      {
+        "file": "TombRaiderVR.pdb",
+        "unchanged": true
+      },
+      {
+        "file": "TombRaiderVR.ini",
+        "unchanged": true
+      }
+    ]
+  }
+]

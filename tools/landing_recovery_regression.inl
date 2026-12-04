@@ -50,7 +50,11 @@ void TestLandingRecovery(const Setup& setup) {
         FirstPersonInput(x,y,r,false,false);FirstPersonInput(x,y,r,false,true);FirstPersonInput(x,y,r,false,false);
         actionInput=destination==1?locomotion::Forward:0;
         Detour_LaraAboveWater(itemMemory,nullptr);
-        Check((flags&8) && position.y_pos<512 && instantCommands==1 && hp==975,
+        // Standing re-jumps skip the stationary crouch; running re-jumps keep the
+        // native run-up (it carries Lara over ledges before gravity starts).
+        if(destination==1) Check(state==3 && (clip==16 || clip==18) && !(flags&8) && instantCommands==0 && hp==975,
+              "a new A tap immediately after a running touchdown starts the native run-up without replaying impact damage");
+        else Check((flags&8) && position.y_pos<512 && instantCommands==1 && hp==975,
               "a new A tap immediately after touchdown starts the next jump without replaying impact damage");
         Check(instantAnimations==2 && instantCollisions==2 && jumpTicks==2,
               "landing and immediate re-jump each use exactly one native simulation tick");

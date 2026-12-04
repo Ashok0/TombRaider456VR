@@ -1,0 +1,24 @@
+Physical position is independent of body yaw and opposed-stance recovery.
+Final render placement compensates the calibrated eye-to-root offset using current body yaw.
+The IK footprint uses the same compensated world-space goal, including analog turns after physical turns.
+Corroborated 3D controller/head travel can release larger steps independently of old inspection holds.
+Raw HMD movement and rigid-turn geometry prevent a projected neck orbit from becoming a step.
+Historical controller travel cannot authorize current head-only movement or rewind an already consumed step.
+
+Validation passed:
+- Both Release x64 DLL/PDB builds.
+- 95,783 body-position checks against both TR123 and TR456 headers, including 6,595 recorded poses, mirrored lateral travel, turns, immediate glances and analog turns.
+- Latest previously locked lateral interval recovered 17.6 cm in both directions.
+- 126,744 native-palette and repeated runtime calibration checks: TR4/5, 15/33 bones, armed/unarmed, 60/90/120 Hz; nonzero model camera offset.
+- 615,958 initial-turn/extended-arm/pitched-glance checks and 121,494 analog-pivot checks.
+- Recorded turn reacquisition: 41/41 active turn poses, 0/181 false glance poses, both mirrored.
+- 36,997 entire planted-session checks; 15,897 startup/turn-to-glance checks.
+- 11,320 inspection-heading/walking; 4,140 lowered inspection; 48,460 inspection-turn; 34,646 opposed-stance checks.
+- 3,587 rising-turn checks.
+- 27,039 render-pivot checks; 345,168 slow-movement checks; 1,347 continuation checks.
+- Slow four-direction walking error <= 5 mm; slow turn lag <= 1.92 degrees in synthetic cases.
+- Historical tests that explicitly required the physical position to orbit during turns now assert a fixed footprint; rotation/facing and walking assertions retained.
+- git diff --check passed (one CRLF normalization warning).
+
+Headset validation remains necessary. No foot trackers exist in these captures, so the tests do not establish perfect intent classification for every articulated body/hand motion.
+Arm-torso clearance remains absent. Active INIs will be hash-verified unchanged by installation.

@@ -1,0 +1,117 @@
+{
+  "recorded_position_checks_pass": true,
+  "checks": [
+    {
+      "name": "labelled planted rotation",
+      "passed": true,
+      "contract": "Complete window; less than 2 cm accumulated false translation while turning in place.",
+      "poses": 1711,
+      "translation_path_metres": 0.0,
+      "yaw_path_degrees": 1821.7309140706036,
+      "body_delta_metres": [
+        0.0,
+        0.0
+      ],
+      "head_delta_metres": [
+        -0.18109999999999998,
+        -0.1164
+      ]
+    },
+    {
+      "name": "labelled planted glance",
+      "passed": true,
+      "contract": "Complete clean glance window; less than 1 cm accumulated travel and 2 degrees body rotation.",
+      "poses": 1200,
+      "translation_path_metres": 0.0,
+      "yaw_path_degrees": 0.0,
+      "body_delta_metres": [
+        0.0,
+        0.0
+      ],
+      "head_delta_metres": [
+        -0.4276,
+        0.11630000000000001
+      ]
+    },
+    {
+      "name": "labelled repeated sidesteps",
+      "passed": true,
+      "contract": "Complete repeated-walking window; lateral endpoint within 5 cm, fore/aft within 10 cm; substantial travel in both directions. Bounds allow tracked head/posture motion and are not exact foot ground truth.",
+      "poses": 1714,
+      "translation_path_metres": 4.902885885318936,
+      "yaw_path_degrees": 0.0,
+      "body_delta_metres": [
+        0.3435,
+        -0.019699999999999995
+      ],
+      "head_delta_metres": [
+        0.351,
+        0.017400000000000027
+      ]
+    },
+    {
+      "name": "earlier planted final glances",
+      "passed": true,
+      "contract": "All 501 user-labelled planted poses remain stationary to 1 mm accumulated travel.",
+      "poses": 501,
+      "translation_path_metres": 0.0,
+      "yaw_path_degrees": 0.0,
+      "body_delta_metres": [
+        0.0,
+        0.0
+      ],
+      "head_delta_metres": [
+        0.007999999999999993,
+        -0.3215
+      ]
+    },
+    {
+      "name": "earlier entirely planted session",
+      "passed": true,
+      "contract": "Entire 1711-pose session rejects physical translation.",
+      "poses": 1711,
+      "translation_path_metres": 0.0,
+      "yaw_path_degrees": 157.66096837348718,
+      "body_delta_metres": [
+        0.0,
+        0.0
+      ],
+      "head_delta_metres": [
+        -0.0887,
+        -0.08589999999999998
+      ]
+    },
+    {
+      "name": "reported missed left sidestep",
+      "passed": true,
+      "contract": "Known left step moves body at least 25 cm; endpoint stays within 5 cm of tracked displacement.",
+      "poses": 91,
+      "translation_path_metres": 0.2806619315517558,
+      "yaw_path_degrees": 0.0,
+      "body_delta_metres": [
+        -0.2727,
+        0.06459999999999999
+      ],
+      "head_delta_metres": [
+        -0.2749,
+        0.061399999999999996
+      ]
+    },
+    {
+      "name": "earlier recovered lateral interval",
+      "passed": true,
+      "contract": "Preserve at least 15 cm of previously recovered lateral travel.",
+      "poses": 101,
+      "translation_path_metres": 0.214634852694118,
+      "yaw_path_degrees": 0.0,
+      "body_delta_metres": [
+        0.2131,
+        0.01830000000000001
+      ],
+      "head_delta_metres": [
+        0.2275,
+        0.04050000000000001
+      ]
+    }
+  ]
+}

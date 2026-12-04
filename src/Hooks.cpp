@@ -34,6 +34,7 @@
 #include "Log.h"
 #include "InlineHook.h"
 #include "StereoRenderer.h"
+#include "OrthoPanelClip.h"
 #include "VideoPanel.h"
 #include "Gamepad.h"
 #include "InventoryScene.h"
@@ -1096,9 +1097,6 @@ void __cdecl Detour_validate_draw() {
                 if (zn < 0.01f * scale) zn = 0.01f * scale;
                 if (zf <= zn) zf = zn * 2.0f;
 
-                mat4 Ppersp{};
-                VR().EyeProjection(oe, zn, zf, Ppersp);
-
                 mat4 L{};
                 L.m[0]  = W;
                 L.m[5]  = Cfg().hudFlipY ? -H : H;   // same double flip as the HUD
@@ -1108,7 +1106,13 @@ void __cdecl Detour_validate_draw() {
 
                 const mat4 E = AffineToMat4(spatialInventory
                     ? WorldInventoryEyeView(oe) : VR().EyeView(oe));
-                *op = Mul4(Ppersp, Mul4(E, Mul4(L, g_savedOrtho3D)));
+                // Turning/leaning changes the slab's eye-space depth. Keep
+                // its full transformed bounds inside the near/far interval.
+                const mat4 eyePanel=Mul4(E,L);
+                FitOrthoPanelClip(eyePanel,.01f*scale,zn,zf);
+                mat4 Ppersp{};
+                VR().EyeProjection(oe,zn,zf,Ppersp);
+                *op = Mul4(Ppersp, Mul4(eyePanel,g_savedOrtho3D));
             }
 
             VidState().consts |= kProj;

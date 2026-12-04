@@ -1,0 +1,22 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "3716fdfb8c2c1e421073b1abcd43ae0559181f97c6e2ea6c6b082ee9b8da8d03",
+    "after": "9455f7910903632be0fa102a560dc6ea051709ae7675992c3bc7e6cc3af458ee"
+  },
+  {
+    "path": "tests/roomscale_turn_reacquire_tests.cpp",
+    "before": null,
+    "after": "dc9221027755355a91cc8689511945c42bb7ac5c2a0e930d26fd0782e58da1b1"
+  },
+  {
+    "path": "tests/roomscale_turn_reacquire_capture.log",
+    "before": null,
+    "after": "01272ebc6e7113f32a308c99927193635c0f9c7f961efbf5016b23ae7ee1afbe"
+  },
+  {
+    "path": "tests/build_roomscale_turn_reacquire_tests.cmd",
+    "before": null,
+    "after": "e9363d1adb0631972d03bd81897edec1cfc3e5a208142faf3de4f2278c34655e"
+  }
+]

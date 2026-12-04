@@ -1,0 +1,37 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "a94faa5c035f130833effbb49246e9e533882cd0296e9b0bdd13a9c082f619fc",
+    "after": "cd4c8b9a12aa7b00ca57b08b7202541862627fd08c22b3d5e38d0921bea91c62"
+  },
+  {
+    "path": "src/PlantedPivotEvidence.h",
+    "before": "fec5df7837122babf51ef7378007063b90baaada9b3f2793a060442e3753ef44",
+    "after": "cebc6ec2f805fb3f085d81e71c20911bd137ac6fae5db504e39c11b23e953def"
+  },
+  {
+    "path": "src/BodyFollower.h",
+    "before": "0af0c4e529dbbed7a6e04f99c5b4f38072f45b820f7eb771740ff74358bbbc05",
+    "after": "6c8145931a3977b4f4dda1e011a869e97b02d6c3b62699a438ea0bf7098e6fb2"
+  },
+  {
+    "path": "src/FirstPerson.cpp",
+    "before": "8edb1b3c249f8711117902e20434acdd6bccfa9f561d5ee0cae4d66f8cf4f87e",
+    "after": "c84eeb7dba05cde995cec1fc1dd04967fe35a9e10a40bc847dc1034dc0dfed5b"
+  },
+  {
+    "path": "tests/turn_glance_transition_tests.cpp",
+    "before": null,
+    "after": "a832d995e2face10cada1449f74f60fedb831f52e25496b392ce3249b5edece4"
+  },
+  {
+    "path": "tests/turn_glance_transition_capture.log",
+    "before": null,
+    "after": "7383cb92accd7bcf47e2b1d422662fce6a6d531988398b265ee9210f5c5b41bb"
+  },
+  {
+    "path": "tests/build_turn_glance_transition_tests.cmd",
+    "before": null,
+    "after": "27b2053ea394a8bf33106d5f43c21869fff14f8805e3c255ef1410cea1125e43"
+  }
+]

@@ -147,12 +147,13 @@ void TestInstantJump(const Reset& reset) {
     for(int which:{0,1}) for(bool first:{false,true}) for(int stride:{0,10,11,21}) {
         setup(which,first,true);frame=int16_t(stride);actionInput=0x10|locomotion::Forward;
         Detour_LaraAboveWater(itemMemory,nullptr);
-        Check(first ? (flags&8) && clip==(stride+1<=11?19:17) && instantCommands==1 :
-              !(flags&8) && clip==(stride+1<=11?18:16) && instantCommands==0,
-              "first-person running jump skips run-up and preserves the native leading-leg jump clip; third person keeps run-up");
+        // Both views keep the grounded run-up: lara_col_forwardjump glides Lara
+        // over a ledge during it, which maximum-distance gaps depend on.
+        Check(!(flags&8) && clip==(stride+1<=11?18:16) && instantCommands==0,
+              "running jump keeps the native leading-leg run-up in both views");
         Check(instantAnimations==1 && instantCollisions==1,"running takeoff performs one native simulation tick");
         dll.getFloor=rva(&EdgeFloor);dll.getHeight=rva(&EdgeHeight);
-        Check(RunningJumpLookahead()==(first?47:376),"ledge assist matches shortened first-person takeoff without launching eight steps early");
+        Check(RunningJumpLookahead()==47,"ledge assist waits for the last supported stride in both views");
     }
     TestLandingRecovery(setup);
     for(int reason=0;reason<17;++reason) {

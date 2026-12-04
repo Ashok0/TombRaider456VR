@@ -1,0 +1,33 @@
+{
+  "backup": "C:\\dev\\TombRaider456VR\\build\\sidestep-release-fix\\before-install-20261128-121207",
+  "games": {
+    "123": {
+      "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered",
+      "ini": "d4e9c976b29147e9e720390be28899c31ac74f78be2227fbf1c7077ae618200a",
+      "bins": {
+        "TombRaiderVR.dll": {
+          "before": "5db356393924a590ad6c2c61c79356e0a47c656da53506f9ef82926e8baf4538",
+          "after": "2ed48bca103f85d502d910cc0eea0ea62cdab1db32b0ac5bae15d7cca77cafd3"
+        },
+        "TombRaiderVR.pdb": {
+          "before": "c23be6ade98775bece0f0f76a3a69b359608dc0bc2f07427f65476c1049b3079",
+          "after": "ae5d9e317ebb742d5a1edb91589eaea339b88a97e43ecfc1b9b5001f087b8c15"
+        }
+      }
+    },
+    "456": {
+      "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider IV-VI Remastered",
+      "ini": "a9b5c426334a41b405d2358ff1cd5e71437b7b911c6fa79c2739356f246b3f5d",
+      "bins": {
+        "TombRaiderVR.dll": {
+          "before": "b6ae14263d6d21c4df71daf7ea2fe471515227ebf92756133efa818df54679ac",
+          "after": "589540bb1bbd8c55a7ec3a7d644b7752fba21c927b68d197371a708365423da3"
+        },
+        "TombRaiderVR.pdb": {
+          "before": "4771b71c87db9aab101ba6bf92494fe7c8f40307517ad540bc22e5eb42f88e69",
+          "after": "d68945886204df9a69a6384372fe7c99b8b773d79700c9cc248d77fb73e6e2c1"
+        }
+      }
+    }
+  }
+}

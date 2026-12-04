@@ -1,0 +1,4 @@
+User-labelled planted-foot recording: 1711 poses over 29.61 seconds. Baseline replay reproduced 0 mismatches. Original flags admitted 203 false-step poses. New recorded/mirrored and logged/rendered-yaw feedback replays admit 0 steps, retain initial rotation, keep physical and render anchors fixed after pose 1050. Regression fails on old source at pose 892.
+TR123 and TR456 planted-glance suite: 36997 checks each passed.
+Initial turn/pitched and extended-arm walking/glance tests: 615958 passed. Analog turn pivot continuity: 121494 passed. Rising turn recovery: 3587 passed. Previously stalled turn: 41/41 recovered in both directions; 0/181 prior head glances accepted. Inspection heading/walking: 11320 passed, including recorded forward/back and side steps. Lowered inspection: 4140 passed. Inspection turn: 48460 passed. Opposed stance: 34646 passed.
+Both Release x64 DLL builds succeeded. Full unrelated IK suite was not rerun. Headset validation still required.

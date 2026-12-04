@@ -1,0 +1,72 @@
+[
+  {
+    "path": "src/BodyFollower.h",
+    "before": "6c8145931a3977b4f4dda1e011a869e97b02d6c3b62699a438ea0bf7098e6fb2",
+    "after": "7e0ae00ffc162507cd6065d36e4a42c10fefc9bd8ff6282c525382cfdfe4bdf0"
+  },
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "cd4c8b9a12aa7b00ca57b08b7202541862627fd08c22b3d5e38d0921bea91c62",
+    "after": "0a0d741966b8156d730e5afceaed926c08552f1e3b8cab3a600fecacece89c1f"
+  },
+  {
+    "path": "src/ControllerBodyAnchor.inl",
+    "before": "6e0898fc607f07cf62aa49840a26278f33f4b5fcd57af348c1cb226ad8467b74",
+    "after": "1d2255c26c5114519b3f2498f2caf87293dde248b8c522a7acaea725ad25165d"
+  },
+  {
+    "path": "src/ControllerTravel.h",
+    "before": null,
+    "after": "a93c6deff1c122889092fd5904e644eb318bea6f294ccf34e14315a3e46f2a74"
+  },
+  {
+    "path": "src/FirstPerson.cpp",
+    "before": "c84eeb7dba05cde995cec1fc1dd04967fe35a9e10a40bc847dc1034dc0dfed5b",
+    "after": "af32cc29a6bbe0150c8d96741cb3c34c25a9d3461509be6a218843040b858bca"
+  },
+  {
+    "path": "tests/body_position_ownership_capture.log",
+    "before": null,
+    "after": "d3a23f28c1953203534c70fd659c26acc4443f072dc11356476972ad7b4e2d95"
+  },
+  {
+    "path": "tests/body_position_ownership_tests.cpp",
+    "before": null,
+    "after": "0442e96d6b62903f6a358101311daa1bf06fa5fa03a6d098886921b5b64a447e"
+  },
+  {
+    "path": "tests/build_body_position_ownership_tests.cmd",
+    "before": null,
+    "after": "9d8c88503be6e9f9796027a6a3f9c947ef0d40b8427c3debc188701ec550ff38"
+  },
+  {
+    "path": "tests/opposed_stance_tests.cpp",
+    "before": null,
+    "after": "44848b618319b3935cb0af7a2f3fffb3a8c0633d02b6c333d37110c56266db8f"
+  },
+  {
+    "path": "tests/physical_turn_centering_test.cpp",
+    "before": "0f7c84a1fbd61176682b2a1a026aabd368287a6d59d9ba43a25816affe8f5227",
+    "after": "0926948d0308cd3826716fe75da0f56188382db295ae1362224091428c9253b4"
+  },
+  {
+    "path": "tests/pitched_glance_regression.inl",
+    "before": "0ae85c73a98d6ad359609649d34892f4476a07426b6881224791d11ec63bde06",
+    "after": "3683d63f9a7e235217f8eacd2029c34b587cd88b332b2db7da04c1ee13020565"
+  },
+  {
+    "path": "tests/recorded_hands_out_regression.inl",
+    "before": "65118e021d889f0e875efdd30dc407052e24e8a188d4abdf1f7c9d36e2b7793a",
+    "after": "2456455bca3e4247205ac77b01558fcce5e36cdbcc7a045cd1cdd5c639b406f5"
+  },
+  {
+    "path": "tests/recorded_planted_glance_regression.inl",
+    "before": "8eba8d3395be266acbfdef5160b272360c0266c3fb0d9494e32be8059f9e1e79",
+    "after": "f3a6dbcf97d4aaaffb5c21c8f393406aa71b79bbbaf7d670e5d65dce5ece3c9a"
+  },
+  {
+    "path": "tests/slow_roomscale_tests.cpp",
+    "before": null,
+    "after": "9ec8d90f564a8088f77b7741892177923570162699ed075f86baffa7622f69d0"
+  }
+]

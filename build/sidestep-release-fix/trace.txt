@@ -1,0 +1,74 @@
+6208 -0.1263 0.0051 -0.1210 0.0135 1 0
+6209 -0.1320 0.0062 -0.1271 0.0148 1 0
+6210 -0.1444 0.0089 -0.1404 0.0167 1 0
+6211 -0.1507 0.0102 -0.1472 0.0174 1 0
+6212 -0.1632 0.0121 -0.1609 0.0183 1 0
+6213 -0.1695 0.0130 -0.1679 0.0193 1 0
+6214 -0.1760 0.0137 -0.1751 0.0202 1 0
+6215 -0.1892 0.0155 -0.1894 0.0223 1 0
+6216 -0.1959 0.0166 -0.1966 0.0236 1 0
+6217 -0.2094 0.0192 -0.2115 0.0266 1 0
+6218 -0.2156 0.0201 -0.2184 0.0277 1 0
+6219 -0.2287 0.0214 -0.2320 0.0286 1 0
+6220 -0.2350 0.0217 -0.2386 0.0286 1 0
+6221 -0.2470 0.0222 -0.2503 0.0290 1 0
+6222 -0.2529 0.0222 -0.2562 0.0295 1 0
+6223 -0.2639 0.0227 -0.2676 0.0317 1 0
+6224 -0.2743 0.0242 -0.2781 0.0338 1 0
+6225 -0.2794 0.0253 -0.2830 0.0349 1 0
+6226 -0.2841 0.0263 -0.2876 0.0356 1 0
+6227 -0.2934 0.0280 -0.2964 0.0362 1 0
+6228 -0.2974 0.0282 -0.3004 0.0361 1 0
+6229 -0.3050 0.0284 -0.3080 0.0364 1 0
+6230 -0.3085 0.0283 -0.3117 0.0367 1 0
+6231 -0.3154 0.0285 -0.3189 0.0381 1 0
+6232 -0.3210 0.0296 -0.3248 0.0401 1 0
+6233 -0.3241 0.0302 -0.3281 0.0410 1 0
+6234 -0.3291 0.0313 -0.3335 0.0422 1 0
+6235 -0.3314 0.0317 -0.3361 0.0426 1 0
+6236 -0.3362 0.0326 -0.3414 0.0436 1 0
+6237 -0.3373 0.0330 -0.3426 0.0441 1 0
+6238 -0.3422 0.0341 -0.3482 0.0455 1 0
+6239 -0.3440 0.0349 -0.3504 0.0463 1 0
+6240 -0.3476 0.0363 -0.3504 0.0463 1 0
+6247 -0.3609 0.0436 -0.3713 0.0554 1 0
+6248 -0.3618 0.0437 -0.3720 0.0558 1 0
+6249 -0.3623 0.0437 -0.3724 0.0561 1 0
+6250 -0.3626 0.0437 -0.3725 0.0565 1 0
+6251 -0.3632 0.0443 -0.3727 0.0584 1 0
+WHY 6300 was=0 tilt=0 holds=0/0 step=1.08 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=1 coherent=1 confirmed=0 headLead=0 h=0.005 c=0.002
+6300 -0.3192 0.0372 -0.3727 0.0584 0 0
+WHY 6305 was=0 tilt=0 holds=0/0 step=1.20 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.019 c=0.015
+WHY 6310 was=0 tilt=0 holds=0/0 step=1.27 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.006 c=0.011
+WHY 6315 was=0 tilt=0 holds=0/0 step=1.40 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.013 c=0.017
+WHY 6320 was=0 tilt=0 holds=0/0 step=1.47 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.002 c=0.008
+WHY 6325 was=0 tilt=0 holds=0/0 step=1.55 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=1 coherent=1 confirmed=0 headLead=0 h=0.002 c=0.001
+WHY 6330 was=0 tilt=0 holds=0/0 step=1.63 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=1 coherent=1 confirmed=0 headLead=0 h=0.003 c=0.003
+WHY 6335 was=0 tilt=0 holds=0/0 step=1.72 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=1 coherent=1 confirmed=1 headLead=0 h=0.016 c=0.015
+WHY 6340 was=0 tilt=0 holds=0/0 step=1.80 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=1 coherent=1 confirmed=1 headLead=0 h=0.006 c=0.007
+WHY 6345 was=0 tilt=0 holds=0/0 step=1.88 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.025 c=0.028
+WHY 6350 was=0 tilt=0 holds=0/0 step=1.97 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.047 c=0.054
+WHY 6355 was=0 tilt=0 holds=0/0 step=2.05 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.080 c=0.095
+WHY 6360 was=0 tilt=0 holds=0/0 step=2.13 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.126 c=0.139
+6360 -0.4443 0.0528 -0.3727 0.0584 0 1
+WHY 6365 was=0 tilt=0 holds=0/0 step=2.22 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.174 c=0.173
+WHY 6370 was=0 tilt=0 holds=0/0 step=2.30 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.216 c=0.214
+WHY 6375 was=0 tilt=0 holds=0/0 step=2.39 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.258 c=0.255
+WHY 6380 was=0 tilt=0 holds=0/0 step=2.47 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.285 c=0.284
+WHY 6385 was=0 tilt=0 holds=0/0 step=2.55 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.302 c=0.308
+WHY 6390 was=0 tilt=0 holds=0/0 step=2.64 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.316 c=0.322
+WHY 6395 was=0 tilt=0 holds=0/0 step=2.72 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=1 headLead=0 h=0.321 c=0.321
+WHY 6400 was=0 tilt=0 holds=0/0 step=2.80 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.319 c=0.326
+WHY 6405 was=0 tilt=0 holds=0/0 step=2.89 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.318 c=0.324
+WHY 6410 was=0 tilt=0 holds=0/0 step=2.97 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.320 c=0.322
+WHY 6415 was=0 tilt=0 holds=0/0 step=3.05 slow=0 observed=0 sustained=0 turn=1 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.324 c=0.329
+WHY 6420 was=0 tilt=0 holds=0/0 step=3.14 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.328 c=0.334
+6420 -0.6082 0.0894 -0.3727 0.0584 0 0
+WHY 6425 was=0 tilt=0 holds=0/0 step=3.22 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.331 c=0.337
+WHY 6430 was=0 tilt=0 holds=0/0 step=3.30 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.332 c=0.345
+WHY 6435 was=0 tilt=0 holds=0/0 step=3.39 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=0 confirmed=0 headLead=0 h=0.001 c=0.003
+WHY 6440 was=0 tilt=0 holds=0/0 step=3.47 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=1 coherent=0 confirmed=0 headLead=0 h=0.001 c=0.003
+WHY 6445 was=0 tilt=0 holds=0/0 step=3.55 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=1 coherent=0 confirmed=0 headLead=0 h=0.002 c=0.001
+WHY 6450 was=0 tilt=0 holds=0/0 step=3.64 slow=0 observed=0 sustained=0 turn=0 legacy=0 shared=0 rigid=0 coherent=1 confirmed=0 headLead=0 h=0.001 c=0.001
+6480 -0.4550 0.0108 -0.3727 0.0584 0 0
+accepted 561 shared 416 maximum nonwalking shift 0.221629

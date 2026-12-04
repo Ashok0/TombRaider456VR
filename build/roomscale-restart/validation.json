@@ -1,0 +1,13 @@
+{
+  "analytic_checks_per_collection": 213,
+  "physical_turn_centering_checks_per_collection": 27043,
+  "native_recenter_checks": 126744,
+  "recorded_and_mirrored_checks": "All seven scenarios passed for each collection; four reports in checks/",
+  "source_sha256": {
+    "src\\RoomscaleMotion.h": "eb841d542ebf785d7fbf2b4b24941ce85a3859066f2d5728da747e6cb0464ecc",
+    "src\\ControllerBodyAnchor.h": "54e5c10c6a25054d13967e1bc87b0a465f7f7a263eb875e5b6bfb13dc6ddb8dd",
+    "src\\ControllerBodyAnchor.inl": "9ebaf750b18bd0af54547e5bf8f20490b8b94e52d1aae8a950724aa8b5d2eb5c"
+  },
+  "headset_test_performed": false,
+  "defender": "Old installed TR1-3 DLL quarantined as Trojan:Win32/Wacatac.C!ml. New DLLs completed Start-MpScan custom scans and remained readable with unchanged hashes. No protection settings changed."
+}

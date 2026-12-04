@@ -1,0 +1,30 @@
+{
+  "123": {
+    "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider I-III Remastered",
+    "ini": "d4e9c976b29147e9e720390be28899c31ac74f78be2227fbf1c7077ae618200a",
+    "bins": {
+      "TombRaiderVR.dll": {
+        "before": "8d639dee17fcc7d169e66ddd47860b0e8b3cfcd816aefc4a64929506bed22901",
+        "after": "691fcf5f27f20c440be3d72b1fd0b19228d3b7f14d41d994764201721854c902"
+      },
+      "TombRaiderVR.pdb": {
+        "before": "5738b99ef2b4fa769296cdf490ce60ea5b412df1284e2d31ba1457ae61f3edec",
+        "after": "7ea65c301d41ccbc97efcd37a1a8eafe57dc80ce229b4637fb916898fe9dc5dc"
+      }
+    }
+  },
+  "456": {
+    "game": "C:\\Program Files (x86)\\Steam\\steamapps\\common\\Tomb Raider IV-VI Remastered",
+    "ini": "a9b5c426334a41b405d2358ff1cd5e71437b7b911c6fa79c2739356f246b3f5d",
+    "bins": {
+      "TombRaiderVR.dll": {
+        "before": "a01fd0d7ef2f7b374565f7999ad3a792dc4c9fbe979b17e110fa42e2cd2e6ebd",
+        "after": "15f06f30d08c4117de65bb7089bcf21547179a3db81a1092d862d0408891730c"
+      },
+      "TombRaiderVR.pdb": {
+        "before": "5dd0ae2f0418ab9d9fd79c296e78dfae8b5351326d3bc594548c071857973606",
+        "after": "931758258d327ea9e3eef1b77b239eb02509a0dffae5d8174788b94753f4228d"
+      }
+    }
+  }
+}

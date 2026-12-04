@@ -1,0 +1,20 @@
+--- C:\dev\TombRaider123VR\src\ControllerBodyAnchor.inl
++++ build\headset-pivot-fix\123-work\src\ControllerBodyAnchor.inl
+@@ -5,7 +5,7 @@
+ }
+ void UpdateControllerBodyAnchor() {
+     vr::HmdMatrix34_t head{},left{},right{};
+-    const bool tracked=Cfg().firstPersonFullBodyIK && Cfg().firstPersonMovementStabilization &&
++    const bool tracked=Cfg().firstPersonMovementStabilization &&
+         g_active && g_haveHeading && VR().HeadPose(head);
+     // Hand tracking is independent of horizontal roomscale tracking.
+     VR().ControllerPose(0,left);VR().ControllerPose(1,right);
+@@ -45,7 +45,7 @@
+                 pose.m[1][0],pose.m[1][1],pose.m[1][2],pose.m[2][0],pose.m[2][1],pose.m[2][2]);
+         };
+         basis("head",head);basis("left",left);basis("right",right);
+-        LogF("body-roomscale: %llu headset=(%.6f,%.6f) target-yaw=%.6f moving=%d",
++        LogF("body-roomscale: %llu pivot-eye=(%.6f,%.6f) target-yaw=%.6f moving=%d",
+             frame,g_controllerBodyAnchor.head.x,g_controllerBodyAnchor.head.z,
+             g_controllerBodyAnchor.yaw,int(g_controllerBodyAnchor.translating));
+         LogF("body-height: %llu %.9g %.9g",frame,

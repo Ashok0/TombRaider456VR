@@ -1,0 +1,37 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "91adf7838ac17786ef2d5a305e8798595a93f4397f45d303e20a1f386df569c9",
+    "after": "a94faa5c035f130833effbb49246e9e533882cd0296e9b0bdd13a9c082f619fc"
+  },
+  {
+    "path": "src/ControllerBodyAnchor.inl",
+    "before": "b3a34fdfd845a65bebd6566cc78851b1d384ced72ed286a10b923cd8051eaad7",
+    "after": "6e0898fc607f07cf62aa49840a26278f33f4b5fcd57af348c1cb226ad8467b74"
+  },
+  {
+    "path": "src/InspectionTravelEvidence.h",
+    "before": null,
+    "after": "484b98faf65e0103d0154c476764019de8cb155c5ce906724d29f5cbd6a42b45"
+  },
+  {
+    "path": "tests/planted_glance_travel_tests.cpp",
+    "before": null,
+    "after": "309e5bba1f65b7f62154ac8299c8eed1f7364ae60b903072b48cc17aa3dc0473"
+  },
+  {
+    "path": "tests/planted_glance_travel_capture.log",
+    "before": null,
+    "after": "c41164dedfabfc1172e263ec1ed4404e483ee4c0ac05a795f1fd4b5a55b48347"
+  },
+  {
+    "path": "tests/build_planted_glance_travel_tests.cmd",
+    "before": null,
+    "after": "2d3db3fc7b2c365019f258edda74f7c8e3550cadfbfc3512c715b22f39dd2067"
+  },
+  {
+    "path": "tests/close_hands_motion_regression.inl",
+    "before": "1edb73a03a15e52af7e972f3bf4981a82d942bc98060968dd1543c6c8277888c",
+    "after": "a384c7e59d1c0dee82bb114f9a3ff8c77d8a655f3df9d2e8eb902d0ec8aaf16b"
+  }
+]

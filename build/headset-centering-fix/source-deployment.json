@@ -1,0 +1,17 @@
+[
+  {
+    "path": "src/ControllerBodyAnchor.h",
+    "before": "4c0f5614414270174370553a6ca536da2cf40833a6df4f5936b5b2a1114e5235",
+    "after": "c900fee5785c820000562ad6f47364f579e29d4a22a146eed080f86f11f398ce"
+  },
+  {
+    "path": "src/ControllerBodyAnchor.inl",
+    "before": "bb33a4205aaac388c60aba035b7e7c3b57b9a0525e531dc7df1be9d91533d29e",
+    "after": "bb33a4205aaac388c60aba035b7e7c3b57b9a0525e531dc7df1be9d91533d29e"
+  },
+  {
+    "path": "src/FirstPerson.cpp",
+    "before": "92e6e9beed5065508f48bf2141ee98550acc27a961764b9699e3d36e92168464",
+    "after": "b35da590b00241663837a4d628d383ed872c2a1a11913116e834070acaf7da0a"
+  }
+]

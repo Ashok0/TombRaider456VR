@@ -1,4 +1,6 @@
 C:\dev\TombRaider456VR\src\Config.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\Config.obj
+C:\dev\TombRaider456VR\src\VRMenu.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\VRMenu.obj
+C:\dev\TombRaider456VR\src\VRNativeMenu.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\VRNativeMenu.obj
 C:\dev\TombRaider456VR\src\dllmain.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\dllmain.obj
 C:\dev\TombRaider456VR\src\Engine.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\Engine.obj
 C:\dev\TombRaider456VR\src\GL.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\GL.obj
@@ -7,6 +9,8 @@ C:\dev\TombRaider456VR\src\InlineHook.cpp;C:\dev\TombRaider456VR\build\obj\x64\R
 C:\dev\TombRaider456VR\src\Log.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\Log.obj
 C:\dev\TombRaider456VR\src\StereoRenderer.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\StereoRenderer.obj
 C:\dev\TombRaider456VR\src\HKScope.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\HKScope.obj
+C:\dev\TombRaider456VR\src\MirrorReflection.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\MirrorReflection.obj
+C:\dev\TombRaider456VR\src\WorldLaser.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\WorldLaser.obj
 C:\dev\TombRaider456VR\src\Callsite.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\Callsite.obj
 C:\dev\TombRaider456VR\src\GameDll.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\GameDll.obj
 C:\dev\TombRaider456VR\src\PortalCull.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\PortalCull.obj
@@ -16,6 +20,7 @@ C:\dev\TombRaider456VR\src\DynamicBones.cpp;C:\dev\TombRaider456VR\build\obj\x64
 C:\dev\TombRaider456VR\src\BoneSkin.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\BoneSkin.obj
 C:\dev\TombRaider456VR\src\TR4Effects.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\TR4Effects.obj
 C:\dev\TombRaider456VR\src\Gamepad.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\Gamepad.obj
+C:\dev\TombRaider456VR\src\InventoryScene.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\InventoryScene.obj
 C:\dev\TombRaider456VR\src\VideoPanel.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\VideoPanel.obj
 C:\dev\TombRaider456VR\src\VRSystem.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\VRSystem.obj
 C:\dev\TombRaider456VR\src\FirstPerson.cpp;C:\dev\TombRaider456VR\build\obj\x64\Release\FirstPerson.obj

@@ -138,7 +138,104 @@ int main() {
    Check(std::fabs(up.x-before.x)<.01f && up.y>0,"first and second recalibration cannot introduce left or right torso tilt");
    Check(!std::memcmp(&nativePosition,itemMemory+off::item_pos,sizeof(nativePosition)),"System calibration cannot move Lara's collision root");
   }
+#ifdef BODY_POSITION_REGRESSION
+  // Exercise the final native palette with a nonzero calibrated camera/root
+  // separation. Detector-only tests miss the yaw-dependent subtraction here.
+  g_groundEye.bodyLocal={0,144};ResetBodyFollower(true);
+  config.firstPersonBodyFollowsHead=true;
+  Vec plantedHip{};float plantedHeight=0;const float startYaw=originYaw;
+  const auto neckArc=[&]() {
+   // Physical eye travels around the neck when the head rotates. Preserve the
+   // fixture's vertical samples so existing camera-height checks stay intact.
+   auto& p=VR().m_rawHeadPose;
+   p.m[0][3]+=-.15f*p.m[0][2]+.08f*p.m[0][1];
+   p.m[2][3]+=-.15f*p.m[2][2]+.08f*p.m[2][1];
+   VR().m_headFromTracking=InvertRigid(FromHmd(p));
+  };
+  vr::HmdMatrix34_t parkedHands[2]{};
+  for(int n=0;n<hz*7;++n) {
+   const float t=n/float(hz);
+   originYaw=startYaw+(t<5 ? t*.8f : 4.f+.5f*std::sin((t-5)*3));
+   tracking(0);neckArc();
+   if(n==hz*5-1) for(int hand=0;hand<2;++hand) parkedHands[hand]=VR().m_rawControllerPose[hand];
+   if(n>=hz*5) for(int hand=0;hand<2;++hand) VR().m_rawControllerPose[hand]=parkedHands[hand];
+   render();
+   if(n==0){plantedHip=posed[0].origin;plantedHeight=g_scenePose.y_pos;}
+   if(Length(Flat(Sub(posed[0].origin,plantedHip)))>=.1f) std::printf("position fixture game=%d bones=%d armed=%d hz=%d n=%d hip=(%.3f,%.3f) first=(%.3f,%.3f) scene=(%d,%d) anchor=(%.5f,%.5f) move=%d turn=%d yaw=%.3f origin=%.3f model=(%.1f,%.1f)\n",which,count,armed,hz,n,posed[0].origin.x,posed[0].origin.z,plantedHip.x,plantedHip.z,g_scenePose.x_pos,g_scenePose.z_pos,g_controllerBodyAnchor.head.x,g_controllerBodyAnchor.head.z,g_controllerBodyAnchor.translating,g_controllerBodyAnchor.rotating,g_bodyFollower.yaw,g_controllerBodyAnchor.positionYaw,g_groundEye.bodyLocal.x,g_groundEye.bodyLocal.z);
+   Check(Length(Flat(Sub(posed[0].origin,plantedHip)))<.1f,"actual rendered pelvis stays planted through physical rotation and immediate glances");
+   Check(g_scenePose.y_pos==plantedHeight,"position ownership cannot change standing camera height");
+  }
+  // Look down and across both sides with the same physical neck center.
+  for(int n=0;n<hz*4;++n) {
+   const float t=n/float(hz);originYaw=startYaw+4.f+.7f*std::sin(t*3);
+   headRoll=.25f*std::sin(t*2);tracking(-.9f-.4f*std::sin(t));neckArc();render();
+   Check(Length(Flat(Sub(posed[0].origin,plantedHip)))<.1f,
+         "final mesh remains planted when looking down/across sides with head roll");
+   Check(g_scenePose.y_pos==plantedHeight,"neck pivot never changes scene camera height");
+  }
+  headRoll=0;tracking(0);neckArc();render();
+  // Under the headset-following policy, lateral HMD displacement must move
+  // the final mesh once, even with stationary controllers and no native walk.
+  const Vec startHip=posed[0].origin;
+  for(int n=0;n<hz*2;++n) {
+   tracking(0);neckArc();
+   VR().m_rawHeadPose.m[0][3]+=.4f*std::min(1.f,n/float(hz));
+   VR().m_headFromTracking=InvertRigid(FromHmd(VR().m_rawHeadPose));
+   for(int hand=0;hand<2;++hand) VR().m_rawControllerPose[hand]=parkedHands[hand];
+   render();
+   Check(g_scenePose.y_pos==plantedHeight,"horizontal roomscale cannot raise the camera");
+  }
+  const auto displacement=locomotion::Rotate({.4f,0},g_headingBase)*LiveWorldUnitsPerMetre();
+  Check(std::fabs(posed[0].origin.x-startHip.x-displacement.x)<1.f &&
+        std::fabs(posed[0].origin.z-startHip.z-displacement.z)<1.f,
+        "final mesh follows 40 cm headset sidestep exactly once with parked controllers");
+  // Recover the final camera-to-pelvis vector in physical tracking space.
+  // That vector cannot depend on the history of virtual turns or walking.
+  const auto relativeBody=[&]() {
+   locomotion::Vec view{};VR().FirstPersonViewOffset(view.x,view.z);
+   const auto world=locomotion::Rotate(view,g_headingBase)*LiveWorldUnitsPerMetre();
+   return locomotion::Rotate({g_scenePose.x_pos+world.x-posed[0].origin.x,
+       g_scenePose.z_pos+world.z-posed[0].origin.z},-g_headingBase);
+  };
+  originYaw=startYaw+.7f;headRoll=.25f;tracking(-.9f);neckArc();
+  for(int n=0;n<hz;++n)render();
+  const auto bodyReference=relativeBody();
+  const float headingReference=g_bodyFollower.yaw-g_bodyFollower.base;
+  for(int n=0;n<hz*4;++n) {
+   const float t=n/float(hz),turn=.8f/hz;
+   tracking(-.9f);neckArc();
+   VR().m_rawHeadPose.m[0][3]+=.3f*std::sin(t);
+   VR().m_rawHeadPose.m[2][3]-=.2f*std::sin(t*.7f);
+   VR().m_headFromTracking=InvertRigid(FromHmd(VR().m_rawHeadPose));
+   const float oldBase=g_headingBase;g_headingBase=Wrap(g_headingBase+turn);
+   g_groundEye.Resume(true,oldBase,g_headingBase,0);VR().PivotHeadFloorOffset(turn);
+   render();
+   const auto current=relativeBody();
+   Check(locomotion::Length(current-bodyReference)<.15f,
+         "final mesh centering is independent of walking and virtual turn history");
+   Check(std::fabs(BodyAngle(g_bodyFollower.yaw-g_bodyFollower.base-headingReference))<.001f,
+         "artificial turn does not change physical body heading");
+  }
+  headRoll=0;tracking(0);neckArc();for(int n=0;n<hz;++n)render();
+  const auto calibratedHip=posed[0].origin;
+  locomotion::Vec oldView{};VR().FirstPersonViewOffset(oldView.x,oldView.z);
+  const auto oldWorldView=locomotion::Rotate(oldView,g_headingBase)*LiveWorldUnitsPerMetre();
+  const locomotion::Vec calibratedEye{g_scenePose.x_pos+oldWorldView.x,g_scenePose.z_pos+oldWorldView.z};
+  // Delayed startup calibration can become ready after the player has already
+  // walked/turned. Updating standing height must not re-zero horizontal space.
+  g_autoBodyCalibration.pending=true;g_autoBodyCalibration.waiting=false;
+  for(int n=0;n<hz;++n)render();
+  Check(!g_autoBodyCalibration.pending,"delayed standing calibration completes");
+  Check(Length(Flat(Sub(posed[0].origin,calibratedHip)))<1.f,
+        "automatic standing calibration preserves horizontal mesh center after walking/turning");
+  locomotion::Vec newView{};VR().FirstPersonViewOffset(newView.x,newView.z);
+  const auto newWorldView=locomotion::Rotate(newView,g_headingBase)*LiveWorldUnitsPerMetre();
+  Check(locomotion::Length(locomotion::Vec{g_scenePose.x_pos+newWorldView.x,g_scenePose.z_pos+newWorldView.z}-calibratedEye)<1.f,
+        "automatic standing calibration preserves horizontal camera position");
+#endif
  }
  VR().m_system=nullptr;
  std::printf("PASS: %d repeated System recenter checks (TR4/5, 15/33 bones, armed/unarmed, 60/90/120 Hz)\n",checks);
 }
+
+
