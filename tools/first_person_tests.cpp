@@ -657,6 +657,7 @@ bool InlineHook::Install(void*, void*, size_t, const uint8_t*, size_t,
 namespace tr {
 bool InventorySceneReady() { return inventorySceneReady; }
 void BulletDecalShotSource(int32_t,int32_t,int32_t) {}
+void HeadAudioShot(float,float,float) {}
 // No GL renderer is loaded by these focused native-memory fixtures.
 bool testMirrorReady=false,testMirrorCapturing=false;
 int testMirrorBegins=0,testMirrorEnds=0;

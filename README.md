@@ -551,6 +551,19 @@ These changes apply to TR4 and TR5 in first person unless stated otherwise.
 Automated suites pass with no new failures; headset confirmation of the pump,
 stick-turn wall approach and ledge rumble is still pending.
 
+**Head-relative sound.** Sound panning in TR4 and TR5 now follows the headset. Turning your
+head keeps each sound where it is in the world, in first or third person, and looping sounds
+re-pan as you turn. In first person, gunshots come from the controller that fired; Lara's
+other sounds (footsteps, voice, reloads) are centred on your head. It is still the game's
+left/right stereo pan, so there are no above/below or front/back cues. Zoomed optics and
+photo mode keep the game's own panning. `HeadRelativeAudio=0` restores native panning.
+
+**Louder gunshots.** TR4-6 turn quieter sounds down much harder than TR1-3, so
+Lara's guns sounded thin. Her gunshots now play at `GunshotVolume` percent of the
+game's own level (default 200, up to 400; the engine's maximum volume still caps it),
+from the first moment and for as long as each shot rings. `GunshotVolume=100` is the
+native level. Headset confirmation of the level is still pending.
+
 **Bullet holes.** Shots that hit walls, floors or ceilings in TR4 and TR5 now leave a
 dark, chipped bullet hole, in first or third person. Each hole is painted onto the
 surface the game actually draws, using the scene depth, so it lies flat on brick and
@@ -700,6 +713,8 @@ first-person interaction paths.
 | `FirstPersonShotgunPump` | `1` | Two-handed shotgun: pump with the left controller before each shot. |
 | `BulletHoles` | `1` | Bullet holes where Lara's shots hit walls, floors and ceilings, in first or third person. |
 | `BulletHoleLimit` | `64` | How many bullet holes stay (1-256); the oldest goes first. |
+| `HeadRelativeAudio` | `1` | Sounds pan and fade from the headset's position and facing instead of the game camera. |
+| `GunshotVolume` | `200` | Lara's gunshots as a percentage of the game's level (100-400); `100` is native. |
 
 Defaults apply to new INIs and missing keys; existing explicit values remain in
 effect. Physical object interactions, flare gesture, keypad lights and

@@ -51,6 +51,7 @@
 #include "MirrorReflection.h"
 #include "WorldLaser.h"
 #include "BulletDecals.h"
+#include "HeadAudio.h"
 
 #include <cstring>
 #include <intrin.h>
@@ -2415,6 +2416,7 @@ void __cdecl Detour_ogl_present() {
     // Composite using this frame's poses before polling/advancing any state.
     MirrorReflectionPresent();
     BulletDecalsPresent();
+    HeadAudioUpdate();
     HKScopePresent();
     WorldLaserPresent();
     ++g_frameIndex;
@@ -2779,6 +2781,7 @@ void RemoveHooks() {
     MirrorReflectionShutdown();
     WorldLaserShutdown();
     BulletDecalsShutdown();
+    HeadAudioShutdown();
     GamepadShutdown();
     FirstPersonShutdown();
     OverlayShutdown();

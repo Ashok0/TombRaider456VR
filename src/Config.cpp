@@ -301,6 +301,8 @@ void LoadConfig(const wchar_t* ini) {
     g_cfg.worldLaserSight        = GetBool (L"WorldLaserSight",        g_cfg.worldLaserSight,        ini);
     g_cfg.bulletHoles            = GetBool (L"BulletHoles",            g_cfg.bulletHoles,            ini);
     g_cfg.bulletHoleLimit        = std::clamp(GetInt(L"BulletHoleLimit", g_cfg.bulletHoleLimit, ini),1,256);
+    g_cfg.headRelativeAudio      = GetBool (L"HeadRelativeAudio",      g_cfg.headRelativeAudio,      ini);
+    g_cfg.gunshotVolume          = std::clamp(GetInt(L"GunshotVolume", g_cfg.gunshotVolume, ini),100,400);
     g_cfg.gamepadMenuUsesBack = GetBool (L"GamepadMenuUsesBack", g_cfg.gamepadMenuUsesBack, ini);
     g_cfg.portalCulling       = GetBool (L"PortalCulling",      g_cfg.portalCulling,      ini);
     g_cfg.cullFovMarginDegrees = GetFloat(L"CullFovMarginDegrees", g_cfg.cullFovMarginDegrees, ini);

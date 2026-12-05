@@ -631,6 +631,13 @@ WorldLaserSight=1
 ; person. BulletHoleLimit (1-256) caps how many stay; the oldest goes first.
 BulletHoles=1
 BulletHoleLimit=64
+; Sounds pan with your head instead of the game camera. In first person,
+; gunshots come from the gun that fired and Lara's other sounds from in front
+; of you.
+HeadRelativeAudio=1
+; Lara's gunshots, as a percentage of the game's own level (100-400). TR4-6
+; mix quieter sounds down hard, so 200 roughly matches TR1-3. 100 = native.
+GunshotVolume=200
 
 ; Hold R3 (right stick click) to turn the LEFT stick into a D-pad.
 ;

@@ -33,6 +33,7 @@
 #include "MotionGunInput.h"
 #include "PumpAction.h"
 #include "BulletDecals.h"
+#include "HeadAudio.h"
 #include "ShotgunSlide.h"
 #include "PhysicalHolster.h"
 #include "PistolAnimationBlend.h"
@@ -3409,6 +3410,9 @@ int32_t FireWeaponForHand(int hand, int32_t weapon, void* target, void* extra,
     const int32_t result = g_hFireWeapon.Original<Fn_FireWeapon>()(
         weapon, target, extra, aim);
     if (tracked && result) {
+        // The gunshot sound follows FireWeapon at Lara's feet; HeadAudio
+        // moves it to this muzzle (a shotgun records each pellet, same muzzle).
+        HeadAudioShot(gun.muzzle.x,gun.muzzle.y,gun.muzzle.z);
         g_handFired[hand]=true;
         if (longShot) g_longShot->fired=true;
         else VR().GunShotHaptic(hand);

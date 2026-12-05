@@ -516,6 +516,8 @@ struct Config {
     bool  worldLaserSight = true; // native laser ray drawn in stereo world space
     bool  bulletHoles = true;     // bullet holes where shots strike room geometry (TR4/5)
     int   bulletHoleLimit = 64;   // oldest hole is replaced first (1..256)
+    bool  headRelativeAudio = true; // sounds pan with the headset; Lara's gunshots come from the tracked gun
+    int   gunshotVolume = 200;      // Lara's gunshots, percent of the game's level (100..400; capped at max volume)
 
     // Hold the head CENTRE at the game camera while looking through an optic, so
     // the LASER SIGHT hits what it points at. On by default.

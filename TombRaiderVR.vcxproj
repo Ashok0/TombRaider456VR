@@ -134,6 +134,7 @@
     <ClCompile Include="src\MirrorReflection.cpp" />
     <ClCompile Include="src\WorldLaser.cpp" />
     <ClCompile Include="src\BulletDecals.cpp" />
+    <ClCompile Include="src\HeadAudio.cpp" />
     <ClCompile Include="src\Callsite.cpp" />
     <ClCompile Include="src\GameDll.cpp" />
     <ClCompile Include="src\PortalCull.cpp" />
