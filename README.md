@@ -551,6 +551,14 @@ These changes apply to TR4 and TR5 in first person unless stated otherwise.
 Automated suites pass with no new failures; headset confirmation of the pump,
 stick-turn wall approach and ledge rumble is still pending.
 
+**System button calibrates Lara's height.** Holding the right System button in first
+person now also recalibrates Lara's standing height from where your head is when you
+press it, as the End key does. Previously it kept the old height, so standing up from a
+chair or recalibrating after a slouched start left Lara crouched or too tall. Pressing
+it while looking down at Lara does not make her shorter: the height is measured as if
+you were looking straight ahead, using the same eye-to-neck model the crouch detection
+uses. Lara's fitted body proportions and facing are unchanged.
+
 **Head-relative sound.** Sound panning in TR4 and TR5 now follows the headset. Turning your
 head keeps each sound where it is in the world, in first or third person, and looping sounds
 re-pan as you turn. In first person, gunshots come from the controller that fired; Lara's

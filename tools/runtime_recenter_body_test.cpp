@@ -61,7 +61,7 @@ int main() {
   g_groundEye.valid=true;g_groundEye.local={0,-850,0};g_groundEye.bodyLocal={};
   g_torsoSurface.Add(object,1,{-90,-80,-60},{90,40,60},100);
   trackingtest::Clock clock;Frame posed[15]{};
-  float originYaw=0,originY=0,headRoll=0;
+  float originYaw=0,originY=0,headRoll=0,standingY=0;
   auto tracking=[&](float pitch) {
    Head(originYaw,pitch);
    for(int r=0;r<3;++r) {
@@ -70,7 +70,11 @@ int main() {
     row[1]=-x*std::sin(headRoll)+y*std::cos(headRoll);
    }
    VR().m_rawHeadPose.m[0][3]=3;VR().m_rawHeadPose.m[2][3]=-4;
-   VR().m_rawHeadPose.m[1][3]=1.7f+originY+(pitch<-.5f ? -.2f : 0);
+   // Looking down (or rolling) lowers the eyes around the neck by the same
+   // eye-to-neck arc the posture gate and the System calibration use.
+   const auto& m=VR().m_rawHeadPose.m;
+   const float eyeDip=VRSystem::kLevelEyeNeckY-(.08f*m[1][1]-.12f*m[1][2]);
+   VR().m_rawHeadPose.m[1][3]=1.7f+originY+standingY-eyeDip;
    VR().m_headFromTracking=InvertRigid(FromHmd(VR().m_rawHeadPose));
    for(int hand=0;hand<2;++hand) {
     const auto offset=YawVector({hand ? .18f : -.18f,0,.3f},originYaw);
@@ -137,6 +141,24 @@ int main() {
    // Looking down may retain a forward clearance bend; it must not add roll.
    Check(std::fabs(up.x-before.x)<.01f && up.y>0,"first and second recalibration cannot introduce left or right torso tilt");
    Check(!std::memcmp(&nativePosition,itemMemory+off::item_pos,sizeof(nativePosition)),"System calibration cannot move Lara's collision root");
+  }
+  {
+   // The player now stands 25 cm taller than the calibration (stood up from a
+   // chair, or calibrated slouching). The System button takes the new height.
+   standingY=.25f;tracking(0);render();
+   // HeightDrop is in tracking space (FirstPersonVerticalOffset follows FlipViewY).
+   Check(std::fabs(VR().FirstPersonHeightDrop()+.25f)<.0001f,"standing taller is seen before the press");
+   vr::VREvent_t event{};event.eventType=vr::VREvent_StandingZeroPoseReset;
+   VR().HandleRuntimeEvent(event);tracking(0);VR().ApplyRuntimeRecenter();
+   Check(std::fabs(VR().FirstPersonVerticalOffset())<.0001f && std::fabs(VR().FirstPersonPostureDrop())<.0001f,
+    "System button recalibrates Lara's standing height at the current head");
+   // Pressed again while looking down at Lara: the level-gaze height is kept.
+   tracking(-1.1f);VR().HandleRuntimeEvent(event);tracking(-1.1f);VR().ApplyRuntimeRecenter();
+   Check(std::fabs(VR().FirstPersonPostureDrop())<.0001f,"looking-down press does not calibrate a shorter Lara");
+   tracking(0);
+   Check(std::fabs(VR().FirstPersonVerticalOffset())<.0001f,"after a looking-down press, looking up lands on the standing height");
+   Check(g_bodySize.factor==goodSize.factor && g_bodySize.eyeGap==goodSize.eyeGap,"height calibration keeps Lara's fitted proportions");
+   standingY=0;
   }
 #ifdef BODY_POSITION_REGRESSION
   // Exercise the final native palette with a nonzero calibrated camera/root

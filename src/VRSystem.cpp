@@ -250,7 +250,6 @@ void VRSystem::Shutdown() {
     m_poseValid = false;
     m_headingYawValid=m_headingYawVertical=false;
     m_runtimeRecenterPending=m_runtimeRecenterHadYaw=false;
-    m_runtimeRecenterHadHeight=false;
     m_trackingFromRuntime=Affine::Identity();
     m_viewRecenterPending=false;
     m_controllerPoseValid[0] = m_controllerPoseValid[1] = false;
@@ -613,9 +612,6 @@ void VRSystem::HandleRuntimeEvent(const vr::VREvent_t& event) {
     if(!m_runtimeRecenterPending) {
         m_runtimeRecenterHadYaw=m_poseValid;
         m_runtimeRecenterYaw=HeadYawRadians();
-        m_runtimeRecenterHadHeight=FirstPersonActive() && m_poseValid && m_firstPersonNeutralValid;
-        m_runtimeRecenterHeightDrop=FirstPersonHeightDrop();
-        m_runtimeRecenterEyeNeckY=m_firstPersonNeutralEyeNeckY;
     }
     m_runtimeRecenterPending=true;
     // The runtime has supplied a new origin. Do not apply the previous local
@@ -631,23 +627,25 @@ void VRSystem::ApplyRuntimeRecenter() {
     WorldInventoryRecenter();
     if(FirstPersonActive()) {
         FirstPersonTrackingOriginChanged(m_runtimeRecenterHadYaw ? m_runtimeRecenterYaw-yaw : 0);
-        // A runtime origin reset is not a change in the player's standing
-        // height. Carry the existing vertical displacement into the new
-        // coordinates, just as we carry world-facing yaw. Capturing the current
-        // height while looking down removes the natural head dip and lifts the
-        // camera away from the body until another upright calibration.
-        if(m_runtimeRecenterHadHeight) {
-            m_firstPersonNeutral[1]=m_rawHeadPose.m[1][3]+m_runtimeRecenterHeightDrop;
-            m_firstPersonNeutralEyeNeckY=m_runtimeRecenterEyeNeckY;
+        // The System button is the player's "calibrate me" request, so it
+        // takes Lara's standing eye height from the head NOW (the recenter
+        // above captured it raw). Looking down while pressing it must not
+        // calibrate a shorter Lara or lift the camera off the body: the height
+        // is levelled to a straight-ahead gaze with the same eye-to-neck arc
+        // FirstPersonPostureDrop uses, so the posture drop is zero right after
+        // the press whatever the head's pitch.
+        if(m_firstPersonNeutralValid) {
+            const float eyeNeckY=.08f*m_rawHeadPose.m[1][1]-.12f*m_rawHeadPose.m[1][2];
+            m_firstPersonNeutral[1]=m_rawHeadPose.m[1][3]+(kLevelEyeNeckY-eyeNeckY);
+            m_firstPersonNeutralEyeNeckY=kLevelEyeNeckY;
         }
-        LogF("vr: runtime System origin rebased; standing height %s, neutralY=%.3fm head drop=%.3fm",
-            m_runtimeRecenterHadHeight ? "preserved" : "initialized",m_firstPersonNeutral[1],FirstPersonHeightDrop());
+        LogF("vr: runtime System origin rebased; standing height recalibrated, neutralY=%.3fm head drop=%.3fm",
+            m_firstPersonNeutral[1],FirstPersonHeightDrop());
     } else {
         m_recentreRequested=true;
         if(CurrentGame()==0 || CurrentGame()==1) RecenterThirdPersonHead();
     }
     m_runtimeRecenterHadYaw=false;
-    m_runtimeRecenterHadHeight=false;
 }
 
 float VRSystem::HeadPitchRadians() const {
