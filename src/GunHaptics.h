@@ -1,5 +1,6 @@
 #pragma once
 #include <cstdint>
+#include <algorithm>
 
 namespace tr {
 // Legacy OpenVR pulses must be at least 5 ms apart. Sustain a strong shot
@@ -11,6 +12,11 @@ struct GunHaptics {
     void Shot(int hand,uint64_t now) {
         if (hand<0 || hand>1) return;
         until[hand]=now+80;
+    }
+    // Mid-air ledge catch: a long full-strength rumble on both controllers.
+    static constexpr uint64_t LedgeCatchMs=300;
+    void LedgeCatch(uint64_t now) {
+        for (int hand=0;hand<2;++hand) until[hand]=std::max(until[hand],now+LedgeCatchMs);
     }
     // A fresh proximity sample sustains light feedback, never a queued tail.
     void Hover(int hand,bool active,uint64_t now) {

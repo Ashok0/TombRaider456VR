@@ -988,8 +988,7 @@ void VRSystem::LedgeGrabHaptic() {
     if (!m_system) return;
     const auto now=GetTickCount64();
     // Share the pulse scheduler so overlapping effects retain its 5 ms limit.
-    m_gunHaptics.Shot(0,now);
-    m_gunHaptics.Shot(1,now);
+    m_gunHaptics.LedgeCatch(now);
 }
 
 void VRSystem::ReadControllers(HandState out[2]) const {

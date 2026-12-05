@@ -2279,13 +2279,14 @@ int main() {
             grabResult=10;clearCatchGravity=gravityClears;
             const auto before=GetTickCount64();Detour_LaraAboveWater(itemMemory,nullptr);
             const auto until=VR().m_gunHaptics.until[0];
-            Check(until>=before+80 && until<=GetTickCount64()+80 && until==VR().m_gunHaptics.until[1],
-                  "large native jump catch queues one synchronized 80 ms burst for both hands");
+            constexpr uint64_t length=tr::GunHaptics::LedgeCatchMs;
+            Check(until>=before+length && until<=GetTickCount64()+length && until==VR().m_gunHaptics.until[1],
+                  "mid-air jump catch queues one synchronized long rumble for both hands");
             int pulses[2]{};
-            for(uint64_t now=until-80;now<=until+20;++now) VR().m_gunHaptics.Update(now,[&](int hand,unsigned short duration) {
+            for(uint64_t now=until-length;now<=until+20;++now) VR().m_gunHaptics.Update(now,[&](int hand,unsigned short duration) {
                 Check(duration==3999 && now<until,"ledge grab uses maximum pulse duration and bounded envelope");++pulses[hand];
             });
-            Check(pulses[0]==16 && pulses[1]==16,"both grab bursts respect shared 5 ms pulse spacing");
+            Check(pulses[0]==int(length/5) && pulses[1]==int(length/5),"both grab rumbles respect shared 5 ms pulse spacing");
             grabResult=-1;
             for(int hanging:{10,30,31,19,54}) {
                 state=int16_t(hanging);Detour_LaraAboveWater(itemMemory,nullptr);
@@ -2293,12 +2294,15 @@ int main() {
                       "holding, shimmying and mounting cannot refresh grab rumble");
             }
         }
-        for(int result:{2,10,19,54,56,75,76,82,83,139}) {
-            reset();flight(result==10 ? 128 : 640);grabResult=result;
+        for(int result:{2,19,54,56,75,76,82,83,139}) {
+            reset();flight(640);grabResult=result;
             Detour_LaraAboveWater(itemMemory,nullptr);
             Check(!VR().m_gunHaptics.until[0] && !VR().m_gunHaptics.until[1],
-                  "nearby grabs, landings, mounts, ladders, monkey bars and stop-to-hang stay quiet");
+                  "landings, mounts, ladders, monkey bars and stop-to-hang stay quiet");
         }
+        reset();flight(128);grabResult=10;Detour_LaraAboveWater(itemMemory,nullptr);
+        Check(VR().m_gunHaptics.until[0] && VR().m_gunHaptics.until[0]==VR().m_gunHaptics.until[1],
+              "a short hop or up-jump to a ledge is a mid-air catch and rumbles");
         for(int guard=0;guard<7;++guard) {
             reset();flight(640);grabResult=10;
             if(guard==0) g_active=false;
@@ -2316,8 +2320,10 @@ int main() {
         Detour_LaraAboveWater(itemMemory,nullptr);
         Check(!VR().m_gunHaptics.until[0] && !VR().m_gunHaptics.until[1],"recenter clears pending jump-grab classification");
         reset();flight(640);grabResult=2;Detour_LaraAboveWater(itemMemory,nullptr);
+        Check(!VR().m_gunHaptics.until[0] && !VR().m_gunHaptics.until[1],"landing after a jump does not rumble");
         state=11;grabResult=10;Detour_LaraAboveWater(itemMemory,nullptr);
-        Check(!VR().m_gunHaptics.until[0] && !VR().m_gunHaptics.until[1],"landing clears travel before a subsequent short grab");
+        Check(!VR().m_gunHaptics.until[0] && !VR().m_gunHaptics.until[1],
+              "landing ends the old flight; a lone airborne tick before a grab cannot rumble");
         reset();flight(640);auto* system=VR().m_system;VR().m_system=nullptr;
         VR().LedgeGrabHaptic();
         Check(!VR().m_gunHaptics.until[0] && !VR().m_gunHaptics.until[1],"missing VR runtime queues no grab haptics");
