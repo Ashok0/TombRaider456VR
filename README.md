@@ -336,7 +336,8 @@ appropriate head positioning for the scoped view.
 
 A held flare and its light follow the left controller. Swinging the left hand can
 throw a lit flare with a physical trajectory; no release button is required.
-Ledge catches after substantial jumps also provide brief feedback in both hands.
+Mid-air ledge catches give a strong 300 ms rumble in both hands. The shotgun
+must be pumped with the left controller before each shot.
 
 ### Physical interactions: TR4/5 Remastered
 
@@ -544,6 +545,58 @@ it before relaunching because a new launch replaces it.
 
 ## Recent updates
 
+### December updates (2026-12-04 to 2026-12-05)
+
+These changes apply to TR4 and TR5 in first person unless stated otherwise.
+Automated suites pass with no new failures; headset confirmation of the pump,
+stick-turn wall approach and ledge rumble is still pending.
+
+**Running auto-jump distance.** Holding Jump during a running jump now keeps
+the native run-up and takes off on the last supported stride before the drop.
+The earlier assist could leave the ground several strides early and fall short
+of maximum-distance gaps. Stationary jumps still skip the preparatory crouch.
+
+**Landing dip.** Soft first-person landings dip the camera and visible body and
+then rise back with Lara, scaled by impact speed (up to 14 cm at the default
+depth, about 0.4 s in
+total). `FirstPersonLandingDip=1` is the default depth; `0` disables it and values
+up to `3` give a heavier landing. Hard falls keep their native animation.
+
+**Two-handed shotgun pump.** The TR4/5 shotgun now pumps like the native third-person animation. The left hand mesh holds the
+shotgun's forend whenever the shotgun is drawn; there is no one-handed mode.
+After each shot the right trigger does nothing until you pump: make a brief,
+deliberate forward push with the left controller (about 3.5 cm along the barrel
+within 0.2 s; holding still or rotating the right wrist does not count). The
+forend visibly slides back and forward, a short rumble confirms the rack, and
+the next trigger pull fires. The first shot after drawing is already chambered.
+`FirstPersonShotgunPump=1` is the default; `0` restores native firing.
+
+**Walking up to walls and crates after stick turns.** After a large right-stick
+turn, the stick could stop Lara well short of walls, crates and switches until a
+first/third-person toggle, although roomscale walking still reached them. The
+calibrated eye offset stayed fixed in the world during stick turns, so after
+about 180 degrees it sat behind her collision body. Stick turns now turn that
+offset with Lara and pivot her collision root around the eye through a normal
+collision-swept move, so the view still does not orbit. Report any return of
+the older crate-clipping problem. With `FirstPersonDriftLog=1`, the log records
+`eye-root` lines (eye position relative to Lara's root) once a second while
+walking and at each view toggle.
+
+**Mid-air ledge catch rumble.** Catching a ledge in mid-air now gives **both
+controllers a 300 ms full-strength rumble**, in first or third person. Any catch
+after at least two airborne ticks qualifies, including short hops, up-jumps and
+falls; the earlier minimum jump distance is gone. Hanging, shimmying, pulling up,
+landings, ladders, monkey bars, water, death, scripted cameras, level changes,
+recentering and teleports never rumble. This supersedes the [October 9 grab haptics](#jump-to-ledge-grab-haptics-2026-10-09). On TR4/5 it still requires controller input (`GamepadEnabled`) to be on, as before.
+
+**Default body fit.** A missing INI, or an INI without these keys, now uses
+`FirstPersonBodyForwardCm=10` (Body Position 10 cm forward) and
+`FirstPersonArmLengthPercent=80` (Arm Length 80%). Existing INI values remain in
+effect.
+
+**Body yaw parity with TR1-3.** The visible body now turns from the same
+world-space yaw as the TR1-3 port, including after stick turns.
+
 ### Connected arms and hanging visibility (2026-11-04)
 
 In TR4/5 first person, tracked arms now keep their shoulders attached to the
@@ -634,6 +687,10 @@ first-person interaction paths.
 | `ValveIndexGripPress` / `ValveIndexGripRelease` | `0.55` / `0.35` | Squeeze thresholds in Index mode. |
 | `VRBrighterColors` | `0` | Dark presentation; `1` selects Brighter. Also available in VR Options. |
 | `FirstPersonMirrorReflections` | `1` | Verified TR5 panes and TR4 first-person native-mirror compatibility. |
+| `FirstPersonBodyForwardCm` | `10` | Body Position, 0-20 cm. Also in VR Options. |
+| `FirstPersonArmLengthPercent` | `80` | Arm Length, 80-120%. Also in VR Options. |
+| `FirstPersonLandingDip` | `1` | Soft-landing camera/body dip depth; `0` disables, up to `3`. |
+| `FirstPersonShotgunPump` | `1` | Two-handed shotgun: pump with the left controller before each shot. |
 
 Defaults apply to new INIs and missing keys; existing explicit values remain in
 effect. Physical object interactions, flare gesture, keypad lights and
@@ -835,7 +892,7 @@ the [recent updates](#recent-updates) above describe subsequent changes.
 |---|---|
 | Controller arms and full-body IK | Rigid arm reach, elbow roll, shared pistol/body arm poses and model-bind pistol references reduce stretching and mismatched attachments. Later fixes prevent idle head glances from requesting native armed turns and remove body jitter from integer head queries and torso deadzone crossings. |
 | Side/back VRIK arm stability | Sidestep/backpedal torso animation no longer rocks the tracked shoulders and elbows. Both empty hands and equipped weapons retain live tracking while stepping feet continue to animate. |
-| Ordinary jump landings | First-person ground jumps keep a standing eye and upright VRIK body during the recovery clip. Drops and hard falls retain the native landing dip; third person keeps its normal animation. |
+| Ordinary jump landings | First-person ground jumps keep a standing eye and upright VRIK body during the recovery clip; since 2026-12-04 a short speed-scaled camera/body dip (`FirstPersonLandingDip`) plays on soft landings. Drops and hard falls retain the native landing dip; third person keeps its normal animation. |
 | Controls and flares | First person uses Modern Controls even when third person uses Tank Controls. VR controller polling survives desktop focus changes. Held flares and their lights follow the left controller; dropped flares cannot enter creature hit-testing and crash gun targeting. |
 | Jump input and presentation | Brief A presses take priority over ordinary gait transitions. Holding A while moving forward queues the running ledge-jump assist. Unarmed side/back takeoffs retain the intended direction; backjumps use the collision-root arc, and airborne legs use native animation. Only backpedal jumps hide the body/hair. |
 | Body transitions | Landing, drawing/holstering and the inventory background retain consistent first-person body placement. Button sidearm transfers animate to/from the holsters with a smooth 160 ms handoff; physical grabs stay tracked. Empty hands retain their resting finger pose. |
@@ -1720,6 +1777,9 @@ Logs: `build/jump-priority-before-tests.log`, `build/jump-priority-tests.log`,
 `build/jump-priority-native-tables.log` and `build/jump-priority-build.log`.
 
 ### Jump-to-ledge grab haptics (2026-10-09)
+
+> **Superseded 2026-12-05:** any mid-air catch after two airborne ticks now
+> gives a 300 ms rumble; see [December updates](#december-updates-2026-12-04-to-2026-12-05).
 
 In TR4/5 first person, catching a ledge after a substantial jump gives **both
 controllers one maximum-strength 80 ms burst**. The effect observes Lara's actual
