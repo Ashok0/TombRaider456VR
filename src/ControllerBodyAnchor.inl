@@ -61,7 +61,7 @@ void UpdateControllerBodyAnchor() {
                 g_controllerBodyAnchor.held,g_controllerBodyAnchor.rotating,tracked,walking,g_controllerBodyAnchor.reason,
                 g_controllerBodyAnchor.handTravel[0]*1000,g_controllerBodyAnchor.handTravel[1]*1000,
                 g_controllerBodyAnchor.offset.x*1000,g_controllerBodyAnchor.offset.z*1000,
-                firstperson::BodyAngle(g_bodyFollower.yaw-g_headingBase)*57.2957795f,VR().HeadYawRadians()*57.2957795f,
+                g_bodyFollower.TrackingYaw()*57.2957795f,VR().HeadYawRadians()*57.2957795f,
                 g_controllerBodyAnchor.turnOutput*57.2957795f,g_bodyFollower.pendingPhysicalTurn*57.2957795f,
                 g_controllerBodyAnchor.heading.active,g_controllerBodyAnchor.heading.target*57.2957795f,
                 std::hypot(left.m[0][3]-right.m[0][3],left.m[2][3]-right.m[2][3])*1000,

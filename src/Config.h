@@ -715,6 +715,7 @@ struct Config {
     // The base eye anchor and Lara's native movement retain collision checks.
     bool  firstPersonWallCollision = false;
     bool  firstPersonMovementStabilization = true; // stable ground eye + pre-collision root motion
+    float firstPersonLandingDip = 1.0f; // soft-landing camera/body dip scale, 0 disables
     float firstPersonRoomscaleNeckMetres = 0.15f;
     bool  firstPersonRoomscaleMove = true;
     float firstPersonRoomscaleDeadzoneMetres = 0.02f;

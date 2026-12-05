@@ -863,6 +863,10 @@ FirstPersonWallCollision=0
 ; Uses raw HMD tracking without a second physical-yaw orbit. 0 restores legacy.
 FirstPersonMovementStabilization=1
 
+; Camera and body dip on a soft first-person landing, scaled by impact speed.
+; 1 is the default depth, 0 disables, up to 3 for a heavier landing.
+FirstPersonLandingDip=1
+
 ; Neck-to-head distance for room-scale BODY movement. With stabilization off
 ; it also compensates the rendered eye arc. Metres (0-0.4).
 ; 0 disables neck-arc compensation; default is 15 cm.

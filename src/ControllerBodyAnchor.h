@@ -41,7 +41,7 @@ struct ControllerBodyAnchor {
     void Reset(){*this={};}
     float TrackingYaw(const BodyFollower& follower,double now,float headYaw) const {
         if(follower.valid && now>=follower.time && now-follower.time<=.25)
-            return BodyAngle(follower.yaw-follower.base);
+            return follower.TrackingYaw();
         return valid?yaw:headYaw;
     }
     // Camera minus Lara's eye. Her eye sits one neutral neck lever in front of

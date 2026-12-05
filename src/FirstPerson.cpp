@@ -29,6 +29,7 @@
 #include "TorsoReach.h"
 #include "ClassicBodyRender.h"
 #include "JumpLanding.h"
+#include "LandingDip.h"
 #include "MotionGunInput.h"
 #include "PhysicalHolster.h"
 #include "PistolAnimationBlend.h"
@@ -321,6 +322,7 @@ firstperson::TorsoSurface g_torsoSurface;
 firstperson::GroundGaitReference g_groundGait;
 int g_groundGaitObject=-1;
 firstperson::JumpLanding g_jumpLanding;
+firstperson::LandingDip g_landingDip;
 firstperson::GroundGaitReference g_jumpBodyReference;
 firstperson::JumpBodyBlend g_jumpBodyBlend;
 int g_jumpBodyObject=-1;
@@ -357,7 +359,7 @@ void ResetBodyFollower(bool preserveFit=false) {
     if(!preserveFit) { g_bodySize.Reset();g_bodySizeObject=-1; }
     g_torsoPose.Reset();
     g_groundGait.Reset();g_groundGaitObject=-1;
-    g_jumpLanding.Reset();g_jumpBodyReference.Reset();g_jumpBodyObject=-1;
+    g_jumpLanding.Reset();g_landingDip.Reset();g_jumpBodyReference.Reset();g_jumpBodyObject=-1;
     g_jumpBodyBlend.Reset();
     g_bodyLanding=false;
     g_pistolAnimation.Reset();
@@ -1671,7 +1673,7 @@ float BodyPlacementHeading(const uint8_t* item) {
             (g_controllerBodyAnchor.heading.active ? g_controllerBodyAnchor.heading.target : g_controllerBodyAnchor.yaw) :
             VR().HeadYawRadians()));
     }
-    return g_bodyFollower.valid ? g_bodyFollower.yaw :
+    return g_bodyFollower.valid ? g_bodyFollower.WorldYaw(g_headingBase) :
         Radians(reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos)->y_rot);
 }
 
@@ -1949,7 +1951,7 @@ bool FitAirborneBodyPalette(uint8_t* item,float* joints,int count) {
 motiongun::Vec FixedBodyPlacement(uint8_t* item,motiongun::Vec pelvis,motiongun::Vec camera) {
     if(!g_active || !g_scenePoseValid || DrawingNativeShadow() ||
        !Cfg().firstPersonMovementStabilization || !g_groundEye.valid || !CanFitStandingBody(item)) return {};
-    const float heading=g_bodyFollower.valid ? g_bodyFollower.yaw :
+    const float heading=g_bodyFollower.valid ? g_bodyFollower.WorldYaw(g_headingBase) :
         Radians(reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos)->y_rot);
     const auto anchor=locomotion::Rotate(g_groundEye.bodyLocal,heading);
     locomotion::Vec view{};BodyRenderTrackingOffset(view.x,view.z);
@@ -2090,7 +2092,7 @@ float VisualBodyPostureDrop(uint8_t* item) {
     const float stanceDrop=Cfg().firstPersonMovementStabilization && g_groundEye.valid &&
         g_stanceEye.valid && !g_physicalCrouchCamera ?
         std::max(0.f,g_stanceEye.height-g_groundEye.local.y)/LiveWorldUnitsPerMetre() : 0.f;
-    const float drop=VR().FirstPersonPostureDrop()+stanceDrop;
+    const float drop=VR().FirstPersonPostureDrop()+stanceDrop+g_landingDip.Metres(TurnTime());
     // Native fall landings retain the physical posture input used before the
     // planted-glance compensation; the camera and full-body solver dip together.
     if(UseLandingCamera(item) || !Cfg().firstPersonMovementStabilization || !g_groundTorso.valid ||
@@ -2288,7 +2290,7 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
         const Vec leftHint=motiongun::HandInWorld({},r[0]-headR,0,f[0]-headF,g_headingBase,1);
         const Vec rightHint=motiongun::HandInWorld({},r[1]-headR,0,f[1]-headF,g_headingBase,1);
         const Vec handHint=Scale(Add(leftHint,rightHint),.5f);
-        const float bodyYaw=g_bodyFollower.valid ? g_bodyFollower.yaw : nativeHeading;
+        const float bodyYaw=g_bodyFollower.valid ? g_bodyFollower.WorldYaw(g_headingBase) : nativeHeading;
         const float headDrop=VR().FirstPersonHeightDrop();
         vr::HmdMatrix34_t leftPose{},rightPose{};
         const float handHeightLimit=g_bodyFollower.supportedHands ? .6f : .5f;
@@ -2620,7 +2622,7 @@ bool ApplyArmIK(uint8_t* item, float* joints, int count, bool shadow=false) {
             complete=ReadIKJoint(obj,joints,count,bones,mapping,poses,j,original[j]) && complete;
             stable[j]=original[j];
         }
-        const float heading=g_bodyFollower.valid ? g_bodyFollower.yaw : Radians(reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos)->y_rot);
+        const float heading=g_bodyFollower.valid ? g_bodyFollower.WorldYaw(g_headingBase) : Radians(reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos)->y_rot);
         const Basis yaw=firstperson::RotationMatrix(firstperson::AxisRotation({0,1,0},heading));
         locomotion::Vec trackedView{};VR().FirstPersonViewOffset(trackedView.x,trackedView.z);
         const float units=LiveWorldUnitsPerMetre();trackedView=locomotion::Rotate(trackedView,g_headingBase)*units;
@@ -4627,6 +4629,7 @@ void __cdecl Detour_LaraAboveWater(uint8_t* item, void* nativeCollision) {
             {float(position.x_pos),float(position.y_pos),float(position.z_pos)});
     } else g_ledgeGrab.Reset();
     const bool airborneBefore=item && (*reinterpret_cast<const uint32_t*>(item+0x1820)&8);
+    const int fallBefore=airborneBefore ? *reinterpret_cast<const int16_t*>(item+36) : 0;
     const bool stoppedHang=item && item==g_headingItem && g_active && g_haveHeading &&
         Gate() && LaraWaterStatus()==0 &&
         *reinterpret_cast<const int16_t*>(item+off::item_anim_state)==139;
@@ -4664,6 +4667,12 @@ void __cdecl Detour_LaraAboveWater(uint8_t* item, void* nativeCollision) {
     AdvancePhysicalContainer(item,nativeCollision,GetTickCount64());
     ObserveJumpLanding(item);
     FinishFirstPersonLanding(item,airborneBefore);
+    // Soft landings keep the stabilized eye (hard ones play the native
+    // crouch-and-rise via UseLandingCamera); give them a short weighted dip.
+    if(airborneBefore && item && g_active && item==g_headingItem && Cfg().firstPersonMovementStabilization &&
+       !(*reinterpret_cast<const uint32_t*>(item+0x1820)&8) && LaraWaterStatus()==0 &&
+       CanTurnBody(item) && !UseLandingCamera(item))
+        g_landingDip.Trigger(TurnTime(),fallBefore,Cfg().firstPersonLandingDip);
     if (grabFeedback && g_ledgeGrab.Finish(Gate() && LaraWaterStatus()==0,
             *reinterpret_cast<int16_t*>(item+off::item_anim_state),
             (*reinterpret_cast<uint32_t*>(item+0x1820)&8)!=0))
@@ -5194,6 +5203,13 @@ bool Anchor(PHD_3DPOS& pose) {
         pose.y_pos=int32_t(std::lround(smoothed.y));
         pose.z_pos=int32_t(std::lround(smoothed.z));
     } else g_mountEyeTransition.Reset();
+    // Soft-landing dip. Keep it through an immediate re-jump so the view
+    // never snaps; anything else (ledge, water, hard landing) cancels it.
+    if(Cfg().firstPersonMovementStabilization && LaraWaterStatus()==0 &&
+       ((CanTurnBody(item) && !UseLandingCamera(item)) || CanUseCrouchCamera(item) ||
+        state==3 || state==9 || state==15 || (state>=25 && state<=28)))
+        pose.y_pos+=int32_t(std::lround(g_landingDip.Metres(TurnTime())*LiveWorldUnitsPerMetre()));
+    else g_landingDip.Reset();
     PhysicalCrowbarCamera(item,pose);
     FitBodyToRenderedEye(item,pose,head);
     const locomotion::Vec unclampedEye{float(pose.x_pos),float(pose.z_pos)};

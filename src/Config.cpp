@@ -325,6 +325,8 @@ void LoadConfig(const wchar_t* ini) {
         L"FirstPersonWallCollision", g_cfg.firstPersonWallCollision, ini);
     g_cfg.firstPersonMovementStabilization = GetBool(
         L"FirstPersonMovementStabilization", g_cfg.firstPersonMovementStabilization, ini);
+    g_cfg.firstPersonLandingDip = std::clamp(GetFloat(
+        L"FirstPersonLandingDip", g_cfg.firstPersonLandingDip, ini),0.f,3.f);
     g_cfg.firstPersonRoomscaleNeckMetres = GetFloat(
         L"FirstPersonRoomscaleNeckMetres", g_cfg.firstPersonRoomscaleNeckMetres, ini);
     g_cfg.firstPersonRoomscaleMove = GetBool(
