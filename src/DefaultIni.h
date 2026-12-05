@@ -901,6 +901,9 @@ FirstPersonBodyTurnDegreesPerFrame=4
 FirstPersonHeadAim=1
 ; Controller tracking enabled to match the known-good Steam profile.
 FirstPersonMotionGuns=1
+; Shotgun: after each shot, pump with the left controller (pull it back toward
+; the right hand, then push it forward) before the right trigger fires again.
+FirstPersonShotgunPump=1
 ; Unarmed HD arms bend to controller wrists using the same gun calibration.
 ; Requires motion guns/tracking above. Set 0 for the prior look-down-only arms.
 FirstPersonUnarmedIK=1

@@ -1,4 +1,5 @@
 #pragma once
+#include <cstdlib>
 #include <string>
 
 namespace tr::motionhandskin {
@@ -39,7 +40,19 @@ inline bool Patch(std::string& vertex,std::string& fragment) {
         "        j.xyz = vec3(float(handJoint));\n"
         "        w.xyz = vec3(1.0,0.0,0.0);\n"
         "    }\n");
-    vertex.insert(main,"uniform int uTrackedHandJoint;\nout float vTrackedHandWeight;\nuniform vec4 uVisibleBody;\nout float vVisibleBodyWeight;\nuniform vec4 uBodyWristSeams;\nout float vBodyWristWeight;\n");
+    // Shotgun pump slide: one contiguous vertex range of the right-hand gun
+    // mesh moves in bind/model space before skinning. Off (w=0) for every
+    // other draw, so all other geometry is untouched.
+    vertex.insert(main,"uniform int uTrackedHandJoint;\nout float vTrackedHandWeight;\nuniform vec4 uVisibleBody;\nout float vVisibleBodyWeight;\nuniform vec4 uBodyWristSeams;\nout float vBodyWristWeight;\n"
+        "uniform vec4 uShotgunSlide;\nuniform vec4 uShotgunSlideRange;\n");
+    const char* coordLine="vec4 coord = vec4(aCoord, 1.0);";
+    const auto coordAt=vertex.find(coordLine);
+    const auto versionAt=vertex.find("#version");
+    const int version=versionAt==std::string::npos ? 0 : std::atoi(vertex.c_str()+versionAt+8);
+    if (version>=130 && coordAt!=std::string::npos && vertex.find(coordLine,coordAt+1)==std::string::npos)
+        vertex.insert(coordAt+std::char_traits<char>::length(coordLine),
+            "\n    if (uShotgunSlide.w > 0.5 && gl_VertexID >= int(uShotgunSlideRange.x) &&"
+            " gl_VertexID <= int(uShotgunSlideRange.y)) coord.xyz += uShotgunSlide.xyz;\n");
     // Costume cuffs can be mostly wrist-weighted. Keep their full blended
     // surface wherever it still has visible forearm/body support. Pure hidden
     // hand surfaces stay excluded, and head/torso masking keeps its threshold.

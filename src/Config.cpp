@@ -356,6 +356,8 @@ void LoadConfig(const wchar_t* ini) {
         L"FirstPersonHeadAim", g_cfg.firstPersonHeadAim, ini);
     g_cfg.firstPersonMotionGuns = GetBool(
         L"FirstPersonMotionGuns", g_cfg.firstPersonMotionGuns, ini);
+    g_cfg.firstPersonShotgunPump = GetBool(
+        L"FirstPersonShotgunPump", g_cfg.firstPersonShotgunPump, ini);
     g_cfg.firstPersonFullBodyIK = GetBool(
         L"FirstPersonFullBodyIK", g_cfg.firstPersonFullBodyIK, ini);
     g_cfg.firstPersonBodyYawSlackDegrees=std::clamp(GetFloat(L"FirstPersonBodyYawSlackDegrees",45,ini),10.f,70.f);

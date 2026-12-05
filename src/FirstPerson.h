@@ -44,6 +44,8 @@ const float* FirstPersonSealedHandSkin(int& joint,float centre[3]);
 // Render-only HK optic pose; no native zoom, weapon or camera state mutations.
 bool FirstPersonHKScopePose(motiongun::Frame& lens, motiongun::Frame& camera,float* radiusMetres=nullptr);
 bool FirstPersonDrawingTrackedHands();
+// Right-hand shotgun draw: model-space pump-slide offset (xyz). False otherwise.
+bool FirstPersonShotgunSlide(float offset[4]);
 // Palette index only while a successfully corrected tracked-hand draw is active.
 int FirstPersonTrackedHandJoint();
 bool FirstPersonHKScopeAiming();

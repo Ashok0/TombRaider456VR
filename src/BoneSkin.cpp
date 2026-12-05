@@ -21,6 +21,8 @@
 #include <cstring>
 #include <string>
 #include <vector>
+#include <unordered_map>
+#include <algorithm>
 
 namespace tr {
 namespace {
@@ -306,6 +308,8 @@ struct ProgramState {
     GLint locBodyMask=-2, locJoints=-2, locWristSeams=-2;
     bool bodyMaskLive=false;
     GLint locHand = -2;
+    GLint locSlide = -2, locSlideRange = -2;
+    bool slideLive = false;
     int handJoint = -1;
     GLint locBone   = -2;     // -2 = not looked up yet, -1 = not one of ours
     GLint locRegion = -2;
@@ -406,6 +410,98 @@ float Component(const uint8_t* p, const Attr& a, int i) {
 
 // Measure the actual torso surface once per body buffer. This does not
 // change geometry or GL state; the next body solve consumes the cached bounds.
+// Shotgun pump slide: find the forend's vertex range in the bound right-hand
+// shotgun mesh, once per buffer. The forend is one welded surface fully
+// weighted to wrist 10 with a known bind-space footprint; matching by
+// connectivity (not a box) keeps the barrel/magazine tube and its slot still.
+struct SlideRange { GLuint vao=0, vertices=0, indices=0; int first=-1, last=-1; };
+std::vector<SlideRange> g_slideRanges;
+
+const SlideRange* MeasureShotgunSlide(GLuint program) {
+    Attr coord,joints,weights;
+    if (!QueryAttr(program,"aCoord",coord) || !QueryAttr(program,"aLight",joints) ||
+        !QueryAttr(program,"aColor",weights) || coord.size<3 || joints.size<3 || weights.size<3 ||
+        coord.buf!=joints.buf || coord.buf!=weights.buf) return nullptr;
+    GLint vao=0,ibo=0;
+    glGetIntegerv(GL_VERTEX_ARRAY_BINDING,&vao);
+    glGetIntegerv(0x8895 /* GL_ELEMENT_ARRAY_BUFFER_BINDING */,&ibo);
+    if (!ibo) return nullptr;
+    // Buffer names are reused after a level/game reload; never keep a range.
+    static int slideLevel=-2;static uint64_t slideGame=0;
+    const auto* app=*reinterpret_cast<const uint8_t* const*>(Base()+L().app);
+    const int level=app ? *reinterpret_cast<const int*>(app+drva::app_off::level) : -1;
+    if (level!=slideLevel || GameDllBase()!=slideGame) { g_slideRanges.clear();slideLevel=level;slideGame=GameDllBase(); }
+    for (const auto& r:g_slideRanges)
+        if (r.vao==GLuint(vao) && r.vertices==coord.buf && r.indices==GLuint(ibo)) return &r;
+    SlideRange range{GLuint(vao),coord.buf,GLuint(ibo)};
+    GLint oldBuffer=0,vertexBytes=0,elementBytes=0;
+    glGetIntegerv(GL_ARRAY_BUFFER_BINDING,&oldBuffer);
+    gl::BindBuffer(GL_ARRAY_BUFFER,coord.buf);
+    gl::GetBufferParameteriv(GL_ARRAY_BUFFER,GL_BUFFER_SIZE,&vertexBytes);
+    gl::GetBufferParameteriv(GL_ELEMENT_ARRAY_BUFFER,GL_BUFFER_SIZE,&elementBytes);
+    std::vector<uint8_t> vertices,indices;
+    if (vertexBytes>0 && vertexBytes<=64*1024*1024 && elementBytes>0 && elementBytes<=64*1024*1024) {
+        vertices.resize(vertexBytes);indices.resize(elementBytes);
+        gl::GetBufferSubData(GL_ARRAY_BUFFER,0,vertexBytes,vertices.data());
+        gl::GetBufferSubData(GL_ELEMENT_ARRAY_BUFFER,0,elementBytes,indices.data());
+    }
+    gl::BindBuffer(GL_ARRAY_BUFFER,oldBuffer);
+    const size_t need=std::max({coord.offset+coord.elemBytes,joints.offset+joints.elemBytes,weights.offset+weights.elemBytes});
+    const size_t count=vertices.size()>=need && coord.stride>0 ? (vertices.size()-need)/size_t(coord.stride)+1 : 0;
+    if (count>0 && count<2000000) {
+        // 32-bit indices are tried first: 16-bit data read as 32-bit gives
+        // out-of-range values, while the reverse would silently look valid.
+        std::vector<uint32_t> index;
+        for (int bytes:{4,2}) {
+            index.assign(indices.size()/bytes,0);
+            bool valid=!index.empty();
+            for (size_t i=0;i<index.size() && valid;++i) {
+                std::memcpy(&index[i],indices.data()+i*bytes,bytes);
+                valid=index[i]<count;
+            }
+            if (valid) break;
+            index.clear();
+        }
+        std::vector<uint32_t> parent(count);
+        for (size_t i=0;i<count;++i) parent[i]=uint32_t(i);
+        auto find=[&](uint32_t a) { while (parent[a]!=a) a=parent[a]=parent[parent[a]]; return a; };
+        auto unite=[&](uint32_t a,uint32_t b) { a=find(a);b=find(b); if (a!=b) parent[std::max(a,b)]=std::min(a,b); };
+        std::vector<float> pos(count*3);
+        std::unordered_map<uint64_t,uint32_t> weld;
+        for (size_t i=0;i<count;++i) {
+            const uint8_t* p=vertices.data()+coord.offset+i*coord.stride;
+            uint32_t bits[3];
+            for (int k=0;k<3;++k) { pos[i*3+k]=Component(p,coord,k);std::memcpy(&bits[k],&pos[i*3+k],4); }
+            const uint64_t key=(uint64_t(bits[0])*0x9E3779B97F4A7C15ull)^(uint64_t(bits[1])*0xC2B2AE3D27D4EB4Full)^bits[2];
+            const auto it=weld.find(key);
+            if (it!=weld.end()) unite(uint32_t(i),it->second); else weld.emplace(key,uint32_t(i));
+        }
+        for (size_t t=0;t+2<index.size();t+=3) { unite(index[t],index[t+1]);unite(index[t+1],index[t+2]); }
+        struct Part { int first=INT32_MAX,last=-1,n=0; bool wrist=true; float lo[3]={1e9f,1e9f,1e9f},hi[3]={-1e9f,-1e9f,-1e9f}; };
+        std::unordered_map<uint32_t,Part> parts;
+        for (size_t i=0;i<count;++i) {
+            auto& part=parts[find(uint32_t(i))];
+            part.first=std::min(part.first,int(i));part.last=std::max(part.last,int(i));++part.n;
+            const float j0=Component(vertices.data()+joints.offset+i*joints.stride,joints,0);
+            const float w0=Component(vertices.data()+weights.offset+i*weights.stride,weights,0);
+            part.wrist=part.wrist && std::fabs(j0-10.f)<.5f && w0>.97f;
+            for (int k=0;k<3;++k) { part.lo[k]=std::min(part.lo[k],pos[i*3+k]);part.hi[k]=std::max(part.hi[k],pos[i*3+k]); }
+        }
+        for (const auto& kv:parts) {
+            const Part& p=kv.second;
+            if (p.wrist && p.n>=150 && p.n<=230 && p.last-p.first+1==p.n &&
+                std::fabs(p.lo[1]-134.35f)<1.5f && std::fabs(p.hi[1]-194.39f)<1.5f &&
+                std::fabs(p.lo[2]-12.91f)<1.5f && std::fabs(p.hi[0]-61.08f)<1.5f &&
+                std::fabs(p.lo[0]-46.38f)<1.5f) { range.first=p.first;range.last=p.last; }
+        }
+        LogF("shotgun slide: vao=%u vertices=%zu indices=%zu forend=%d..%d%s",unsigned(vao),count,index.size(),
+             range.first,range.last,range.first<0 ? " (not found; slide stays fixed)" : "");
+    }
+    if (g_slideRanges.size()>=64) g_slideRanges.clear();
+    g_slideRanges.push_back(range);
+    return &g_slideRanges.back();
+}
+
 void MeasureFirstPersonTorso(GLuint program) {
     float inverse[12]{};uint64_t mask=0;bool measured=false;
     if(!FirstPersonTorsoMeasureInfo(inverse,mask,measured)) return;
@@ -472,6 +568,7 @@ void WristCapSkipped(unsigned flag,const char* reason) {
 
 void ResetWristCaps() {
     g_wristRims.clear();
+    g_slideRanges.clear();
     if (g_capContext && wglGetCurrentContext()==g_capContext && gl::LoadedShaderApi()) {
         if (g_capProgram) gl::DeleteProgram(g_capProgram);
         if (g_capVao) gl::DeleteVertexArrays(1,&g_capVao);
@@ -1125,6 +1222,26 @@ void BoneSkinAfterValidate() {
             // Force the engine to restore its own palette on the following draw.
             VidState().consts|=kJoints;
         }
+    }
+    if (ps.locSlide==-2) {
+        ps.locSlide=gl::GetUniformLocation(prog,"uShotgunSlide");
+        ps.locSlideRange=gl::GetUniformLocation(prog,"uShotgunSlideRange");
+    }
+    if (ps.locSlide>=0 && ps.locSlideRange>=0) {
+        float offset[4]{};
+        bool active=FirstPersonShotgunSlide(offset);
+        if (active) {
+            const auto* range=MeasureShotgunSlide(prog);
+            active=range && range->first>=0;
+            if (active) {
+                const float bounds[4]={float(range->first),float(range->last),0,0};
+                gl::Uniform4fv(ps.locSlideRange,1,bounds);
+                offset[3]=1;
+            }
+        }
+        if (!active) offset[0]=offset[1]=offset[2]=offset[3]=0;
+        if (active || ps.slideLive) gl::Uniform4fv(ps.locSlide,1,offset);
+        ps.slideLive=active;
     }
     if (!PathPossible()) return;
     if (ps.locBone == -2) {
