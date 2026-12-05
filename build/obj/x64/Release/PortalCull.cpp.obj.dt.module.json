@@ -1,0 +1,14 @@
+{
+    "version": 1,
+    "revision": 0,
+    "rules": [
+        {
+            "primary-output": "C:\\dev\\TombRaider456VR\\build\\obj\\x64\\Release\\PortalCull.obj",
+            "outputs": [
+                "C:\\dev\\TombRaider456VR\\build\\obj\\x64\\Release\\PortalCull.cpp.obj.dt.module.json",
+                "C:\\dev\\TombRaider456VR\\build\\obj\\x64\\Release\\PortalCull.cpp.obj.dt.d.json"
+            ],
+            "requires": []
+        }
+    ]
+}

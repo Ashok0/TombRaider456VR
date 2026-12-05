@@ -299,6 +299,8 @@ void LoadConfig(const wchar_t* ini) {
     g_cfg.hideScopeOverlay       = GetBool (L"HideScopeOverlay",       g_cfg.hideScopeOverlay,       ini);
     g_cfg.hideOpticsTint         = GetBool (L"HideOpticsTint",         g_cfg.hideOpticsTint,         ini);
     g_cfg.worldLaserSight        = GetBool (L"WorldLaserSight",        g_cfg.worldLaserSight,        ini);
+    g_cfg.bulletHoles            = GetBool (L"BulletHoles",            g_cfg.bulletHoles,            ini);
+    g_cfg.bulletHoleLimit        = std::clamp(GetInt(L"BulletHoleLimit", g_cfg.bulletHoleLimit, ini),1,256);
     g_cfg.gamepadMenuUsesBack = GetBool (L"GamepadMenuUsesBack", g_cfg.gamepadMenuUsesBack, ini);
     g_cfg.portalCulling       = GetBool (L"PortalCulling",      g_cfg.portalCulling,      ini);
     g_cfg.cullFovMarginDegrees = GetFloat(L"CullFovMarginDegrees", g_cfg.cullFovMarginDegrees, ini);

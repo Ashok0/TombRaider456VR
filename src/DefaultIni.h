@@ -627,6 +627,10 @@ HideOpticsTint=1
 ; Draw a red beam from a drawn weapon with a combined/built-in laser sight.
 ; Works without zoom; native scoped aim remains supported too.
 WorldLaserSight=1
+; Bullet holes where shots hit walls, floors and ceilings, in first or third
+; person. BulletHoleLimit (1-256) caps how many stay; the oldest goes first.
+BulletHoles=1
+BulletHoleLimit=64
 
 ; Hold R3 (right stick click) to turn the LEFT stick into a D-pad.
 ;

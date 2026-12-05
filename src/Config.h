@@ -514,6 +514,8 @@ struct Config {
     // notion of "currently zoomed" rather than a guess at one.
     bool  decoupledPitchZoomOff = true;
     bool  worldLaserSight = true; // native laser ray drawn in stereo world space
+    bool  bulletHoles = true;     // bullet holes where shots strike room geometry (TR4/5)
+    int   bulletHoleLimit = 64;   // oldest hole is replaced first (1..256)
 
     // Hold the head CENTRE at the game camera while looking through an optic, so
     // the LASER SIGHT hits what it points at. On by default.

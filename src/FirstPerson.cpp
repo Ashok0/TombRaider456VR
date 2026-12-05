@@ -32,6 +32,7 @@
 #include "LandingDip.h"
 #include "MotionGunInput.h"
 #include "PumpAction.h"
+#include "BulletDecals.h"
 #include "ShotgunSlide.h"
 #include "PhysicalHolster.h"
 #include "PistolAnimationBlend.h"
@@ -3678,6 +3679,7 @@ int32_t GetTargetOnLOSForCaller(uint64_t caller,PHD_VECTOR* source,PHD_VECTOR* d
             *reinterpret_cast<int16_t*>(g_headingItem+off::item_room),0};
         using Floor=void* (__cdecl*)(int32_t,int32_t,int32_t,int16_t*);
         reinterpret_cast<Floor>(g_boundBase+g_boundDll->getFloor)(start.x,start.y,start.z,&start.room);
+        BulletDecalShotSource(start.x,start.y,start.z);
         const auto endpoint=Add(gun.muzzle,motiongun::Scale(gun.direction,20000.f));
         ShotVector end{int32_t(std::lround(endpoint.x)),int32_t(std::lround(endpoint.y)),
             int32_t(std::lround(endpoint.z)),start.room,0};
@@ -3728,6 +3730,7 @@ int32_t GetTargetOnLOSForCaller(uint64_t caller,PHD_VECTOR* source,PHD_VECTOR* d
 
 int32_t __cdecl Detour_GetTargetOnLOS(PHD_VECTOR* source,PHD_VECTOR* dest,
                                      int32_t flags,int32_t mode) {
+    if (mode && source) BulletDecalShotSource(source->x,source->y,source->z);
     return GetTargetOnLOSForCaller(reinterpret_cast<uint64_t>(_ReturnAddress())-g_boundBase,
         source,dest,flags,mode);
 }

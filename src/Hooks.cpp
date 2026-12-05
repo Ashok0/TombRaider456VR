@@ -50,6 +50,7 @@
 #include "HKScope.h"
 #include "MirrorReflection.h"
 #include "WorldLaser.h"
+#include "BulletDecals.h"
 
 #include <cstring>
 #include <intrin.h>
@@ -2413,6 +2414,7 @@ bool BringUpVR() {
 void __cdecl Detour_ogl_present() {
     // Composite using this frame's poses before polling/advancing any state.
     MirrorReflectionPresent();
+    BulletDecalsPresent();
     HKScopePresent();
     WorldLaserPresent();
     ++g_frameIndex;
@@ -2776,6 +2778,7 @@ void RemoveHooks() {
     HKScopeShutdown();
     MirrorReflectionShutdown();
     WorldLaserShutdown();
+    BulletDecalsShutdown();
     GamepadShutdown();
     FirstPersonShutdown();
     OverlayShutdown();

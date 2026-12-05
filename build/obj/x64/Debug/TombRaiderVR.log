@@ -1,4 +1,43 @@
-﻿  Hooks.cpp
-  TombRaiderVR.vcxproj -> C:\dev\TombRaider456VR\build\x64\Debug\TombRaiderVR.dll
-  Deploying TombRaiderVR.dll to C:\Program Files (x86)\Steam\steamapps\common\Tomb Raider IV-VI Remastered\
-    Deployed. Settings in force: C:\Program Files (x86)\Steam\steamapps\common\Tomb Raider IV-VI Remastered\TombRaiderVR.ini
+﻿  Config.cpp
+  GL.cpp
+  Hooks.cpp
+  InlineHook.cpp
+  StereoRenderer.cpp
+  GameDll.cpp
+  PortalCull.cpp
+  Overlay.cpp
+  Sky.cpp
+  Gamepad.cpp
+  VRSystem.cpp
+  FirstPerson.cpp
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(136,36): error C2065: 'native': undeclared identifier (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(136,48): error C2059: syntax error: 'const' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(136,34): error C2143: syntax error: missing ';' before '{' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(136,34): error C2143: syntax error: missing ')' before ';' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(136,34): error C2447: '{': missing function header (old-style formal list?) (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(138,99): error C2059: syntax error: ',' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(136,34): error C2059: syntax error: ')' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(139,72): error C2143: syntax error: missing ';' before '{' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(139,72): error C2447: '{': missing function header (old-style formal list?) (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonIK.h(309,9): error C2064: term does not evaluate to a function taking 10 arguments (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(155,13): error C2064: term does not evaluate to a function taking 7 arguments (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(203,13): error C2064: term does not evaluate to a function taking 7 arguments (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(231,46): error C2065: 'native': undeclared identifier (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(231,58): error C2275: 'tr::motiongun::Vec': illegal use of this type as an expression (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\MotionGunMath.h(8): message : see declaration of 'tr::motiongun::Vec' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(231,62): error C2146: syntax error: missing ')' before identifier 'anchor' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(231,44): error C2143: syntax error: missing ';' before '{' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(231,44): error C2143: syntax error: missing ')' before ';' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(231,44): error C2447: '{': missing function header (old-style formal list?) (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(234,129): error C2059: syntax error: ',' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(231,44): error C2059: syntax error: ')' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(234,156): error C2143: syntax error: missing ';' before '{' (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(234,156): error C2447: '{': missing function header (old-style formal list?) (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(423,13): error C2064: term does not evaluate to a function taking 7 arguments (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPersonBodyIK.h(452,13): error C2064: term does not evaluate to a function taking 7 arguments (compiling source file src\FirstPerson.cpp)
+C:\dev\TombRaider456VR\src\FirstPerson.cpp(2470,30): error C2064: term does not evaluate to a function taking 17 arguments
+C:\dev\TombRaider456VR\src\FirstPerson.cpp(2551,40): warning C4456: declaration of 'r' hides previous local declaration
+C:\dev\TombRaider456VR\src\FirstPerson.cpp(2346,11): message : see declaration of 'r'
+C:\dev\TombRaider456VR\src\FirstPerson.cpp(2611,33): error C2064: term does not evaluate to a function taking 7 arguments
+C:\dev\TombRaider456VR\src\FirstPerson.cpp(2946,26): error C2064: term does not evaluate to a function taking 7 arguments
+C:\dev\TombRaider456VR\src\FirstPerson.cpp(3890,63): warning C4310: cast truncates constant value
