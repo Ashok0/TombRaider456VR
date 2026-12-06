@@ -18,6 +18,8 @@ void FirstPersonRecenter();
 void FirstPersonTrackingOriginChanged(float yawCorrection);
 void FirstPersonShutdown();
 bool FirstPersonActive();
+// Tracked grip position in world units (0 left, 1 right), first person only.
+bool FirstPersonTrackedHandWorld(int hand,float out[3]);
 bool FirstPersonPhysicalCrouch(bool allowed);
 // Consume Right Grip only while a nearby physical wall lever is grabbed.
 bool FirstPersonSwitchGrip(bool down, bool allowed);
@@ -29,6 +31,8 @@ bool FirstPersonShadowPass();
 bool FirstPersonNativeMirrorDrawing();
 // Raised joint, depressed joint and brightness; zero outside the touched keypad draw.
 bool FirstPersonKeypadLight(float out[4]);
+// Wet sheen per HD palette slot (36) while Lara's own body draws.
+bool FirstPersonWetSkin(float out[36]);
 // Unmasked palette only within Lara's first-person body draw.
 const float* FirstPersonBodyPalette(uint64_t& mask,int& count);
 // Complete eye-view palette, including unarmed IK; physics uses the native capture above.

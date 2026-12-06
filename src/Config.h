@@ -515,6 +515,10 @@ struct Config {
     bool  decoupledPitchZoomOff = true;
     bool  worldLaserSight = true; // native laser ray drawn in stereo world space
     bool  bulletHoles = true;     // bullet holes where shots strike room geometry (TR4/5)
+    bool  wetDrips = true;          // Lara drips after leaving the water (TR4/TR5)
+    float wetDripSeconds = 30.f;    // how long until she is dry
+    float wetDripAmount = 1.f;      // drip rate multiplier, 0..4
+    float wetSkin = 1.f;            // wet sheen strength while drying, 0..2
     int   bulletHoleLimit = 64;   // oldest hole is replaced first (1..256)
     bool  headRelativeAudio = true; // sounds pan with the headset; Lara's gunshots come from the tracked gun
     int   gunshotVolume = 200;      // Lara's gunshots, percent of the game's level (100..400; capped at max volume)

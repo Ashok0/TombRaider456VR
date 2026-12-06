@@ -11,6 +11,7 @@
 #include "MirrorReflection.h"
 #include "MirrorReflectionShader.h"
 #include "KeypadLightShader.h"
+#include "WetSkinShader.h"
 #include "WristCap.h"
 #include "GameDll.h"
 
@@ -59,6 +60,7 @@ int  g_patched  = 0;   // patched and passed the test compile
 int  g_rejected = 0;   // patched but failed to compile -- original sent instead
 bool g_summaryLogged = false;
 int g_handPatched = 0;
+int g_wetPatched = 0;
 
 // --- the patch ---------------------------------------------------------------
 //
@@ -284,6 +286,17 @@ void __fastcall Detour_shader_init(Shader* shader, int fvf,
             } else Log("body clearance: shader rejected; retaining previous shader");
         }
     }
+    std::string wetVs,wetFs;
+    if(c.enabled && c.wetSkin>0 && useVs && useFs) {
+        wetVs=useVs;wetFs=useFs;
+        if(wetskin::Patch(wetVs,wetFs)) {
+            gl::Load();
+            if(gl::LoadedShaderApi() && HandPairLinks(wetVs,wetFs)) {
+                useVs=wetVs.c_str();useFs=wetFs.c_str();
+                if(++g_wetPatched==1) Log("wetskin: wet sheen added to Lara's body shader");
+            } else Log("wetskin: shader rejected; retaining previous shader");
+        }
+    }
     original(shader, fvf, useVs, useFs);
 
     // shader_init just gave this Shader a fresh program. If the name is being
@@ -303,6 +316,8 @@ struct ProgramState {
     bool clearanceLive=false;
     GLint locKeypad=-2;
     bool keypadLive=false;
+    GLint locWet=-2;
+    bool wetLive=false;
     GLint locMirror=-2;
     bool mirrorLive=false;
     GLint locBodyMask=-2, locJoints=-2, locWristSeams=-2;
@@ -1169,6 +1184,12 @@ void BoneSkinAfterValidate() {
         float light[4]{};const bool active=FirstPersonKeypadLight(light);
         if(active || ps.keypadLive) gl::Uniform4fv(ps.locKeypad,1,light);
         ps.keypadLive=active;
+    }
+    if(ps.locWet==-2) ps.locWet=gl::GetUniformLocation(prog,"uWetSkin");
+    if(ps.locWet>=0) {
+        float wet[36]{};const bool active=FirstPersonWetSkin(wet);
+        if(active || ps.wetLive) gl::Uniform4fv(ps.locWet,9,wet);
+        ps.wetLive=active;
     }
     if(ps.locMirror==-2) ps.locMirror=gl::GetUniformLocation(prog,"uMirrorObserver");
     if(ps.locMirror>=0 && (MirrorReflectionCapturing() || ps.mirrorLive)) {

@@ -631,6 +631,15 @@ WorldLaserSight=1
 ; person. BulletHoleLimit (1-256) caps how many stay; the oldest goes first.
 BulletHoles=1
 BulletHoleLimit=64
+; After Lara leaves the water she stays wet and drips from wherever she was
+; under water, drying over WetDripSeconds. WetDripAmount scales the drip rate
+; (0-4). In first person, hand drips follow your controllers.
+WetDrips=1
+WetDripSeconds=30
+WetDripAmount=1.0
+; WetSkin: strength of the wet sheen on her skin and clothes while she dries
+; (0 off, 1 normal, up to 2). Takes effect after restarting the game.
+WetSkin=1.0
 ; Sounds pan with your head instead of the game camera. In first person,
 ; gunshots come from the gun that fired and Lara's other sounds from in front
 ; of you.

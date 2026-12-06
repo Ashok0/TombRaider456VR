@@ -4,6 +4,7 @@
 #include "HKScopeMath.h"
 #include "MirrorReflection.h"
 #include "MirrorReflectionMath.h"
+#include "WetDrips.h"
 #include "Config.h"
 #include "Engine.h"
 #include "GameDll.h"
@@ -253,6 +254,8 @@ locomotion::Vec g_ladderTorsoOffset{};
 float g_lastBodyYaw=0;
 int g_headingLevel=-1;
 bool g_bodySkinScope=false, g_bodySkinReady=false;
+// Lara's item while DrawCreatureHD draws her, in every view and mode.
+const uint8_t* g_wetSkinItem=nullptr;
 bool g_bodyWristSeamScope=false;
 int g_floatingHand=-1;
 bool g_sealedHandScope=false,g_sealedHandReady=false;
@@ -336,6 +339,11 @@ int g_sidearmAnimationWeapon=0;
 firstperson::BodyVisibilityRecovery g_bodyVisibility;
 firstperson::AutoBodyCalibration g_autoBodyCalibration;
 int g_bodySizeObject=-1;
+// The last confirmed fit. Re-entering first person draws with it at once
+// (provisional) until the delayed standing calibration replaces it.
+firstperson::BodySizeCalibration g_bodySizePrevious;
+int g_bodySizePreviousObject=-1;
+bool g_bodySizeProvisional=false;
 firstperson::RoomscaleFollower g_roomscaleFollower;
 firstperson::HeightCrouch g_heightCrouch;
 LARGE_INTEGER g_roomscaleFollowTime{};
@@ -360,7 +368,10 @@ void ResetBodyFollower(bool preserveFit=false) {
     g_pistolRoll={};
     g_pistolArmPose.valid=false;
     g_bodyFollower.Reset();g_roomscaleFollower={};g_roomscaleFollowTime={};
-    if(!preserveFit) { g_bodySize.Reset();g_bodySizeObject=-1; }
+    if(!preserveFit) {
+        if(g_bodySize.valid && !g_bodySizeProvisional) { g_bodySizePrevious=g_bodySize;g_bodySizePreviousObject=g_bodySizeObject; }
+        g_bodySize.Reset();g_bodySizeObject=-1;g_bodySizeProvisional=false;
+    }
     g_torsoPose.Reset();
     g_groundGait.Reset();g_groundGaitObject=-1;
     g_jumpLanding.Reset();g_landingDip.Reset();g_jumpBodyReference.Reset();g_jumpBodyObject=-1;
@@ -2419,16 +2430,24 @@ bool ApplyFullBodyIK(uint8_t* item,float* joints,int count) {
         if(joint==14 && g_bodyFollower.valid) {
             if(mainBody && (g_bodySizeObject!=object ||
                (g_bodySize.valid && std::fabs(g_bodySize.units-scale)>.01f))) {
-                g_bodySize.Reset();g_bodySizeObject=object;g_groundTorso.Reset();
+                g_bodySize.Reset();g_bodySizeObject=object;g_groundTorso.Reset();g_bodySizeProvisional=false;
             }
+            // Until this session's fit lands, draw with the previous fit for
+            // the same model and world scale instead of native size.
+            if(mainBody && !g_bodySize.valid && g_bodySizePrevious.valid &&
+               g_bodySizePreviousObject==object && std::fabs(g_bodySizePrevious.units-scale)<=.01f) {
+                g_bodySize=g_bodySizePrevious;g_bodySizeProvisional=true;
+            }
+            firstperson::BodySizeCalibration fresh;
             // Remove only physical height displacement from the eye. The
             // comfortable scene-camera height stays fixed during calibration.
-            if(Cfg().firstPersonBodyScale==0 && !g_bodySize.valid && mainBody && state==2 &&
+            if(Cfg().firstPersonBodyScale==0 && (!g_bodySize.valid || g_bodySizeProvisional) && mainBody && state==2 &&
                !g_autoBodyCalibration.pending && !g_mountBodyTransition.active && !g_mountEyeTransition.active &&
                CanTurnBody(item) && !UseLandingCamera(item) && !g_stanceEye.transition &&
                std::fabs(VR().FirstPersonHeightDrop())<.06f &&
-               g_bodySize.Capture(native,anchorInPalette,
+               fresh.Capture(native,anchorInPalette,
                    anchorInPalette.y+headDelta.y-VR().FirstPersonVerticalOffset()*scale,scale)) {
+                g_bodySize=fresh;g_bodySizeProvisional=false;
                 g_torsoPose.Reset();g_groundTorso.Reset();
                 LogF("firstperson: standing body scale=%.3f (eye/floor fit; fixed until recenter or model change)",g_bodySize.factor);
             }
@@ -4917,6 +4936,13 @@ void UpdateLocomotion(PHD_3DPOS& pose) {
         g_dragPrevious = g_dragCurrent = g_dragShown = {};
         g_bodyTime = {};
         ResetPhysicalFlareThrow(); VR().RecenterFirstPersonHead();
+        // First person just engaged or resumed (view toggle, water exit, any
+        // camera interruption). This frame's eye may still be easing in from
+        // the chase camera and the player may not be upright: fitting Lara's
+        // size or standing height now can make her a giant with the camera
+        // at her chest. Use the same delayed standing calibration as a level
+        // load: stand still, head level, then height and body size are fitted.
+        g_autoBodyCalibration.pending=true;g_autoBodyCalibration.waiting=false;
     }
     g_previousBody = body;
     // One shared heading for this rendered camera, body following, culling,
@@ -5573,9 +5599,18 @@ void __cdecl Detour_CrouchDraw(uint8_t* item,int32_t drawType) {
     }
 }
 
+struct WetSkinScope {
+    const uint8_t* saved;
+    explicit WetSkinScope(const uint8_t* item):saved(g_wetSkinItem) {
+        g_wetSkinItem=item && g_boundDll && g_boundBase && item==*Ptr<uint8_t*>(g_boundDll->laraItem) ? item : nullptr;
+    }
+    ~WetSkinScope() { g_wetSkinItem=saved; }
+};
+
 void __cdecl Detour_DrawCreatureHD(uint8_t* item, int32_t useMeshBits,
                                    int32_t renderPass) {
     const KeypadMeshScope keypadMesh(item,useMeshBits);
+    const WetSkinScope wetSkin(item);
     if(RenderingLaraReflection() && !DrawingNativeShadow() && g_boundDll && item &&
        item==*Ptr<uint8_t*>(g_boundDll->laraItem)) {
         // Retain native per-mesh masks (outfit/face/hands) but bypass the
@@ -6669,8 +6704,37 @@ unsigned FirstPersonHolsterGrips(bool left,bool right,bool leftValid,bool rightV
 }
 
 bool FirstPersonKeypadLight(float out[4]) { return KeypadLight(out,GetTickCount64()); }
+bool FirstPersonWetSkin(float out[36]) {
+    std::fill(out,out+36,0.f);
+    if(!g_wetSkinItem || DrawingNativeShadow() || !g_boundDll || !g_boundBase) return false;
+    float levels[15]{};
+    if(!WetSkinLevels(levels)) return false;
+    const int object=*reinterpret_cast<const int16_t*>(g_wetSkinItem+off::item_object);
+    if(object<0) return false;
+    const auto* geom=Ptr<uint8_t>(g_boundDll->objects)+object*off::object_stride+off::object_geom;
+    const int bones=*reinterpret_cast<const int32_t*>(geom+28);
+    const auto* mapping=bones>0 ? *reinterpret_cast<const int32_t* const*>(geom+48) : nullptr;
+    if(bones>0 && !mapping) return false;
+    const int count=std::min(bones>0 ? bones : 15,36);
+    bool any=false;
+    for(int i=0;i<count;++i) {
+        const int mesh=mapping ? mapping[i] : i;
+        if(mesh>=0 && mesh<15) { out[i]=levels[mesh];any|=out[i]>0; }
+    }
+    return any;
+}
 bool FirstPersonActive() {
     return g_active;
+}
+
+// World position of a tracked controller's grip (0 left, 1 right) while the
+// first-person body draws its hands from the controllers; false otherwise.
+bool FirstPersonTrackedHandWorld(int hand,float out[3]) {
+    if(!g_active || !g_scenePoseValid || ControllerTrackingBlockedReason()) return false;
+    motiongun::Frame wrist{};GunBasis controller{};
+    if(!TrackedControllerWrist(hand,wrist,controller)) return false;
+    out[0]=wrist.origin.x;out[1]=wrist.origin.y;out[2]=wrist.origin.z;
+    return std::isfinite(out[0]) && std::isfinite(out[1]) && std::isfinite(out[2]);
 }
 
 bool FirstPersonPhysicalCrouch(bool allowed) {

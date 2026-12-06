@@ -663,7 +663,12 @@ void VRSystem::RecenterFirstPersonHead() {
         std::clamp(Cfg().firstPersonRoomscaleNeckMetres, 0.0f, 0.4f));
     m_firstPersonNeutralNeck[0] = pivot.x;
     m_firstPersonNeutralNeck[1] = pivot.z;
-    m_firstPersonNeutralEyeNeckY=.08f*m_rawHeadPose.m[1][1]-.12f*m_rawHeadPose.m[1][2];
+    // Every standing-height capture is levelled to a straight-ahead gaze, as
+    // the System button does: a capture taken while looking down would store
+    // a head ~15 cm low as "standing".
+    const float eyeNeckY=.08f*m_rawHeadPose.m[1][1]-.12f*m_rawHeadPose.m[1][2];
+    m_firstPersonNeutral[1]+=kLevelEyeNeckY-eyeNeckY;
+    m_firstPersonNeutralEyeNeckY=kLevelEyeNeckY;
     LogF("firstperson: headset neutral=(%.3f,%.3f,%.3f)m",
          m_firstPersonNeutral[0], m_firstPersonNeutral[1], m_firstPersonNeutral[2]);
 }

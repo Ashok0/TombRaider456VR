@@ -49,6 +49,7 @@
 #include "FirstPerson.h"
 #include "HKScope.h"
 #include "MirrorReflection.h"
+#include "WetDrips.h"
 #include "WorldLaser.h"
 #include "BulletDecals.h"
 #include "HeadAudio.h"
@@ -2415,6 +2416,7 @@ bool BringUpVR() {
 void __cdecl Detour_ogl_present() {
     // Composite using this frame's poses before polling/advancing any state.
     MirrorReflectionPresent();
+    WetDripsPresent();
     BulletDecalsPresent();
     HeadAudioUpdate();
     HKScopePresent();
@@ -2779,6 +2781,7 @@ void RemoveHooks() {
     TR4EffectsShutdown();
     HKScopeShutdown();
     MirrorReflectionShutdown();
+    WetDripsShutdown();
     WorldLaserShutdown();
     BulletDecalsShutdown();
     HeadAudioShutdown();
