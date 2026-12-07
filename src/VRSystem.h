@@ -128,7 +128,11 @@ public:
     float HeadYawRadians() const;
     float HeadPitchRadians() const;
     // Capture a position neutral immediately, without changing tracked rotation.
-    void RecenterFirstPersonHead();
+    // measureHeight: take standing eye height from the head now. Otherwise the
+    // last measured standing height is kept (view toggles, resumes, level
+    // loads), so a capture in a stooped/tilted posture cannot shrink or
+    // enlarge Lara. Only verified-standing or explicit recenters measure.
+    void RecenterFirstPersonHead(bool measureHeight=false);
     // FP -> chase camera handoff: start third-person translation at the
     // current physical position, including views already sampled this frame.
     void RecenterThirdPersonHead();
@@ -197,6 +201,8 @@ private:
     float m_firstPersonNeutral[3] = {};
     float m_firstPersonNeutralNeck[2] = {};
     float m_firstPersonNeutralEyeNeckY = .08f;
+    float m_standingNeutralY = 0;
+    bool m_standingNeutralValid = false;
     bool m_firstPersonNeutralValid = false;
     float m_thirdPersonNeutral[3] = {};
     bool m_thirdPersonNeutralValid = false;

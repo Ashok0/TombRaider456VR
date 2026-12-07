@@ -638,9 +638,13 @@ void VRSystem::ApplyRuntimeRecenter() {
             const float eyeNeckY=.08f*m_rawHeadPose.m[1][1]-.12f*m_rawHeadPose.m[1][2];
             m_firstPersonNeutral[1]=m_rawHeadPose.m[1][3]+(kLevelEyeNeckY-eyeNeckY);
             m_firstPersonNeutralEyeNeckY=kLevelEyeNeckY;
+            m_standingNeutralY=m_firstPersonNeutral[1];m_standingNeutralValid=true;
         }
-        LogF("vr: runtime System origin rebased; standing height recalibrated, neutralY=%.3fm head drop=%.3fm",
+        LogF("vr: runtime System origin rebased; standing height estimated, neutralY=%.3fm head drop=%.3fm",
             m_firstPersonNeutral[1],FirstPersonHeightDrop());
+        // The press pose is usually bent over the controller; the levelled
+        // estimate cannot know how far. Measure again once standing upright.
+        FirstPersonRequestStandingCalibration("System button");
     } else {
         m_recentreRequested=true;
         if(CurrentGame()==0 || CurrentGame()==1) RecenterThirdPersonHead();
@@ -654,7 +658,7 @@ float VRSystem::HeadPitchRadians() const {
     return -std::asin(std::clamp(m_headFromTracking.r[2][1], -1.0f, 1.0f));
 }
 
-void VRSystem::RecenterFirstPersonHead() {
+void VRSystem::RecenterFirstPersonHead(bool measureHeight) {
     m_firstPersonNeutralValid = m_poseValid;
     if (!m_poseValid) return;
     for (int i = 0; i < 3; ++i)
@@ -669,8 +673,11 @@ void VRSystem::RecenterFirstPersonHead() {
     const float eyeNeckY=.08f*m_rawHeadPose.m[1][1]-.12f*m_rawHeadPose.m[1][2];
     m_firstPersonNeutral[1]+=kLevelEyeNeckY-eyeNeckY;
     m_firstPersonNeutralEyeNeckY=kLevelEyeNeckY;
-    LogF("firstperson: headset neutral=(%.3f,%.3f,%.3f)m",
-         m_firstPersonNeutral[0], m_firstPersonNeutral[1], m_firstPersonNeutral[2]);
+    if(measureHeight) { m_standingNeutralY=m_firstPersonNeutral[1];m_standingNeutralValid=true; }
+    else if(m_standingNeutralValid) m_firstPersonNeutral[1]=m_standingNeutralY;
+    LogF("firstperson: headset neutral=(%.3f,%.3f,%.3f)m height %s",
+         m_firstPersonNeutral[0], m_firstPersonNeutral[1], m_firstPersonNeutral[2],
+         measureHeight ? "measured" : m_standingNeutralValid ? "kept" : "provisional");
 }
 
 void VRSystem::RecenterThirdPersonHead() {
@@ -814,7 +821,7 @@ float VRSystem::FirstPersonPostureDrop() const {
 void VRSystem::RecentreOffset() {
     WorldInventoryRecenter();
     m_recentreRequested = true;
-    if (FirstPersonActive()) FirstPersonRecenter();
+    if (FirstPersonActive()) FirstPersonRecenter(true);
     else if (CurrentGame()==0 || CurrentGame()==1) RecenterThirdPersonHead();
 }
 

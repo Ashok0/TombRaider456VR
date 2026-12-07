@@ -13,7 +13,10 @@ void FirstPersonUpdate();
 // Force Modern Controls while FP is active; restore the entry mode on exit.
 void FirstPersonControlModeUpdate();
 void FirstPersonToggle();
-void FirstPersonRecenter();
+void FirstPersonRecenter(bool measureHeight=false);
+// Measure standing height/body size again once Lara stands still with the
+// player's head level (System button, stale height). Logs the reason.
+void FirstPersonRequestStandingCalibration(const char* why);
 // Runtime System recenter changed the tracking basis; preserve world heading.
 void FirstPersonTrackingOriginChanged(float yawCorrection);
 void FirstPersonShutdown();

@@ -2212,7 +2212,14 @@ bool FitNativeLandingBody(uint8_t* item,float* joints,int count) {
         g_bodySize.valid && g_bodySizeObject==object && std::fabs(g_bodySize.units-LiveWorldUnitsPerMetre())<.01f ? g_bodySize.factor : 1.f;
     const Vec pivot{hip.origin.x,std::max(left.origin.y,right.origin.y),hip.origin.z};
     const auto offset=BodyMeshOffset(item);
-    Frame change{firstperson::IdentityBasis(),Add(Scale(pivot,1-size),{offset.x,0,offset.z})};
+    // Keep the facing the body had in the air and will have standing (the
+    // view/controller yaw), not Lara's native heading, which can lag the view
+    // and leave the landing mesh slanted. The pose itself stays native.
+    const float facing=Wrap(g_headingBase+(g_controllerBodyAnchor.valid ? g_controllerBodyAnchor.yaw : VR().HeadYawRadians()));
+    const float turn=Wrap(facing-Radians(reinterpret_cast<const PHD_3DPOS*>(item+off::item_pos)->y_rot));
+    const float tc=std::cos(turn),ts=std::sin(turn);
+    const Basis yaw{{{tc,0,ts},{0,1,0},{-ts,0,tc}}};
+    Frame change{yaw,Add(Sub(pivot,Transform(yaw,Scale(pivot,size))),Transform(yaw,Vec{offset.x,0,offset.z}))};
     for(auto& row:change.basis.r) for(auto& value:row) value*=size;
     float result[33*12]{};
     for(int j=0;j<count;++j) {
@@ -4949,7 +4956,7 @@ void UpdateLocomotion(PHD_3DPOS& pose) {
         // size or standing height now can make her a giant with the camera
         // at her chest. Use the same delayed standing calibration as a level
         // load: stand still, head level, then height and body size are fitted.
-        g_autoBodyCalibration.pending=true;g_autoBodyCalibration.waiting=false;
+        FirstPersonRequestStandingCalibration("first person engaged/resumed");
     }
     g_previousBody = body;
     // One shared heading for this rendered camera, body following, culling,
@@ -5869,6 +5876,26 @@ void UpdateSceneCamera(PHD_3DPOS& pose) {
         *reinterpret_cast<const int16_t*>(item+off::item_anim_state)==2 && CanTurnBody(item) &&
         !UseLandingCamera(item) && !g_mountBodyTransition.active && !g_mountEyeTransition.active &&
         !g_stanceEye.transition && VR().HeadPose(calibrationHead);
+    {
+        // A level head held 10 cm+ above the measured standing height for half
+        // a second (runtime origin shift, player stood up) means that height
+        // is stale: measure it again from a verified standing pose.
+        static double highSince=-1;
+        const bool high=standing && !g_autoBodyCalibration.pending && std::fabs(calibrationHead.m[1][2])<.35f &&
+            VR().FirstPersonHeightDrop()<-.10f;
+        if(!high) highSince=-1;
+        else if(highSince<0 || TurnTime()<highSince) highSince=TurnTime();
+        else if(TurnTime()-highSince>.5) { highSince=-1;FirstPersonRequestStandingCalibration("head 10cm+ above standing height"); }
+        static double nextWaitLog=0;
+        if(!g_autoBodyCalibration.pending) nextWaitLog=TurnTime()+2;
+        else if(TurnTime()>=nextWaitLog) {
+            nextWaitLog=TurnTime()+2;
+            LogF("firstperson: standing calibration waiting: standing=%d state=%d ground-eye=%d mount=%d stance=%d landing=%d head-pitch-y=%.2f drop=%.3fm",
+                int(standing),item ? int(*reinterpret_cast<const int16_t*>(item+off::item_anim_state)) : -1,int(g_groundEye.valid),
+                int(g_mountBodyTransition.active),int(g_stanceEye.transition),item ? int(UseLandingCamera(item)) : 0,
+                -calibrationHead.m[1][2],VR().FirstPersonHeightDrop());
+        }
+    }
     if(g_autoBodyCalibration.Ready(standing,{calibrationHead.m[0][3],calibrationHead.m[1][3],calibrationHead.m[2][3]},TurnTime(),
         {-calibrationHead.m[0][2],-calibrationHead.m[1][2],calibrationHead.m[2][2]})) {
         // This delayed startup/transition calibration may finish after the
@@ -5878,7 +5905,7 @@ void UpdateSceneCamera(PHD_3DPOS& pose) {
         locomotion::Vec horizontal{};VR().FirstPersonViewOffset(horizontal.x,horizontal.z);
         const auto bodyAnchor=g_controllerBodyAnchor;
         const auto dragPrevious=g_dragPrevious,dragCurrent=g_dragCurrent,dragShown=g_dragShown;
-        FirstPersonRecenter();
+        FirstPersonRecenter(true);g_stanceEye.Reset();
         VR().ConsumeHeadFloorOffset(-horizontal.x,-horizontal.z);
         g_controllerBodyAnchor=bodyAnchor;
         g_dragPrevious=dragPrevious;g_dragCurrent=dragCurrent;g_dragShown=dragShown;
@@ -6490,7 +6517,7 @@ void FirstPersonUpdate() {
     static bool recenterHeld = false;
     const bool recenterDown = Cfg().firstPersonRecenterKey &&
         (GetAsyncKeyState(Cfg().firstPersonRecenterKey) & 0x8000) != 0;
-    if (recenterDown && !recenterHeld && FirstPersonActive()) FirstPersonRecenter();
+    if (recenterDown && !recenterHeld && FirstPersonActive()) FirstPersonRecenter(true);
     recenterHeld = recenterDown;
     if (!g_runtimeInitialized) {
         g_runtimeInitialized = true;
@@ -6524,10 +6551,11 @@ void FirstPersonUpdate() {
          (*dll).name, Cfg().firstPersonJoint);
 }
 
-void FirstPersonRecenter() {
+void FirstPersonRecenter(bool measureHeight) {
     ResetPhysicalFlareThrow();
     ResetPhysicalCrowbar();
-    g_autoBodyCalibration.pending=g_autoBodyCalibration.waiting=false;
+    // Only a measured recenter replaces a pending standing calibration.
+    if(measureHeight) g_autoBodyCalibration.pending=g_autoBodyCalibration.waiting=false;
     // A new tracking origin does not change Lara's proportions or the upright
     // torso reference. Re-fitting from the first transient/tilted draw after
     // System recenter is different from the stable new-game calibration.
@@ -6548,9 +6576,14 @@ void FirstPersonRecenter() {
     g_turnTrace={};
     g_rootMotion.Reset();
     g_cameraMotionTrace = {};
-    VR().RecenterFirstPersonHead();
+    VR().RecenterFirstPersonHead(measureHeight);
     g_dragPrevious = g_dragCurrent = g_dragShown = {};
     Log("firstperson: head position and height recalibrated; shared controller neutral; world heading preserved");
+}
+
+void FirstPersonRequestStandingCalibration(const char* why) {
+    if(!g_autoBodyCalibration.pending) LogF("firstperson: standing calibration requested (%s)",why);
+    g_autoBodyCalibration.pending=true;g_autoBodyCalibration.waiting=false;
 }
 
 void FirstPersonTrackingOriginChanged(float yawCorrection) {
