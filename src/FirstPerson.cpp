@@ -1023,8 +1023,14 @@ bool CanSteerMonkeyBars(const uint8_t* item) {
         (*Ptr<uint32_t>(g_boundDll->lara+off::lara_movement_flags)&0x40)!=0;
 }
 
+// With a weapon in hand every landing is canned: native body, camera and arms.
+bool LandingWithGunsDrawn() {
+    if(!g_boundDll || !g_boundBase) return false;
+    const int status=*Ptr<int16_t>(g_boundDll->lara+2);
+    return status>=2 && status<=4;
+}
 bool OrdinaryJumpLanding(const uint8_t* item) {
-    return g_active && Cfg().firstPersonMovementStabilization && g_groundEye.valid &&
+    return g_active && Cfg().firstPersonMovementStabilization && g_groundEye.valid && !LandingWithGunsDrawn() &&
         g_jumpLanding.owner==item && g_jumpLanding.level==AppState(drva::app_off::level) &&
         g_jumpLanding.ordinary && item && CanTurnBody(item) &&
         locomotion::IsLandingAnimation(g_boundDll->game,
@@ -3866,7 +3872,8 @@ void __cdecl Detour_AimWeapon(void* weapon, uint8_t* arm) {
         *reinterpret_cast<int16_t*>(arm + off::arm_z_rot) = 0;
         return;
     }
-    if (!Cfg().firstPersonHeadAim) return;
+    // Canned landings keep the native arm animation, not the head direction.
+    if (!Cfg().firstPersonHeadAim || NativeLandingAnimation(item)) return;
     if (Cfg().firstPersonMotionGuns && !g_headAimFallbacks[hand]++)
         ReportMotionState("head-aim-fallback");
     const auto& pos = *reinterpret_cast<const PHD_3DPOS*>(item + off::item_pos);
