@@ -5865,7 +5865,10 @@ void UpdateSceneCamera(PHD_3DPOS& pose) {
     }
     FirstPersonControlModeUpdate();
     if (!g_active) { g_stanceEye.Reset();g_gripEye.Reset();ResetBodyFollower();g_bodyVisibility={}; }
-    if (wasActive && !g_active) VR().RecenterThirdPersonHead();
+    // Physical turning in first person turns Lara, not the chase camera's
+    // forward. Handing over to a chase/scripted camera (water, cutscenes)
+    // re-levels the shared yaw like the System button, so Lara stays in view.
+    if (wasActive && !g_active) VR().RecenterView();
     const auto* item = g_boundDll && g_boundBase
         ? *Ptr<uint8_t*>(g_boundDll->laraItem) : nullptr;
     UpdateGroundJumpCameraContext(item);
@@ -5876,18 +5879,19 @@ void UpdateSceneCamera(PHD_3DPOS& pose) {
         *reinterpret_cast<const int16_t*>(item+off::item_anim_state)==2 && CanTurnBody(item) &&
         !UseLandingCamera(item) && !g_mountBodyTransition.active && !g_mountEyeTransition.active &&
         !g_stanceEye.transition && VR().HeadPose(calibrationHead);
+    bool calibrateNow=false;
     {
         // A level head held 10 cm+ above the measured standing height for half
         // a second (runtime origin shift, player stood up) means that height
         // is stale: measure it again from a verified standing pose.
         static double highSince=-1;
-        const bool high=standing && !g_autoBodyCalibration.pending && std::fabs(calibrationHead.m[1][2])<.35f &&
+        const bool high=standing && std::fabs(calibrationHead.m[1][2])<.35f &&
             VR().FirstPersonHeightDrop()<-.10f;
         if(!high) highSince=-1;
         else if(highSince<0 || TurnTime()<highSince) highSince=TurnTime();
-        else if(TurnTime()-highSince>.5) { highSince=-1;FirstPersonRequestStandingCalibration("head 10cm+ above standing height"); }
+        else if(TurnTime()-highSince>.5) { highSince=-1;calibrateNow=true;Log("firstperson: head 10cm+ above standing height (tracking origin drift?); recalibrating now"); }
         static double nextWaitLog=0;
-        if(!g_autoBodyCalibration.pending) nextWaitLog=TurnTime()+2;
+        if(!g_autoBodyCalibration.pending || !g_active) nextWaitLog=TurnTime()+2;
         else if(TurnTime()>=nextWaitLog) {
             nextWaitLog=TurnTime()+2;
             LogF("firstperson: standing calibration waiting: standing=%d state=%d ground-eye=%d mount=%d stance=%d landing=%d head-pitch-y=%.2f drop=%.3fm",
@@ -5896,7 +5900,7 @@ void UpdateSceneCamera(PHD_3DPOS& pose) {
                 -calibrationHead.m[1][2],VR().FirstPersonHeightDrop());
         }
     }
-    if(g_autoBodyCalibration.Ready(standing,{calibrationHead.m[0][3],calibrationHead.m[1][3],calibrationHead.m[2][3]},TurnTime(),
+    if(calibrateNow || g_autoBodyCalibration.Ready(standing,{calibrationHead.m[0][3],calibrationHead.m[1][3],calibrationHead.m[2][3]},TurnTime(),
         {-calibrationHead.m[0][2],-calibrationHead.m[1][2],calibrationHead.m[2][2]})) {
         // This delayed startup/transition calibration may finish after the
         // player has walked and turned. Refit standing height without moving
