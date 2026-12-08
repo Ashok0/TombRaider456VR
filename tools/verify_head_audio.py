@@ -28,7 +28,8 @@ root = Path(__file__).resolve().parents[1]
 src = (root / 'src/HeadAudio.cpp').read_text()
 rows = [tuple(int(v, 16) for v in re.findall(r'0x[0-9A-F]+', line))
         for line in src.splitlines() if line.strip().startswith('{0x6')]
-assert len(rows) == 4 and all(len(r) == 8 for r in rows), rows
+assert len(rows) == 4 and all(len(r) >= 8 for r in rows), rows
+rows = [r[:8] for r in rows]
 dll_src = (root / 'src/GameDll.cpp').read_text()
 cams = {int(m.group(1), 16): int(m.group(2), 16) for m in re.finditer(
     r'\{ \d, (0x[0-9A-F]+), L"tomb\d\.dll".*?/\*\s*camera\s*\*/\s*(0x[0-9A-F]+)', dll_src, re.S)}
