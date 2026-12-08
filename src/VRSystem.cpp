@@ -634,12 +634,14 @@ void VRSystem::ApplyRuntimeRecenter() {
         // is levelled to a straight-ahead gaze with the same eye-to-neck arc
         // FirstPersonPostureDrop uses, so the posture drop is zero right after
         // the press whatever the head's pitch.
-        if(m_firstPersonNeutralValid) {
+        // Looking down, keep the previous standing height (see
+        // RecenterFirstPersonHead); the calibration requested below measures it.
+        if(m_firstPersonNeutralValid && (std::fabs(m_rawHeadPose.m[1][2])<.17f || !m_standingNeutralValid)) {
             const float eyeNeckY=.08f*m_rawHeadPose.m[1][1]-.12f*m_rawHeadPose.m[1][2];
             m_firstPersonNeutral[1]=m_rawHeadPose.m[1][3]+(kLevelEyeNeckY-eyeNeckY);
             m_firstPersonNeutralEyeNeckY=kLevelEyeNeckY;
             m_standingNeutralY=m_firstPersonNeutral[1];m_standingNeutralValid=true;
-        }
+        } else if(m_firstPersonNeutralValid) m_firstPersonNeutral[1]=m_standingNeutralY;
         LogF("vr: runtime System origin rebased; standing height estimated, neutralY=%.3fm head drop=%.3fm",
             m_firstPersonNeutral[1],FirstPersonHeightDrop());
         // The press pose is usually bent over the controller; the levelled
@@ -673,6 +675,15 @@ void VRSystem::RecenterFirstPersonHead(bool measureHeight) {
     const float eyeNeckY=.08f*m_rawHeadPose.m[1][1]-.12f*m_rawHeadPose.m[1][2];
     m_firstPersonNeutral[1]+=kLevelEyeNeckY-eyeNeckY;
     m_firstPersonNeutralEyeNeckY=kLevelEyeNeckY;
+    // A height measured while looking down is never stored as standing
+    // (same ~10 degree gate as firstperson::kLevelGaze): keep the previous
+    // standing height, or this levelled estimate if there is none yet, and
+    // let the automatic calibration measure it from a level gaze instead.
+    const bool levelGaze=std::fabs(m_rawHeadPose.m[1][2])<.17f;
+    if(measureHeight && !levelGaze) {
+        measureHeight=false;
+        if(FirstPersonActive()) FirstPersonRequestStandingCalibration("height taken looking down");
+    }
     if(measureHeight) { m_standingNeutralY=m_firstPersonNeutral[1];m_standingNeutralValid=true; }
     else if(m_standingNeutralValid) m_firstPersonNeutral[1]=m_standingNeutralY;
     LogF("firstperson: headset neutral=(%.3f,%.3f,%.3f)m height %s",
