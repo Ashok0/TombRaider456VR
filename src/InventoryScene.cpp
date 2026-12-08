@@ -13,16 +13,17 @@ namespace inventoryscene {
 struct Build {
     uint32_t timestamp, background, rooms, flush, app;
     uint8_t roomsHome;
+    uint32_t initialisePolyList; // S_InitialisePolyList (PDB symbol; retail: the function holding w2v scene return)
 };
 // PDB symbols and retail call-site matches; independently checked by
 // tools/verify_inventory_scene.py. No gameplay tick or present is called.
 constexpr Build builds[]={
-    {0x696B4999,0xD1300,0x2F910,0xB1B50,0x663F08,0x08},
-    {0x696B499C,0xC45D0,0x30860,0xA5460,0x66D1A0,0x10},
-    {0x68C12FDA,0xD1E60,0x2F780,0xB26C0,0x664E48,0x08},
-    {0x68C12FE9,0xC4870,0x30CE0,0xA5750,0x66D0E0,0x10}
+    {0x696B4999,0xD1300,0x2F910,0xB1B50,0x663F08,0x08,0xB6F10},
+    {0x696B499C,0xC45D0,0x30860,0xA5460,0x66D1A0,0x10,0xAA820},
+    {0x68C12FDA,0xD1E60,0x2F780,0xB26C0,0x664E48,0x08,0xB7970},
+    {0x68C12FE9,0xC4870,0x30CE0,0xA5750,0x66D0E0,0x10,0xAAA00}
 };
-hook::InlineHook backgroundHook;
+hook::InlineHook backgroundHook,initialiseHook;
 const GameDllLayout* layout=nullptr;
 uint64_t base=0, failedBase=0;
 const Build* build=nullptr;
@@ -53,6 +54,26 @@ void ClearMenuDepth() {
     if(scissor) glEnable(GL_SCISSOR_TEST);
 }
 
+// The inventory uses frame_frac as its own animation timer and keeps changing
+// it, while the world behind is frozen between two simulation ticks. Both the
+// scene camera (S_InitialisePolyList interpolates camera and FOV with it) and
+// everything drawn behind the menu must use one fixed value, the current tick
+// (256), exactly as the native pause picture does (S_CopyScreenToBuffer).
+// Otherwise the camera shakes while the world and Lara stay put, or Lara
+// jitters mid-jump. The inventory gets its timer back afterwards.
+struct FracScope {
+    int32_t* frac;int32_t saved=0;
+    explicit FracScope(bool pin):frac(pin && layout && layout->frameFrac ? Ptr<int32_t>(layout->frameFrac) : nullptr) {
+        if(frac) { saved=*frac;*frac=256; }
+    }
+    ~FracScope() { if(frac) *frac=saved; }
+};
+
+void __cdecl InitialisePolyList(int64_t a,int64_t b) {
+    const FracScope frac(!drawing && SceneAvailable() && InInventory());
+    initialiseHook.Original<void (__cdecl*)(int64_t,int64_t)>()(a,b);
+}
+
 void __cdecl DrawBackground() {
     if(drawing || !SceneAvailable()) {
         backgroundHook.Original<void (__cdecl*)()>()();
@@ -74,8 +95,11 @@ void __cdecl DrawBackground() {
         drawn &= 0xFFFCu;
     }
     const int room=*Ptr<int16_t>(layout->camera+12);
-    reinterpret_cast<void (__cdecl*)(int)>(base+build->rooms)(room);
-    reinterpret_cast<void (__cdecl*)()>(base+build->flush)();
+    {
+        const FracScope frac(true); // see FracScope
+        reinterpret_cast<void (__cdecl*)(int)>(base+build->rooms)(room);
+        reinterpret_cast<void (__cdecl*)()>(base+build->flush)();
+    }
     ClearMenuDepth();
     if(++frames==1)
         Log("inventory: live stereo level draw replaces native pause background; gameplay simulation remains paused");
@@ -90,7 +114,7 @@ bool InventorySceneDrawing() { return inventoryscene::drawing; }
 
 void InventorySceneShutdown() {
     using namespace inventoryscene;
-    backgroundHook.Remove();layout=nullptr;base=0;build=nullptr;drawing=false;frames=0;
+    backgroundHook.Remove();initialiseHook.Remove();layout=nullptr;base=0;build=nullptr;drawing=false;frames=0;
 }
 
 void InventorySceneUpdate() {
@@ -118,6 +142,11 @@ void InventorySceneUpdate() {
         return;
     }
     layout=dll;base=currentBase;build=found;frames=0;
+    // mov r11,rsp; push rbx; push rdi; push r12 -- identical in all four DLLs.
+    const uint8_t initialiseBytes[]={0x4c,0x8b,0xdc,0x53,0x57,0x41,0x54};
+    if(!initialiseHook.Install(reinterpret_cast<void*>(currentBase+found->initialisePolyList),
+           reinterpret_cast<void*>(&InitialisePolyList),sizeof(initialiseBytes),initialiseBytes,sizeof(initialiseBytes),"InventorySceneCamera"))
+        Log("inventory: scene camera hook unavailable; the camera may shake behind the menu while Lara is in motion");
     LogF("inventory: %s live world background ready",dll->name);
 }
 } // namespace tr
