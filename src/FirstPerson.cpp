@@ -6471,8 +6471,21 @@ bool FirstPersonHKScopePose(motiongun::Frame& lens, motiongun::Frame& camera,flo
         if (!std::isfinite(radius) || radius<.001f || radius>.15f) return false;
     }
     if (radiusMetres) *radiusMetres=radius;
-    // Optical axis uses the same calibrated barrel frame and muzzle as shots.
-    camera={gun.desired,gun.muzzle};
+    // The optical axis must be the shot ray itself: shots travel along
+    // gun.direction (the calibrated, mesh-aligned barrel), which is NOT the
+    // wrist frame's +Y -- the HK mesh is pitched against it. Looking along +Y
+    // put every hole above the crosshair. Keep the wrist's right axis for roll.
+    {
+        using namespace motiongun;
+        const Vec y=gun.direction;
+        const Vec right{gun.desired.r[0][0],gun.desired.r[1][0],gun.desired.r[2][0]};
+        Vec z=Cross(right,y);
+        const float zl=std::sqrt(Dot(z,z));
+        if (!std::isfinite(zl) || zl<.001f) return false;
+        z=Scale(z,1/zl);
+        const Vec x=Cross(y,z);
+        camera={{{{x.x,y.x,z.x},{x.y,y.y,z.y},{x.z,y.z,z.z}}},gun.muzzle};
+    }
     return true;
 }
 

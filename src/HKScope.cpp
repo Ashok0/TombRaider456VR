@@ -173,6 +173,12 @@ void HKScopeProjection(mat4& projection,bool sky) {
     if (sky) transform.r[0][3]=transform.r[1][3]=transform.r[2][3]=0;
     projection=Mul4(hkscope::Projection(zn,zf,lensRadiusMetres),AffineToMat4(transform));
 }
+bool HKScopeDecalTarget(unsigned& lensFbo,int& size,Affine& transform,float zNear,float zFar,mat4& projection) {
+    if (!enabled || !captured || !fbo) return false;
+    lensFbo=fbo;size=kSize;transform=delta;
+    projection=hkscope::Projection(zNear,zFar,lensRadiusMetres);
+    return true;
+}
 void HKScopePresent() {
     motiongun::Frame lens{},camera{};
     if (enabled && captured && Stereo().valid() && FirstPersonHKScopePose(lens,camera)) {
