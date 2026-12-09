@@ -83,8 +83,15 @@ bool Create() {
         "void main(){float r=length(uv);if(r>1.0)discard;vec3 c=vec3(0.025);"
         "float px=max(fwidth(uv.x),fwidth(uv.y));"
         "if(r<0.92&&visible!=0){c=texture(image,uv*0.5+0.5).rgb;"
-        "if((abs(uv.x)<max(0.006,px*0.75)||abs(uv.y)<max(0.006,px*0.75))&&r>0.025)c=vec3(0.02);"
-        "if(r<max(0.009,px*0.8))c=vec3(0.8,0.03,0.03);}color=vec4(c,1);}";
+        "float ax=abs(uv.x),ay=abs(uv.y);float fine=max(0.0035,px*0.6);"
+        "float wh=ax>0.4?0.02:fine,wv=ay>0.4?0.02:fine;"
+        "float line=max(1.0-smoothstep(wh-px,wh+px,ay),1.0-smoothstep(wv-px,wv+px,ax));"
+        "line*=smoothstep(0.032,0.032+2.0*px,r);c=mix(c,vec3(0.012),line);"
+        "float d=max(0.012,px*1.5);c+=vec3(1.0,0.16,0.08)*0.45*exp(-(r*r)/(0.04*0.04));"
+        "c=mix(c,vec3(0.0),1.0-smoothstep(d+0.004,d+0.004+px,r));"
+        "c=mix(c,vec3(1.0,0.14,0.07),1.0-smoothstep(d-px,d+px,r));"
+        "c*=mix(1.0,0.5,smoothstep(0.8,0.92,r));}"
+        "color=vec4(c,1);}";
     GLuint vs=ok ? Compile(GL_VERTEX_SHADER,vert) : 0;
     GLuint fs=vs ? Compile(GL_FRAGMENT_SHADER,frag) : 0;
     if (vs && fs) {
