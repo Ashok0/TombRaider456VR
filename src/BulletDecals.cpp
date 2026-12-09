@@ -47,6 +47,9 @@ int g_game=-1;
 Pending g_pending[24];int g_pendingCount=0;
 Vec3 g_source{};uint64_t g_sourceTick=0;bool g_sourceValid=false;
 DecalRing<kCapacity> g_decals;
+// Ladder rung test markers, rebuilt every frame by BuildRungMarkers.
+constexpr int kMarkerCapacity=64;
+Decal g_markers[kMarkerCapacity];uint32_t g_markerKind[kMarkerCapacity];int g_markerCount=0;
 uint32_t g_seed=1;int g_validateCursor=0;
 bool g_loggedFirst=false;
 
@@ -206,8 +209,12 @@ bool Create() {
         " if(d>=1.0)discard;\n"
         " vec3 rel=P-vC;\n"
         " if(abs(dot(rel,vN))>64.0)discard;\n"
-        " if(sl>0.0 && abs(dot(sn/sl,vN))<0.5)discard;\n"
+        " if(vSeed<2.0 && sl>0.0 && abs(dot(sn/sl,vN))<0.5)discard;\n"
         " vec2 uv=vec2(dot(rel,vU)/dot(vU,vU),dot(rel,vV)/dot(vV,vV));\n"
+        // Ladder rung test markers (seed 2+kind): flat bright bars/squares.
+        " if(vSeed>=2.0){if(abs(uv.x)>1.0||abs(uv.y)>1.0)discard;\n"
+        "  float k=vSeed-2.0;vec3 mc=k<0.5?vec3(0.1,1.0,0.2):(k<1.5?vec3(0.1,0.8,1.0):vec3(1.0,0.9,0.1));\n"
+        "  color=vec4(mc*0.85,0.85);return;}\n"
         " float r=length(uv);if(r>1.0)discard;\n"
         " float a=atan(uv.y,uv.x),s=vSeed*97.0;\n"
         " float jag=0.10*sin(a*5.0+s)+0.06*sin(a*11.0+s*1.7)+0.04*sin(a*23.0+s*2.3);\n"
@@ -366,6 +373,17 @@ int BuildVertices(const Affine& view,const int16_t* list,int count) {
         tmpl.seed=float(d.seed%1000u)*.001f;
         n+=BackFaces(c,u,v,nrm*kThickness,tmpl,g_vertices+n);
     }
+    for(int i=0;i<g_markerCount && n+18<=kCapacity*18;++i) {
+        const auto& d=g_markers[i];
+        Vertex tmpl{};
+        const Vec3 c=ToView(view,d.surface.point),u=ToViewDir(view,d.u),v=ToViewDir(view,d.v);
+        Vec3 nrm=ToViewDir(view,d.surface.normal);Normalize(nrm);
+        if(c.z>2*kThickness) continue;
+        tmpl.cx=c.x;tmpl.cy=c.y;tmpl.cz=c.z;tmpl.ux=u.x;tmpl.uy=u.y;tmpl.uz=u.z;
+        tmpl.vx=v.x;tmpl.vy=v.y;tmpl.vz=v.z;tmpl.nx=nrm.x;tmpl.ny=nrm.y;tmpl.nz=nrm.z;
+        tmpl.seed=2.f+float(g_markerKind[i]);
+        n+=BackFaces(c,u,v,nrm*kThickness,tmpl,g_vertices+n);
+    }
     return n;
 }
 bool Submit(int n,const mat4& projection,const float viewport[4]) {
@@ -378,9 +396,64 @@ bool Submit(int n,const mat4& projection,const float viewport[4]) {
     return true;
 }
 
+// --- ladder rung test markers (diagnostic) ----------------------------------
+// While Lara is on a climbable wall (states 56-61), paint bars across the wall
+// in front of her every 128 units of height (green: multiples of 256, cyan:
+// halfway) and yellow squares where the native climb animation puts her hands,
+// so the 3D rungs can be compared against the engine's climb grid.
+using Fn_JointLerp=void (__cdecl*)(uint8_t*,int32_t*,int32_t,int32_t);
+void AddMarker(Vec3 centre,Vec3 normal,Vec3 u,Vec3 v,uint32_t kind) {
+    if(g_markerCount>=kMarkerCapacity) return;
+    Decal& d=g_markers[g_markerCount];d={};d.surface={centre,normal};d.u=u;d.v=v;d.room=-1;
+    g_markerKind[g_markerCount++]=kind;
+}
+void BuildRungMarkers() {
+    g_markerCount=0;
+    auto* item=*reinterpret_cast<uint8_t**>(g_base+g_dll->laraItem);
+    static bool was=false;static uint64_t lastLog=0;
+    const int state=item ? *reinterpret_cast<const int16_t*>(item+18) : -1;
+    if(!Cfg().ladderRungTest || !item || state<56 || state>61) { if(was) Log("rungtest: off the ladder");was=false;return; }
+    const int32_t x=*reinterpret_cast<const int32_t*>(item+96),y=*reinterpret_cast<const int32_t*>(item+100),
+        z=*reinterpret_cast<const int32_t*>(item+104);
+    const int16_t yaw=*reinterpret_cast<const int16_t*>(item+110);
+    const int quadrant=((uint16_t(yaw)+0x2000)>>14)&3; // 0:+z 1:+x 2:-z 3:-x
+    const bool alongZ=quadrant==0 || quadrant==2;
+    const float sign=(quadrant==0 || quadrant==1) ? 1.f : -1.f;
+    const float along=float(alongZ ? z : x);
+    const float wall=std::round((along+sign*256.f)/1024.f)*1024.f;
+    const Vec3 toLara=alongZ ? Vec3{0,0,-sign} : Vec3{-sign,0,0};
+    const Vec3 side=alongZ ? Vec3{1,0,0} : Vec3{0,0,1};
+    auto onWall=[&](float lateral,float height){
+        const Vec3 c=alongZ ? Vec3{lateral,height,wall} : Vec3{wall,height,lateral};
+        return c+toLara*32.f; // slab: 96 units in front of the wall plane to 32 behind it
+    };
+    const float lateral=float(alongZ ? x : z);
+    for(int32_t h=((y-1408)>>7)<<7;h<=y+128;h+=128)
+        AddMarker(onWall(lateral,float(h)),toLara,side*256.f,Vec3{0,7,0},(h&255)==0 ? 0u : 1u);
+    int32_t hands[2][3]{};
+    if(g_dll->getJointAbsPositionLerp) {
+        const int frac=std::clamp(*reinterpret_cast<const int32_t*>(g_base+g_dll->frameFrac),0,256);
+        const auto joint=reinterpret_cast<Fn_JointLerp>(g_base+g_dll->getJointAbsPositionLerp);
+        joint(item,hands[0],13,frac);joint(item,hands[1],10,frac);
+        for(auto& hp:hands)
+            AddMarker(onWall(float(alongZ ? hp[0] : hp[2]),float(hp[1])),toLara,side*18.f,Vec3{0,18,0},2u);
+    }
+    const uint64_t now=GetTickCount64();
+    if(!was || now-lastLog>=1000) {
+        lastLog=now;
+        LogF("rungtest: state=%d anim=%d frame=%d lara=(%d,%d,%d) yaw=%d wall%c=%.0f dist=%.0f "
+             "handL=(%d,%d,%d) y%%256=%d handR=(%d,%d,%d) y%%256=%d lara.y%%256=%d",
+             state,int(*reinterpret_cast<const int16_t*>(item+24)),int(*reinterpret_cast<const int16_t*>(item+26)),
+             x,y,z,int(yaw),alongZ?'z':'x',wall,std::fabs(wall-along),
+             hands[0][0],hands[0][1],hands[0][2],((hands[0][1]%256)+256)%256,
+             hands[1][0],hands[1][1],hands[1][2],((hands[1][1]%256)+256)%256,((y%256)+256)%256);
+    }
+    was=true;
+}
+
 unsigned g_lensDraws=0;
 void Draw() {
-    if(!g_decals.count) return;
+    if(!g_decals.count && !g_markerCount) return;
     float rot[3][3]{},pos[3]{};
     if(!CameraViewFrame(rot,pos)) return;
     const State saved;
@@ -437,6 +510,7 @@ void BulletDecalsPresent() {
     if(!rooms) return;
     ProcessPending();
     Validate();
+    BuildRungMarkers();
     if(Cfg().monoTracking || !Cfg().duplicateDraws || Cfg().eyeOffsetMode!=3 || !Cfg().perEyeView ||
        Cfg().perEyeProjection!=1 || !VR().active() || !VR().poseValid() || !Stereo().valid() ||
        InInventory() || InFMV() || AppState(drva::app_off::photoMode)) return;

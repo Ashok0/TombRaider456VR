@@ -8,7 +8,7 @@
 // comments in the template carry most of what was learned tuning this thing,
 // and a generated key=value dump would throw all of it away.
 //
-// Source: TombRaiderVR.ini, 62273 bytes, 1236 lines.
+// Source: TombRaiderVR.ini, 63842 bytes, 1267 lines.
 #pragma once
 
 namespace tr {
@@ -631,6 +631,10 @@ WorldLaserSight=1
 ; person. BulletHoleLimit (1-256) caps how many stay; the oldest goes first.
 BulletHoles=1
 BulletHoleLimit=64
+; Diagnostic: while Lara is on a ladder, paint markers on the wall: green bars
+; every 256 units of height, cyan bars halfway between, yellow squares where
+; the native climb puts her hands. Logs "rungtest:" lines. Needs BulletHoles=1.
+LadderRungTest=0
 ; After Lara leaves the water she stays wet and drips from wherever she was
 ; under water, drying over WetDripSeconds. WetDripAmount scales the drip rate
 ; (0-4). In first person, hand drips follow your controllers.
@@ -640,7 +644,8 @@ WetDripAmount=1.0
 ; WetSkin: strength of the wet sheen on her skin and clothes while she dries
 ; (0 off, 1 normal, up to 2). Takes effect after restarting the game.
 WetSkin=1.0
-; Sounds pan with your head instead of the game camera. In first person,
+)INI"
+           R"INI(; Sounds pan with your head instead of the game camera. In first person,
 ; gunshots come from the gun that fired and Lara's other sounds from in front
 ; of you.
 HeadRelativeAudio=1
@@ -665,8 +670,7 @@ GunshotVolume=200
 DpadShift=1
 
 ; TR4/5 stereo VR: X opens the paused native inventory in front of the
-)INI"
-           R"INI(; headset, anchored there until closed, including with weapons active. Tap R3
+; headset, anchored there until closed, including with weapons active. Tap R3
 ; to cycle supported ammo types. Release X, then LS navigates, A uses, B exits.
 ; Native 3D items over the live head-tracked level; gameplay remains paused.
 WorldInventory=1
@@ -800,7 +804,8 @@ CullWidenBounds=1
 ; The engine rejects an item whose bounding box misses the game camera's screen
 ; rect or sits behind its near plane -- which is every item in every room this
 ; feature adds. Hop expansion never touched this, so the rooms it forced in drew
-; EMPTY. With CullObjects=0 you get that behaviour back.
+)INI"
+           R"INI(; EMPTY. With CullObjects=0 you get that behaviour back.
 ;
 ; Answers are only ever promoted from "invisible" to "visible, clip it", never
 ; the other way. No menu gate is needed: the only callers of the engine's test
@@ -827,8 +832,7 @@ CullDumpKey=0x77
 ; Draw the HD sky at optical infinity. 1 = on and the default.
 ;
 ; DrawSkyHD already zeros the translation of the matrix it draws the dome
-)INI"
-           R"INI(; through, so the dome stays centred on the game camera -- that is "at
+; through, so the dome stays centred on the game camera -- that is "at
 ; infinity" on a monitor. The stereo path then composes the per-eye
 ; transform, whose translation is IPD plus any 6DOF head offset, and the dome
 ; gets stereo disparity equal to its mesh radius: a painted sphere a few
@@ -961,7 +965,8 @@ FirstPersonMotionGunHotkeys=1
 ; Target 3x at 12 cm reference eye relief, 512px capture.
 ; Lens-only depth correction prevents near clipping without shifting its mesh fit.
 ; Crossing the eyepiece disables the lens; no floating close-eye overlay.
-; Raise the rifle to either eye; no R3/native full-screen zoom is needed.
+)INI"
+           R"INI(; Raise the rifle to either eye; no R3/native full-screen zoom is needed.
 ; MeshFit attaches to the measured HK rear aperture using its wrist inverse bind.
 ; Forward/Up offsets and the old 3 cm radius are manual fallback only (MeshFit=0).
 ; Other guns, grip calibration and third person are unchanged.
@@ -990,8 +995,7 @@ FirstPersonTurnDeadzone=0.25
 ; TR6 drives Lara's chest with two ordinary skeleton bones -- JUG_L_DYNAMIC
 ; and JUG_R_DYNAMIC, named in 6\DATA\CHAR\LARA_HD.CHR -- fed to the same
 ; spring solver as PONY1..10_DYNAMIC. TR4/TR5 have no such bones: Lara there
-)INI"
-           R"INI(; is the classic 15-node rigid hierarchy, and the chest is polygons inside
+; is the classic 15-node rigid hierarchy, and the chest is polygons inside
 ; the TORSO mesh. So the solver can be reimplemented but not ported, and
 ; whether it is worth reimplementing depends on whether 30 Hz source
 ; animation gives a spring anything smooth to chase at headset frame rates.
@@ -1119,7 +1123,8 @@ DynamicBonesDriveSmoothing=0.25
 ; 20000 is not arbitrary. One frame at the ceiling gives dv = a*dt, and a
 ; spring of this stiffness answers with a peak of dv/sqrt(k) -- so the
 ; previous 54000 produced 22.9 units against an 18-unit clamp and guaranteed
-; saturation by itself, which is what the logs showed. 20000 peaks near 8.5
+)INI"
+           R"INI(; saturation by itself, which is what the logs showed. 20000 peaks near 8.5
 ; and leaves the clamp as a backstop rather than the normal state.
 DynamicBonesDriveMax=20000
 
@@ -1154,8 +1159,7 @@ DynamicBonesShader=1
 ; (default); 1 or -1 forces it. Only force it if the back bounces instead.
 DynamicBonesForwardSign=0
 
-)INI"
-           R"INI(; How strongly the chest moves on the per-vertex path, as a multiple of the
+; How strongly the chest moves on the per-vertex path, as a multiple of the
 ; solved motion. Shader path only.
 ;
 ; 1.0 moves the bust as far as the whole-torso view moved the whole upper body,
@@ -1281,7 +1285,8 @@ CullWatchRooms=
 ; Per-draw state dump: which matrix carries the difference between one drawn
 ; element and the next -- projection, view, or model. Get the screen in
 ; question up, then press DumpKey. One line per draw, logged before any of our
-; substitutions, so what appears is what the ENGINE set. 0 = disabled.
+)INI"
+           R"INI(; substitutions, so what appears is what the ENGINE set. 0 = disabled.
 DumpDraws=0
 
 ; Virtual-key code that arms the dump. 0x78 = F9.

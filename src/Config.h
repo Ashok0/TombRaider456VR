@@ -520,6 +520,7 @@ struct Config {
     float wetDripAmount = 1.f;      // drip rate multiplier, 0..4
     float wetSkin = 1.f;            // wet sheen strength while drying, 0..2
     int   bulletHoleLimit = 64;   // oldest hole is replaced first (1..256)
+    bool  ladderRungTest = false; // diagnostic: rung/climb-grid markers on ladders
     bool  headRelativeAudio = true; // sounds pan with the headset; Lara's gunshots come from the tracked gun
     int   gunshotVolume = 200;      // Lara's gunshots, percent of the game's level (100..400; capped at max volume)
 

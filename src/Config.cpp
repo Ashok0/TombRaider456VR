@@ -301,6 +301,7 @@ void LoadConfig(const wchar_t* ini) {
     g_cfg.worldLaserSight        = GetBool (L"WorldLaserSight",        g_cfg.worldLaserSight,        ini);
     g_cfg.bulletHoles            = GetBool (L"BulletHoles",            g_cfg.bulletHoles,            ini);
     g_cfg.bulletHoleLimit        = std::clamp(GetInt(L"BulletHoleLimit", g_cfg.bulletHoleLimit, ini),1,256);
+    g_cfg.ladderRungTest         = GetBool (L"LadderRungTest",         g_cfg.ladderRungTest,         ini);
     g_cfg.wetDrips=GetBool(L"WetDrips",g_cfg.wetDrips,ini);
     g_cfg.wetDripSeconds=std::clamp(GetFloat(L"WetDripSeconds",g_cfg.wetDripSeconds,ini),1.f,600.f);
     g_cfg.wetDripAmount=std::clamp(GetFloat(L"WetDripAmount",g_cfg.wetDripAmount,ini),0.f,4.f);
