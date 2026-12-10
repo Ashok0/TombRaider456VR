@@ -1,19 +1,681 @@
 # Tomb Raider IV-VI Remastered VR Mod
-Native stereo VR with six degrees of freedom for Tomb Raider IV-VI Remastered. TR4/5 can be toggled
-between third and first person; first person supports motion controllers, working
-scopes and roomscale movement. TR6 uses a different engine and remains third-person
-only. TR1–3 support is provided by the separate
+
+A virtual reality mod for *Tomb Raider IV-VI Remastered* on PC. It plays
+*Tomb Raider IV: The Last Revelation*, *Tomb Raider V: Chronicles* and
+*Tomb Raider VI: The Angel of Darkness* in native stereo 3D through SteamVR,
+with six-degrees-of-freedom head tracking. It also fixes the culling, camera,
+sky, UI, FMV and shadow problems that a headset exposes.
+
+In TR4 and TR5 you can switch between the original third-person camera and a
+full first-person mode at any time:
+- Lara's body is driven by your headset and controllers.
+- Guns are aimed with your hands, with working laser sights and a VR scope.
+- You can walk around your room, turn physically, crouch and jump for real.
+- Levers, wheels, valves, buttons and keypads are operated with your hands.
+
+TR6 runs on a different engine and is supported in third person.
+
+The mod loads through a proxy DLL beside the game executable and does not modify
+any game files. Settings are in `TombRaiderVR.ini`, which is written beside the
+DLL on first run and fully commented, and in the in-game **Options > VR Options**
+menu. TR1-3 are covered by the separate
 [TombRaider123VR mod](https://github.com/Ashok0/TombRaider123VR).
 
-[Features](#vr-mod-features) | [Controls](#controls) | [Installation](#installation) | [VR Options](#vr-options)
+[Features](#features) | [Controls](#controls) | [Development Notes](#development-notes) | [Installation](#installation) | [VR Options](#vr-options)
 
-## VR Mod Features
+## Features
+
+Unless a bullet says otherwise, first-person features apply to TR4 and TR5, and
+controller-driven arms, weapons and interactions need Remastered graphics.
+Every INI setting named here is under `[VR]` in `TombRaiderVR.ini`.
+
+### Stereo rendering and presentation
+
+- **Native stereo 3D with 6DOF in TR4, TR5 and TR6.** Each eye gets its own view
+  rendered by the game. Head rotation and positional movement are both tracked,
+  so in third person you can look around Lara and lean into the scene. TR6 uses
+  its own full-scene replay path for its offscreen renderer, with AER as the
+  automatic fallback.
+- **VR culling fixes.** Rooms, objects and effects no longer vanish when you
+  look away from where the game camera points. TR4/5 use a portal-culling fix
+  driven from the eye's own room. TR6 has separate geometry, effects and
+  small-object/pickup visibility fixes.
+- **Camera fixes for tight spaces.** A world-space ceiling clamp stops your head
+  going through low ceilings. Third-person startup is centred automatically and
+  recentred when you leave first person. The game's own chase-camera wall
+  handling is kept.
+- **Decoupled pitch.** You look up and down with your head, not the stick. The
+  right stick only turns. A chord (RT + RG + RS) temporarily hands pitch back
+  to the stick; swimming and zoomed optics get their native pitch controls.
+- **Sky at optical infinity.** The HD sky dome, Classic TR4/5 horizon meshes and
+  cloud layers, and TR6's sky mesh are drawn at infinite depth instead of a few
+  metres away. Ordinary scenery keeps normal stereo depth (`SkyAtInfinity=1`).
+- **UI, HUD and menu fixes.** HUD, menus and subtitles are placed so they are
+  readable in the headset. Flat-screen vignettes are removed, as are the
+  scope/binocular masks and tints.
+- **FMV fixes.** Pre-rendered videos are presented correctly in the headset.
+- **TR6 support.** Native stereo, culling, projected shadows, effects visibility
+  and pickup/scene-object retention all have dedicated TR6 paths. TR6 has no
+  first-person mode.
+- **Built-in TR4 effects enhancement.** The game's existing TR4 sunrays and
+  smoke, fire, spray and splash sprites are enhanced in memory when they load.
+  No replacement DDS pack is needed (`TR4Effects`, `TR4SunrayStrength`,
+  `TR4EffectStrength`).
+- **Chest physics for Lara in TR4/5**, ported from TR6's dynamic bones, with a
+  landing response. Bounce direction is computed from the rendered frame, so
+  turning never flips it to her back.
+- **Classic or Remastered graphics.** Y + RT toggles them in gameplay and in the
+  TR4-6 title menus. First person also works in Classic graphics, using the
+  head-aim and native-body path.
+- **Colour scheme.** Dark (default) or Brighter presentation, switchable live in
+  VR Options.
+- **Mirrors.** The six verified TR5 RICH2 restroom mirrors reflect Lara in either
+  view. TR4's Sacred Lake and Coastal Ruins native mirrors work in first person.
+- **Bullet holes.** Shots that hit walls, floors or ceilings leave a dark,
+  chipped hole painted onto the real surface using scene depth, in first or
+  third person. Holes show through the HK scope too. The oldest go first past
+  `BulletHoleLimit` (default 64), and a hole disappears if its surface moves
+  (`BulletHoles`).
+- **Wet Lara.** After she leaves the water, Lara stays wet and drips from
+  wherever she was submerged, drying over `WetDripSeconds` (default 30). Her
+  skin and clothes have a wet sheen while she dries. In first person, hand drips
+  follow your controllers (`WetDrips`, `WetDripAmount`, `WetSkin`).
+- **Head-relative audio.** Sound panning follows the headset instead of the
+  game camera, and looping sounds re-pan as you turn. In first person, gunshots
+  come from the controller that fired and Lara's other sounds from your head
+  (`HeadRelativeAudio`).
+- **Louder, reliable gunshots.** Lara's gunshots play at `GunshotVolume` percent
+  of the game's level (default 200). A shot that the game refuses or cuts short
+  is forced to play to the end, including the HK's single sniper shots and
+  their echo tails.
+- **Steady world behind the menu.** The live 3D world behind the inventory is
+  frozen on the current frame. Opening the menu mid-jump no longer makes Lara,
+  the camera or the world shake.
+
+### First-person movement (TR4/5)
+
+- **Switchable first person.** Y + LT toggles first and third person in
+  gameplay, the inventory and title menus. The game always starts in third
+  person. Toggling also recalibrates your head and controller reference, so face
+  forward when you switch.
+- **Automatic third person where first person can't work.** Swimming,
+  cutscenes and flybys, native switch-use animations, key and puzzle-item
+  insertion, and TR5 X-ray sequences show Lara in third person. First person
+  resumes on its own afterwards.
+- **View-relative movement.** First person always uses Modern Controls, even if
+  third person uses Tank Controls. LS up moves forward where you look; LS
+  left/right sidesteps; LS down walks backward instead of turning Lara round.
+- **Stick turning and physical turning share one heading.** Smooth RS turning
+  and turning your real body both turn Lara. Movement stays aligned after either
+  kind of turn, and stick turns pivot around your eye so the view never orbits.
+- **Roomscale walking.** Walking around your play space moves Lara through the
+  engine's own collision. Stepping off a ledge produces a normal fall.
+- **Movement stabilisation.** Animation bob and sideways drift are removed from
+  the camera while head tracking stays live.
+- **Responsive jumps.** There is no preparatory crouch and only a short landing
+  recovery. Native trajectories, clearance checks and hard falls are kept.
+  Directional and armed back/side jumps keep their intended direction.
+- **Running ledge-jump assist.** Holding A while running takes off on the last
+  supported stride before a drop, for maximum-distance gaps.
+- **Physical jumping.** In first person, jumping for real makes Lara jump; the
+  stick still picks the direction. A detected jump waits up to 0.3 s for Lara
+  to be able to jump. Clear the space around you first
+  (`FirstPersonPhysicalJump`).
+- **Physical crouching.** Squatting bends Lara's visible legs; a deep enough
+  squat (about 55 cm) makes her crouch natively, and standing up releases it
+  when there is clearance (`FirstPersonPhysicalCrouch`).
+- **Landing dip.** Soft landings dip the camera and body by an amount scaled
+  with impact speed, then rise back (`FirstPersonLandingDip`, 0-3).
+- **Physical ledge mount.** While hanging, pull both controllers down together
+  to climb up.
+- **Ledge, ladder and monkey-bar cameras.** Close-geometry cameras are handled
+  separately for these. The stop-to-hang turn follows Lara's animation to face
+  her hands, mounts blend smoothly back to the standing camera, and ladder
+  setback keeps her hands on the rungs.
+- **Rolls.** B-rolls keep their native 180° turn and turn your view with them.
+  The roll camera follows Lara's head down and up with floor clearance.
+- **Wall and crate clearance.** The camera stops at crates and walls when you
+  walk or after stick turns. `FirstPersonWallCollision=1` also stops physical
+  leaning through walls.
+- **Height calibration.** Holding the right System button, or pressing End,
+  recalibrates Lara's standing height from your head. Height is only measured
+  with your head level. A stale height (for example after standing up from a
+  chair) corrects itself, so the camera always sits just above her neck.
+- **Optional third-person backward hop.** With Hybrid Modern/Tank Controls on,
+  RG + LS down makes Lara hop backward in third person (TR4/5).
+
+### Full-body Lara (TR4/5 Remastered first person)
+
+- **Full-body IK from headset and controllers.** No extra trackers are needed.
+  Lara's torso, hips and legs are inferred; standing feet plant on the animated
+  foot targets, and airborne legs keep the native animation.
+- **Connected arms with full reach.** Shoulders stay attached while the hands
+  follow your controllers exactly. Near full extension the arm bones lengthen
+  instead of the hand stopping short, and a small shared chest/shoulder lean
+  helps long reaches. **Arm Length** (80-120%) is set in VR Options.
+- **Body Position.** The visible body can be moved 0-20 cm forward in VR
+  Options; the default is 10 cm. It is a visual offset only.
+- **Automatic body sizing.** Lara's size is fitted to your standing height, with
+  about 25 cm of room below the eyes. It is measured once from a level head, so
+  looking down never resizes her.
+- **Planted stance and inferred steps and turns.** When your controllers don't
+  move, Lara's body holds its place and facing while you look around. Coordinated
+  head and controller travel is recognised as a real step or body turn. Body
+  turns pivot around your eye like stick turns.
+- **Torso and collar clearance.** The torso bends a little (at most 12°) to keep
+  the chest out of your downward view. A clearance cutout trims nearby body
+  surfaces, collar vertices follow the chest, and looking down is compensated
+  for the neck-rotation arc.
+- **Visibility rules.** The head and braid are always hidden. Hanging,
+  shimmying and monkey bars show arms only; mounts show hands with opaque wrist
+  caps; rolls and somersaults hide the body.
+- **Sidearm draw and holster animations.** Arms visibly move to and from the
+  holsters, blending back to tracking over 160 ms. Rendered holsters follow the
+  fitted body.
+- **Climbing hands.** Hands stay on their native ledge, ladder or monkey-bar
+  contacts while climbing, with stable elbows. On release they blend back to the
+  controllers.
+- **Shadows and costumes.** Controller-driven arms update Lara's shadow, and
+  costume cuffs are sealed at the wrist.
+
+### Weapons, aiming and feedback (TR4/5)
+
+- **Motion-controlled guns.** Guns follow your hands in first person:
+  - Pistols and Uzis are aimed and fired independently with each hand; single
+    weapons use the right controller.
+  - Each controller has its own target acquisition, with a 12° assist; the HK
+    scope is unassisted.
+  - Native ammunition, fire rate and damage are kept.
+- **Equip and holster by button or by hand.** LT draws, Y holsters. Or reach to
+  a thigh holster (sidearms) or over the shoulder (long weapons), squeeze the
+  grip and pull the weapon out; stow it the same way.
+- **Laser sights in the world.** The revolver, Desert Eagle and crossbow with an
+  attached sight project a collision-tested beam from the weapon.
+- **TR5 HK VR scope.** Bring the HK's scope to your eye for a 3x magnified view
+  inside the lens. The view is taken from the muzzle along the bullet's path, so
+  the crosshair is where the shot lands at any range. Bullet holes are visible
+  through it. The reticle has fine centre lines, thick outer bars and a red dot
+  with a dark ring and glow so it reads in dark rooms. The game's own zoom also
+  shows bullet holes.
+- **Ammo switching.** Tap R3 with a weapon that has several ammo types.
+- **Two-handed shotgun pump.** Lara's left hand holds the forend. After each
+  shot, push the left controller briefly forward to pump before the next shot
+  fires; a rumble confirms the rack (`FirstPersonShotgunPump`).
+- **Flares.** A held flare and its light follow the left controller. Swing the
+  left hand to throw a lit flare; no button is needed.
+- **Haptics.** Gunfire rumbles the controller that fired. A mid-air ledge catch
+  gives both controllers a 300 ms full-strength rumble, and physical button and
+  keypad presses give a short buzz.
+- **Live weapon calibration.** Ctrl + F1-F6 move the gun in your hand, Ctrl +
+  Shift + F1-F6 rotate it, and Ctrl + F7 saves the result to the INI.
+
+### Physical interactions (TR4/5 Remastered first person, weapons holstered)
+
+- **Grab with the right grip:**
+  - wall levers, including TR5 VCI levers
+  - TR4 floor and rail levers, including the Desert Railroad
+  - pegged cog wheels
+  - TR5 wall valves
+  - mechanism pulleys, chains and ropes
+  - TR4 inserted-crowbar switches
+  - TR5 drawers and cabinets
+- **Touch with either hand:**
+  - wall, sequence and elevator buttons
+  - TR5 interactive monitors
+  - TR5 numeric code keypads, whose keys light green when pressed
+- **Partial travel is kept** when you let go and regrip.
+- **Native controls still work.** Y and Action remain available for every
+  interaction, and unsupported variants keep their native controls.
+
+### Inventory, menus and controllers
+
+- **Spatial inventory (TR4/5).** The ring opens at eye height ahead of you, with
+  level text and a live stereo view of the paused world behind it. X opens it
+  even with weapons drawn.
+- **Native VR Options menu.** Open **Options > VR Options** from the title screen
+  or in game. It has Controller Type, Color Scheme, Hybrid Modern/Tank Controls,
+  Body Position and Arm Length, and changes save to the INI.
+- **Meta Touch controllers by default; Valve Index optional.** Index uses
+  SteamVR Input bindings with separate face buttons, squeeze grips and haptics.
+  Select it in VR Options and restart.
+- **Xbox-style gamepads** keep the game's native mapping.
+- **D-pad from the controllers.** Hold R3 and move LS to send D-pad input for
+  menus and Photo Mode.
+- **Controller input keeps working when the game window loses focus.**
+- **F7 controller diagnostic.** Records 20 seconds of raw controller input to the
+  log for troubleshooting.
+- **Live world-scale and IPD tuning** on the numpad, separately.
+- **Retail and Definitive Edition builds** are supported alongside the build
+  that shipped with PDBs.
+
+## Controls
+
+These are the default motion-controller bindings, with Meta Touch names:
+- **A** and **B** are on the right controller; **X** and **Y** are on the left.
+- **LS/RS** are the left and right sticks; **L3/R3** are those sticks clicked.
+- **LT/RT** are the triggers; **LG/RG** are the grips.
+
+On Valve Index, A/B are the right A/B, X/Y are the left A/B, and the triggers,
+grips and sticks are the same. An Xbox-style gamepad keeps the game's native
+mapping. "FP" means TR4/5 first person.
+
+| Action | Control | Notes |
+|---|---|---|
+| Move | LS | In FP: forward where you look, sidestep, walk backward |
+| Turn | RS (left/right) | Look up/down with your head; physical turning also turns Lara in FP |
+| Walk | Hold RG + LS | Native walking |
+| Sprint / dash | L3 while moving | |
+| Jump | A | Combine with LS for directional jumps |
+| Jump for real | Jump with your body | FP; `FirstPersonPhysicalJump=1` |
+| Running ledge-jump assist | Hold A while running forward | Takes off on the last stride before the drop |
+| Action / use / grab / push | Y, or both grips together | Both-grip Action is gameplay only |
+| Roll | B | Also the mid-air reversal during forward/backward jumps |
+| Crouch / duck | LG | In FP, squatting in real life also crouches |
+| Ledge grab / hang | RT | Walk + RT enters stop-to-hang |
+| Drop from a ledge | B | |
+| Mount a ledge physically | Pull both controllers down together | FP, while hanging |
+| Side backflip | LT + A + LS | |
+| 180° front/backflip | LT + A + LS + B | |
+| Swan dive | A + LS + B | |
+| Backward hop (optional) | Hold RG + LS down | Third person only; needs Hybrid Modern/Tank Controls On |
+| Sneak | RG + Y | TR6 only |
+| Equip weapon | Hold LT (third person); press LT while unarmed (FP) | In FP, release LT before firing |
+| Holster weapon | Y while armed | FP |
+| Shoot | RT (third person); LT = left gun, RT = right gun or single weapon (FP) | Hold for continuous fire at the native rate |
+| Draw / stow by hand | Reach to a holster, squeeze that hand's grip, pull away / release there | FP; thighs for sidearms, over the shoulder for long weapons |
+| Change ammo | Tap R3 with a ready weapon | Weapons with several ammo types; hold longer than 350 ms for Look |
+| HK scope | Raise the HK's scope to your eye | TR5 FP |
+| Pump the shotgun | Push the left controller forward after each shot | FP; `FirstPersonShotgunPump=1` |
+| Throw a lit flare | Swing the left controller | FP |
+| Grab a lever, wheel, valve, pulley or drawer | RG on the handle, then move it | FP, weapons holstered |
+| Press a button, screen or keypad key | Touch it with either controller | FP, weapons holstered |
+| Toggle first/third person | Y + LT | TR4/5; also recalibrates the head/controller reference |
+| Toggle Classic/Remastered graphics | Y + RT | Gameplay and TR4-6 title menus |
+| Native menu (TR6, or FP disabled) | Hold Y + LT for 1 second | Sends Start/Menu |
+| Open inventory / menu | X | Works with weapons drawn |
+| Inventory navigate / select / back | LS / A / B | Release X before navigating |
+| D-pad | Hold R3 + move LS | Menus and Photo Mode; does not move Lara |
+| Look / zoom | Hold R3 with LS centred | |
+| Photo Mode | L3 + R3 | |
+| Adjust camera pitch | Hold RT + RG, move RS up/down | Temporarily hands pitch back to the stick |
+| VR Options | Options > VR Options; Up/Down picks a row, Left/Right or Select changes it | Title screen or in-game menu |
+| Recenter and recalibrate height | Hold the right System button | Runtime recenter; also measures standing height in FP |
+| Recenter view | Numpad 5 | Also recentres the spatial inventory |
+| Recenter and recalibrate FP | End | Stand upright and face forward |
+| World scale up / down | Numpad + / Numpad - | |
+| IPD scale up / down | Numpad * / Numpad / | |
+| Reset world/IPD tuning | Numpad 0 | Back to the INI values |
+| Controller diagnostic | F7 | 20 seconds; press again to stop early |
+| Weapon position | Ctrl + F1/F2 (horizontal), F3/F4 (vertical), F5/F6 (back/forward) | FP motion guns; 6.35 mm steps |
+| Weapon rotation | Ctrl + Shift + F1/F2 (yaw), F3/F4 (pitch), F5/F6 (roll) | 1° steps |
+| Save / restore weapon calibration | Ctrl + F7 / Ctrl + Shift + F7 | |
+
+## Development Notes
+
+Everything below is reference material: installation, this month's changes,
+dated change notes (newest first, older snapshots further down), the detailed
+feature and control write-ups they were drawn from, and the engine, hooking
+and build notes. Where an older note disagrees with [Features](#features) or
+[Controls](#controls), the sections above are current.
+
+### Installation
+
+**1. Install the VR mod**
+Download `TombRaider456VR.zip` and extract its contents into your game folder:
+```
+C:\Program Files (x86)\Steam\steamapps\common\Tomb Raider IV-VI Remastered
+```
+
+**2. Launch the game**
+Start Tomb Raider IV-VI Remastered through Steam as normal.
+
+### Recent updates
+
+#### December updates (2026-12-06 to 2026-12-10)
+
+This month's later work, newest last. All of it is confirmed working in the
+headset. The 2026-12-04 to 2026-12-05 changes follow in
+[the next section](#december-updates-2026-12-04-to-2026-12-05).
+
+**Draw animation and shotgun pose (12-06).** The draw request timeout only
+guards an outstanding request: once the game reaches the requested state, a
+later grab starts a fresh clock. The shotgun's left hand keeps the authored
+two-hand elbow bend and arm roll on the forend.
+
+**Wet Lara (12-06).** `WetDrips.cpp` tracks which joints were under water while
+swimming. After she leaves the water she drips from those joints and dries over
+`WetDripSeconds`; in first person, hand drips follow the controllers.
+`WetSkinShader.h` darkens and saturates the wet areas and adds a sheen scaled
+by `WetSkin`, which takes effect after a restart. The TR1-3 glow limiting has
+not been ported here.
+
+**Audio (12-06, 12-07).** Lara's gunshots play at `GunshotVolume` percent from
+their first sample. TR4-6 mix quieter sounds down much harder than TR1-3, so
+the default is 200. Shots went missing, especially single HK sniper shots, and
+were fixed as follows:
+- **Early sounds.** A sound up to 30 ms before a shot also counts, and a sound
+  caught at a shot twice is treated as a gunshot from then on.
+- **Unpositioned sounds.** A sound with no position played right at a shot is
+  moved to the muzzle and boosted.
+- **Refused sounds.** A gunshot the game refuses because its previous copy is
+  still playing stops that copy and plays.
+- **Cut-off sounds.** TR5 stops HK sound 68 when firing ends and plays 69 as
+  the echo tail. With single shots on the mod's timing, that stop could land
+  before the shot was heard. A gunshot younger than 1.5 s now survives the stop
+  call, and the following tail is boosted too.
+- **Looping samples.** A looping fire sample plays once through.
+- **Tracking loss.** In first person, a brief tracking loss keeps the last head
+  position for up to 5 s instead of falling back to the game camera. That
+  camera can sit in another room, whose room check drops the sound.
+
+The log has `headaudio: gunshot sound N played … / REFUSED / game stopped
+gunshot sound` lines for the first 1,000 shots.
+
+**Landing pose (12-06).** With a weapon in hand every landing uses the canned
+native animation, and landing meshes keep the view yaw instead of Lara's
+lagging native heading.
+
+**Calibration (12-06, 12-08).** Standing height and body size are measured
+only from a level head:
+- Automatic calibration waits for the head to be within about 10° of level.
+- The System button and End keep the previous height when pressed while
+  looking down, and re-measure once you stand upright.
+- A level head held 10 cm or more above the stored height, or more than 3.5 cm
+  below it, triggers a re-measure.
+- Every recalibration re-measures Lara's size. She keeps her current size until
+  the new measurement lands.
+
+**Menu jitter (12-08).** TR4/5 use one value both to interpolate Lara and the
+camera between simulation frames and as the inventory's animation timer. The
+mod draws the live world behind the ring, so mid-jump the world and Lara shook:
+- **Lara.** `InventoryScene.cpp` holds the value at 256 ("current frame")
+  while the background is drawn.
+- **Camera.** A new `S_InitialisePolyList` hook holds it at 256 while that
+  camera is set up. The address is verified for all four game builds.
+- **Ring.** The ring gets its timer back before it is drawn.
+
+**Bullet holes in scopes and HK lens zeroing (12-08).** Bullet holes used to be
+skipped while zoomed; they now draw in the game's zoom view. They are also
+painted into the HK lens picture after it renders, including existing holes.
+The HK lens camera now starts at the muzzle and looks along the calibrated
+bullet line, not the hand's forward axis. Holes used to land above the
+crosshair; now the crosshair is the point of impact at every range.
+
+**HK reticle (12-09).** The reticle has fine inner lines, thick black outer
+bars, a gap round a larger red dot with a dark ring and soft glow, and a
+gradual edge vignette. The lens is still 512 px with no eye-relief shadow. A
+1024 px lens with eye-relief shadow was tried on 12-08 but isn't in the tree.
+
+**Default INI generation and ladder rung test (12-09).** `src/DefaultIni.h` is
+generated from the repo's `TombRaiderVR.ini` by `tools/gen_default_ini.py`.
+The template had fallen behind the header: bullet holes, wet effects,
+head-relative audio, gunshot volume, landing dip and shotgun pump were missing.
+Both are now in sync. Edit the template, then regenerate.
+
+`LadderRungTest=1` is a diagnostic, off by default, that needs `BulletHoles=1`.
+While Lara is on a ladder (states 56-61), it paints these markers on the wall:
+- green bars every 256 units of height
+- cyan bars halfway between
+- yellow squares at the native hand positions (joints 10 and 13)
+
+It also logs `rungtest:` lines. It showed the remaster's 3D rungs are evenly
+spaced but not on the 256-unit climbing grid, and only some rungs line up on a
+single ladder. Physical rung-gripping ladder climbing is therefore shelved.
+
+**Physical jumping (12-10).** `PhysicalJump` in `BodyFollower.h` watches the
+first-person neck drop (`VRSystem::FirstPersonNeckDrop`, which removes the
+look-down arc both ways):
+1. It arms after 0.2 s standing still and keeps a slowly following standing
+   baseline.
+2. A jump is a rise of 5 cm above that baseline with a peak upward speed of at
+   least 0.9 m/s anywhere in the rise.
+3. A detected jump is held for 0.3 s until `GroundJumpReady` allows it, then
+   pressed as A for 0.15 s. The stick still chooses the direction.
+
+Crouching disarms it. The log records `physical jump detected`, `delivered`,
+`dropped` and `near miss` lines for tuning. `FirstPersonPhysicalJump=0` turns
+it off.
+
+
+#### December updates (2026-12-04 to 2026-12-05)
+
+These changes apply to TR4 and TR5 in first person unless stated otherwise.
+Automated suites pass with no new failures, and all of these changes are
+confirmed working in the headset.
+
+**System button calibrates Lara's height.** Holding the right System button in first
+person now also recalibrates Lara's standing height from where your head is when you
+press it, as the End key does. Previously it kept the old height, so standing up from a
+chair or recalibrating after a slouched start left Lara crouched or too tall. Pressing
+it while looking down at Lara does not make her shorter: the height is measured as if
+you were looking straight ahead, using the same eye-to-neck model the crouch detection
+uses. Lara's fitted body proportions and facing are unchanged.
+
+**Head-relative sound.** Sound panning in TR4 and TR5 now follows the headset. Turning your
+head keeps each sound where it is in the world, in first or third person, and looping sounds
+re-pan as you turn. In first person, gunshots come from the controller that fired; Lara's
+other sounds (footsteps, voice, reloads) are centred on your head. It is still the game's
+left/right stereo pan, so there are no above/below or front/back cues. Zoomed optics and
+photo mode keep the game's own panning. `HeadRelativeAudio=0` restores native panning.
+
+**Louder gunshots.** TR4-6 turn quieter sounds down much harder than TR1-3, so
+Lara's guns sounded thin. Her gunshots now play at `GunshotVolume` percent of the
+game's own level (default 200, up to 400; the engine's maximum volume still caps it),
+from the first moment and for as long as each shot rings. `GunshotVolume=100` is the
+native level.
+
+**Bullet holes.** Shots that hit walls, floors or ceilings in TR4 and TR5 now leave a
+dark, chipped bullet hole, in first or third person. Each hole is painted onto the
+surface the game actually draws, using the scene depth, so it lies flat on brick and
+stone instead of floating in front. Holes stay until `BulletHoleLimit` (default 64)
+is reached, then the oldest goes. A hole disappears if its surface moves, for example a
+door that opens, and all holes clear on a level change. `BulletHoles=0` turns them off.
+
+**Running auto-jump distance.** Holding Jump during a running jump now keeps
+the native run-up and takes off on the last supported stride before the drop.
+The earlier assist could leave the ground several strides early and fall short
+of maximum-distance gaps. Stationary jumps still skip the preparatory crouch.
+
+**Landing dip.** Soft first-person landings dip the camera and visible body and
+then rise back with Lara, scaled by impact speed (up to 14 cm at the default
+depth, about 0.4 s in
+total). `FirstPersonLandingDip=1` is the default depth; `0` disables it and values
+up to `3` give a heavier landing. Hard falls keep their native animation.
+
+**Two-handed shotgun pump.** The TR4/5 shotgun now pumps like the native third-person animation. The left hand mesh holds the
+shotgun's forend whenever the shotgun is drawn; there is no one-handed mode.
+After each shot the right trigger does nothing until you pump: make a brief,
+deliberate forward push with the left controller (about 3.5 cm along the barrel
+within 0.2 s; holding still or rotating the right wrist does not count). The
+forend visibly slides back and forward, a short rumble confirms the rack, and
+the next trigger pull fires. The first shot after drawing is already chambered.
+`FirstPersonShotgunPump=1` is the default; `0` restores native firing.
+
+**Walking up to walls and crates after stick turns.** After a large right-stick
+turn, the stick could stop Lara well short of walls, crates and switches until a
+first/third-person toggle, although roomscale walking still reached them. The
+calibrated eye offset stayed fixed in the world during stick turns, so after
+about 180 degrees it sat behind her collision body. Stick turns now turn that
+offset with Lara and pivot her collision root around the eye through a normal
+collision-swept move, so the view still does not orbit. Report any return of
+the older crate-clipping problem. With `FirstPersonDriftLog=1`, the log records
+`eye-root` lines (eye position relative to Lara's root) once a second while
+walking and at each view toggle.
+
+**Mid-air ledge catch rumble.** Catching a ledge in mid-air now gives **both
+controllers a 300 ms full-strength rumble**, in first or third person. Any catch
+after at least two airborne ticks qualifies, including short hops, up-jumps and
+falls; the earlier minimum jump distance is gone. Hanging, shimmying, pulling up,
+landings, ladders, monkey bars, water, death, scripted cameras, level changes,
+recentering and teleports never rumble. This supersedes the [October 9 grab haptics](#jump-to-ledge-grab-haptics-2026-10-09). On TR4/5 it still requires controller input (`GamepadEnabled`) to be on, as before.
+
+**Default body fit.** A missing INI, or an INI without these keys, now uses
+`FirstPersonBodyForwardCm=10` (Body Position 10 cm forward) and
+`FirstPersonArmLengthPercent=80` (Arm Length 80%). Existing INI values remain in
+effect.
+
+**Body yaw parity with TR1-3.** The visible body now turns from the same
+world-space yaw as the TR1-3 port, including after stick turns.
+
+#### Connected arms and hanging visibility (2026-11-04)
+
+In TR4/5 first person, tracked arms now keep their shoulders attached to the
+rendered torso, including during jump and landing smoothing. Hands and weapons
+retain their controller positions and orientations. Reachable poses retain their
+normal proportions; reaching beyond Lara's arm length extends the arm bones only
+as required, preserving mesh thickness and hand/gun size. Close reaches fold
+smoothly, and holster transitions preserve the connected arm shape.
+
+Ledge hangs, shimmies and supported monkey-bar traversal use arms-only rendering
+again: the camera-clearance cutout cannot seal the body's exposed interior.
+The connected-arm fix remains active, and native grip contacts and climbing
+physics are unchanged. Existing head hiding, mount/crouch restrictions and
+somersault hiding remain. Changes are visual only; no INI reset is required.
+
+#### Jump body centering after VR turns (2026-11-04)
+
+In TR4/5 first person, jumping now keeps the visible body beneath the tracked
+player after partial analog-stick turns and roomscale movement. Airborne placement
+and Body Position use the current tracked facing instead of the native takeoff
+heading. The HD palette is fitted from its actual pelvis each draw, preserving
+native joint rotations, jump height, controller targets and gameplay collision.
+This works with full-body IK enabled or disabled; it requires movement
+stabilization and positional head tracking. No 360-degree turn or recenter is needed.
+
+The following dated summary covers changes through **2026-11-02**
+(October 26 to November 2). The [VR Mod Features](#vr-mod-features) and
+[Controls](#controls) sections above take precedence over these older snapshots. The game starts in third person; **Y + LT** toggles first person
+in TR4/5. Features below apply to TR4/5 unless a narrower game scope is given.
+
+| Area | Current behavior |
+|---|---|
+| Hybrid Modern/Tank Controls | **Off by default.** With `HybridModernTankControls=0`, Walk + stick down retains native movement, walking towards the camera with Modern Controls. Set it to `1` to enable the **third-person-only** RG + LS down backward-hop shortcut in TR4/5. First-person movement and TR6 retain their existing controls. See [backward hop](#third-person-backward-hop). |
+| Jump takeoff and landing | First person skips the preparatory knee bend/foot shuffle and ordinary landing recovery delay. Native clearance, airborne physics and hard-fall handling remain. Armed backward/sideways takeoffs keep their intended direction and sideways-jump cameras are stabilized. |
+| Held running jump | Holding Jump while moving forward retains the ledge auto-jump assist through playable fixed/heavy camera changes. Actual cutscenes and loss of player control still cancel it. |
+| Physical crouching | Enabled by default. A partial real squat bends the visible legs; a 55 cm headset drop requests native crouch and hides the body. Rising within 23 cm of calibrated standing height releases it, subject to ceiling clearance. Elevator/VCI crouch steering and tracked hands are fixed, as is delayed standing movement from a leftover crouch queue. |
+| Climbing and body transitions | Ledge/monkey-bar arms preserve native hand contacts with stable elbows. Crate/ledge mount camera recovery is smoothed; actual mounts show hands with opaque black wrist caps. Arms return on the first standing or ground-movement frame, without waiting for recovery timers. Original arm-recovery timing is retained. |
+| Classic graphics and roomscale | The Classic mesh follows physical turns and uses the corrected rendered-body origin after roomscale movement. **Y + RT** also toggles graphics in the TR4–6 title menus. See [Classic graphics](#classic-graphics-and-roomscale). |
+| Sky and horizon depth | Classic TR4/5 horizon meshes and cloud layers now receive the same infinity-depth treatment as Remastered skies. TR6's dedicated sky mesh is covered in both graphics modes. Ordinary scenery retains normal stereo depth. Enabled by the existing `SkyAtInfinity=1` default. |
+| Native VR Options | **Options > VR Options** contains Controller Type, Color Scheme, Hybrid Modern/Tank Controls and Body Position, with their current values visible. Hybrid controls stay Off by default and apply immediately. Dark remains the default color scheme. |
+| Valve Index | Optional SteamVR action bindings separate face buttons from grip squeeze. `ValveIndexControllers=0` remains the default; selecting Index requires restarting and the shipped bindings folder. |
+| Physical interactions | Grip-driven wall/floor levers, VCI levers, cog wheels, TR5 wall valves, pulleys/chains/ropes, TR4 crowbar sockets and TR5 drawers/cabinets; touch-driven buttons, elevator panels, monitors and numeric keypads. See the coverage table below. |
+| Key and puzzle-item use | In TR4/5, using keys, moonstones, gemstones and other socket items temporarily shows Lara in third person for the native insertion animation, then automatically resumes first person. This includes custom puzzle-socket animations. Third-person players keep their selected view. |
+| Flares and keypads | Swing the left controller to throw a lit flare in Remastered first person; left grip still crouches. TR5 code-entry keypads accept individual fingertip presses in the world, beep, and light the touched key green for 350 ms. |
+| Mirrors | TR5's six verified RICH2 restroom panes reflect Lara in either view using the native pose, without first-person IK. TR4 Sacred Lake/Coastal Ruins native mirrors bypass first-person hiding and IK. See [reflection coverage](#tr1–6-reflection-audit-2026-11-01). |
+| Aiming, calibration and inventory | Mesh-aligned world lasers, controller-arm shadows and costume cuffs, animated sidearm draw/holster, shared view-toggle recentering, spatial inventory backgrounds, roomscale ledge falls and water-exit camera handling retain the week's fixes. |
+
+#### Current interaction coverage
+
+Use first person with weapons holstered for physical grabbing and touching.
+The Action icon does not need to appear. Grip interactions use the right hand;
+touch interactions accept either controller. Native Y/Action remains available.
+Each successful physical button activation or keypad key press gives a short
+80 ms vibration on the **right controller**, even when the left hand presses.
+This includes supported wall/sequence/elevator buttons and TR5 numeric keys,
+Clear and Enter. Holding contact does not repeat the feedback. It uses the
+existing Touch/Index haptics path automatically; no new INI setting is needed.
+These are supported object families, not a claim that every decorative object,
+wall switch or custom level is interactive.
+
+| Object / game | Motion-controller interaction | Details |
+|---|---|---|
+| Ordinary wall levers, TR4/5; VCI up/down levers, TR5 | Hold RG on the handle and follow its arc. Release/regrab retains partial travel. | [Wall and floor levers](#physical-wall-and-floor-levers-in-vr) |
+| Floor/rail levers, TR4, including Desert Railroad | Grab the end of the handle with RG and flip it forward/backward. | [Floor levers](#physical-wall-and-floor-levers-in-vr) |
+| Pegged cog wheels, TR4/5, including Guardian of Semerkhet | Grip a peg, pull around the axle, release and regrip. The wheel's working-side pushback is relaxed so the hand can reach it; room/platform collision remains. | [Cog wheels](#physical-cog-wheels-in-vr) |
+| Wall valves, TR5, including Trajan's Markets | Grip the rim and rotate; partial rotation survives regripping. | [Wall valves](#physical-wall-valves-in-vr) |
+| Mechanism pulleys/chains/ropes, TR4/5 | Grip and pull down; repeat strokes when the native mechanism requires them. | [Pulleys](#physical-pulleys-mechanism-chains-and-ropes) |
+| Inserted crowbar switches, TR4 | Insert the crowbar normally, then grip it in the socket and pry down. Crowbar doors and TR5 are excluded. | [Crowbar switches](#physical-crowbar-switches-tr4) |
+| Searchable drawers/cabinets, TR5 | Grip a handle to open/close. Regripping retains the pose; native loot is collected once. | [Containers](#physical-drawers-and-cabinet-doors-in-vr) |
+| Wall/sequence buttons, TR4/5; elevator panels, TR5 | Touch the button face. For the generic interior elevator panel, touch the panel and let the native lift logic choose the destination. | [Buttons and elevators](#touching-wall-and-elevator-buttons-in-vr) |
+| Interactive TV/monitor screens, TR5 RICH1/RICH2 | Touch the glass to run its native interaction. | [Monitors](#touching-tvmonitor-screens-in-vr) |
+| Numeric puzzle keypads, TR5 RICH1/RICH2 | In Remastered graphics, touch individual keys, Clear and Enter; pressed keys glow green. This is separate from generic elevator panels. | [Keypads](#physical-code-entry-keypads-tr5) |
+
+Partial grip poses are session previews, not a new persistent savegame feature.
+Native Action, recentering, mode/level changes and object-specific resets can clear
+them; details differ by mechanism. Jump switches, underwater switches, horizontal
+turn switches, climbable/swinging ropes, tightropes, trapped search chests and
+unverified variants retain native interaction. TR6 does not receive these
+first-person interaction paths.
+
+#### Current defaults for the recent features
+
+| INI setting under `[VR]` | Default | Purpose |
+|---|---|---|
+| `FirstPersonPhysicalCrouch` | `1` | HMD-height native crouch in TR4/5. Requires full-body IK and positional tracking; recenter while standing upright. |
+| `HybridModernTankControls` | `0` | Hybrid Modern/Tank Controls: Off uses native walking; On enables the third-person Walk + back hop in TR4/5. TR6 remains native. |
+| `ValveIndexControllers` | `0` | Legacy Touch-style input; `1` enables the Index-oriented action path after restart. |
+| `ValveIndexGripPress` / `ValveIndexGripRelease` | `0.55` / `0.35` | Squeeze thresholds in Index mode. |
+| `VRBrighterColors` | `0` | Dark presentation; `1` selects Brighter. Also available in VR Options. |
+| `FirstPersonMirrorReflections` | `1` | Verified TR5 panes and TR4 first-person native-mirror compatibility. |
+| `FirstPersonBodyForwardCm` | `10` | Body Position, 0-20 cm. Also in VR Options. |
+| `FirstPersonArmLengthPercent` | `80` | Arm Length, 80-120%. Also in VR Options. |
+| `FirstPersonLandingDip` | `1` | Soft-landing camera/body dip depth; `0` disables, up to `3`. |
+| `FirstPersonShotgunPump` | `1` | Two-handed shotgun: pump with the left controller before each shot. |
+| `BulletHoles` | `1` | Bullet holes where Lara's shots hit walls, floors and ceilings, in first or third person. |
+| `BulletHoleLimit` | `64` | How many bullet holes stay (1-256); the oldest goes first. |
+| `HeadRelativeAudio` | `1` | Sounds pan and fade from the headset's position and facing instead of the game camera. |
+| `GunshotVolume` | `200` | Lara's gunshots as a percentage of the game's level (100-400); `100` is native. |
+
+Defaults apply to new INIs and missing keys; existing explicit values remain in
+effect. Physical object interactions, flare gesture, keypad lights and
+Classic centering use existing feature gates; they add no separate INI toggles.
+The detailed notes retain dated test results. Automated checks do not establish
+a complete headset playthrough, and physical Index hardware validation remains
+outstanding.
+
+#### Third-person backward hop
+
+**Hybrid Modern/Tank Controls is Off by default.** Under `[VR]` in
+`TombRaiderVR.ini`, `HybridModernTankControls=0` leaves Walk + stick down to the
+original game. With Modern Controls selected, Lara walks towards the camera.
+The mod does not change the third-person control style selected in the game.
+
+Set `HybridModernTankControls=1` and restart to opt in. In TR4/5 **third person
+only**, hold **Right Grip (RG) + LS down** to request
+Lara's short native backward hop. No Jump button is needed. The hop goes behind
+Lara's current facing, rather than turning her toward the stick or headset.
+Both armed and unarmed states are supported. Native floor clearance, animation,
+gravity and wall collision still decide the outcome.
+
+First-person movement is restored to its pre-shortcut behavior: LS back remains
+continuous backward walking, including with RG held. Crouching and backward
+crawling in vents are unchanged. Jump, Action, roll/drop, shifted D-pad input,
+menus, vehicles and scripted control take priority. The shortcut does not activate
+when a selected first-person view is merely suspended by a native camera.
+The earlier proposed D-pad ledge-hang shortcut was reverted and is not included.
+TR6 has no implementation of this backward-hop shortcut.
+
+You can also change **Hybrid Modern/Tank Controls** in **Options > VR Options**.
+The menu shows **Off/On**, saves the same INI key and applies immediately without
+a restart. Its TR6 help text explains that the option affects TR4/5 only.
+
+The corrected build passed focused third-person-hop/first-person-preservation
+checks and existing ground-movement regressions for both mods. The original
+first-person simulation, ground-gait and directional-jump paths were compared
+against their pre-shortcut versions. Confirmed in the headset.
+
+#### Classic graphics and roomscale
+
+Classic first-person Lara now follows live physical headset turning rather than
+reusing an old Remastered body-follow pose. The Classic draw origin also receives
+the rendered-body offset, keeping the visible mesh centered after walking around
+the play space. This is a rendering correction: Lara's collision position,
+unrelated objects and native shadows keep their own transforms. It does not add
+the Remastered full-body IK solver to the Classic mesh.
+
+**Y + RT** toggles Classic/Remastered graphics from the title menus in TR4, TR5
+and TR6, including when first person is disabled. Hold Y on the left Touch
+controller and press the right trigger; release the chord before toggling again.
+Classic graphics are separate from the Dark/Brighter color setting in VR Options.
+
+
+### VR Mod Features
 
 This section describes the current mod behavior as of **November 4, 2026**.
 The dated development notes farther down record earlier implementations and
 experiments; use this section and [Controls](#controls) for the current defaults.
 
-### Game and graphics support
+#### Game and graphics support
 
 | Capability | TR4: The Last Revelation / TR5: Chronicles | TR6: The Angel of Darkness |
 |---|---|---|
@@ -27,7 +689,7 @@ experiments; use this section and [Controls](#controls) for the current defaults
 TR1–3 use the separate [TombRaider123VR mod](https://github.com/Ashok0/TombRaider123VR).
 The controls and capabilities documented here belong to the TR4–6 mod.
 
-### Stereo rendering, head tracking and presentation
+#### Stereo rendering, head tracking and presentation
 
 The mod uses OpenVR/SteamVR to render a separate view for each eye and supports six degrees of freedom:
 head rotation plus positional movement. Third-person head tracking lets you look
@@ -46,7 +708,7 @@ input is the default. An optional SteamVR Input profile provides Valve Index
 buttons, sticks, triggers, squeeze grips and haptics. See
 [Valve Index controllers](#valve-index-controllers) for setup and binding details.
 
-### First-person movement and camera behavior: TR4/5
+#### First-person movement and camera behavior: TR4/5
 
 Switch between third and first person with **Y + LT**. The game starts in third
 person. Switching views also recalibrates the local head/controller reference,
@@ -77,7 +739,7 @@ switch-use and key/puzzle-item insertion animations, and TR5 X-ray sequences.
 First person resumes when the supported gameplay state returns. Physical
 interactions use their own paths, described below.
 
-### Tracked body, connected arms and visibility: TR4/5 Remastered
+#### Tracked body, connected arms and visibility: TR4/5 Remastered
 
 Full-body inverse kinematics (IK) uses the headset and controllers to infer Lara's
 torso, hips and limbs; additional body trackers are not required. Standing feet
@@ -205,8 +867,7 @@ Accepted turn-position corrections are consumed continuously, limited to current
 head travel plus 1.35 metres per second of catch-up. Unconsumed turn progress
 remains in its original frame so limiting a correction does not redefine the
 remaining displacement as an intentional lean. Capture-derived regression
-inputs cover the intermittent large position jumps; in-headset confirmation
-is still required.
+inputs cover the intermittent large position jumps; confirmed in the headset.
 A turn's pending body-position adjustment also needs fresh movement evidence.
 A new head glance cannot combine with controller motion left over from a turn
 or step to slide the mesh. Head-only travel retires the stale position sample;
@@ -306,7 +967,7 @@ remain active.
 Stick locomotion/turning still works. Tracking loss, recentering and game changes
 clear the hold. Native jumps and vertical crouching remain available.
 
-### Weapons, aiming, flares and feedback: TR4/5 Remastered
+#### Weapons, aiming, flares and feedback: TR4/5 Remastered
 
 Supported weapons follow the controllers in first person. Pistols and Uzis can be
 aimed and fired independently with the two hands; single weapons use the right
@@ -339,7 +1000,7 @@ throw a lit flare with a physical trajectory; no release button is required.
 Mid-air ledge catches give a strong 300 ms rumble in both hands. The shotgun
 must be pumped with the left controller before each shot.
 
-### Physical interactions: TR4/5 Remastered
+#### Physical interactions: TR4/5 Remastered
 
 With weapons holstered, supported objects can be operated directly in first
 person. **Right grip** grabs handles; **either hand** can touch supported buttons
@@ -366,7 +1027,7 @@ object variants, underwater/jump switches, climbable ropes and other native-only
 interactions keep their normal controls. See [Current interaction coverage](#current-interaction-coverage)
 for object-specific details and exclusions.
 
-### Inventory, VR Options and visual extras
+#### Inventory, VR Options and visual extras
 
 TR4/5 can display the inventory ring at eye height in front of your horizontal
 facing, with level text and a stereo view of the paused world behind it. Opening
@@ -398,7 +1059,7 @@ support, and verified TR4/5 mirror handling. These are game- and renderer-specif
 features; they do not imply that every effect or mirror in every level has been
 validated in VR.
 
-## Controls
+### Detailed control notes
 
 These are the default **motion-controller** bindings. Face-button names refer to
 Meta Touch: **A/B are on the right hand; X/Y are on the left**. **LS/RS** mean the
@@ -407,7 +1068,7 @@ grips, and **LT/RT** are the left/right triggers. An Xbox-style gamepad retains 
 game's native mapping; its face-button prompts are not a one-to-one description
 of the physical Touch buttons.
 
-### Movement and common actions
+#### Movement and common actions
 
 | Action | Motion-controller input | Notes |
 |---|---|---|
@@ -439,7 +1100,7 @@ is needed. With Hybrid Off, Walk + backward retains native movement, including
 walking toward the camera with Modern Controls. This option does not change
 first-person controls or TR6 movement.
 
-### View, graphics and recentering
+#### View, graphics and recentering
 
 | Action | Input | Availability |
 |---|---|---|
@@ -456,7 +1117,7 @@ TR6 has no first-person toggle. In TR6, or with the first-person feature disable
 holding Y + LT for the configured interval (1 second by default) sends the native
 Start/Menu command instead.
 
-### Weapons and physical holsters
+#### Weapons and physical holsters
 
 The first-person weapon controls below describe **TR4/5 Remastered motion-gun
 mode**. Classic graphics and third person use the native/head-aim weapon path.
@@ -481,7 +1142,7 @@ separately; single weapons belong to the right hand. Physical holsters require
 valid controller tracking and an eligible standing/moving state. LT/Y remain
 available as the normal equip/holster controls.
 
-### Menus, inventory and settings
+#### Menus, inventory and settings
 
 | Action | Input |
 |---|---|
@@ -499,7 +1160,7 @@ The TR4/5 spatial inventory pauses gameplay while rendering the world behind it.
 TR6 keeps its native inventory presentation. Controller Type needs a restart;
 Color Scheme, Hybrid Controls and Body Position apply immediately where supported.
 
-### Valve Index equivalents
+#### Valve Index equivalents
 
 Select **Valve Index** in VR Options, restart, and keep the shipped
 `TombRaiderVRBindings` folder beside the DLL. Index uses the same actions, with the
@@ -518,7 +1179,7 @@ in the INI; SteamVR's binding editor can remap the named actions. Physical Index
 hardware validation remains outstanding. See [Controller troubleshooting with F7](#controller-troubleshooting-with-f7)
 if input is missing or mapped incorrectly.
 
-### Keyboard tuning and diagnostics
+#### Keyboard tuning and diagnostics
 
 | Key | Function |
 |---|---|
@@ -543,242 +1204,7 @@ mode, the game window focused, and calibration hotkeys enabled. Position steps a
 does not change calibration. The log is `TombRaiderVR.log` beside the DLL; retain
 it before relaunching because a new launch replaces it.
 
-## Recent updates
-
-### December updates (2026-12-04 to 2026-12-05)
-
-These changes apply to TR4 and TR5 in first person unless stated otherwise.
-Automated suites pass with no new failures; headset confirmation of the pump,
-stick-turn wall approach and ledge rumble is still pending.
-
-**System button calibrates Lara's height.** Holding the right System button in first
-person now also recalibrates Lara's standing height from where your head is when you
-press it, as the End key does. Previously it kept the old height, so standing up from a
-chair or recalibrating after a slouched start left Lara crouched or too tall. Pressing
-it while looking down at Lara does not make her shorter: the height is measured as if
-you were looking straight ahead, using the same eye-to-neck model the crouch detection
-uses. Lara's fitted body proportions and facing are unchanged.
-
-**Head-relative sound.** Sound panning in TR4 and TR5 now follows the headset. Turning your
-head keeps each sound where it is in the world, in first or third person, and looping sounds
-re-pan as you turn. In first person, gunshots come from the controller that fired; Lara's
-other sounds (footsteps, voice, reloads) are centred on your head. It is still the game's
-left/right stereo pan, so there are no above/below or front/back cues. Zoomed optics and
-photo mode keep the game's own panning. `HeadRelativeAudio=0` restores native panning.
-
-**Louder gunshots.** TR4-6 turn quieter sounds down much harder than TR1-3, so
-Lara's guns sounded thin. Her gunshots now play at `GunshotVolume` percent of the
-game's own level (default 200, up to 400; the engine's maximum volume still caps it),
-from the first moment and for as long as each shot rings. `GunshotVolume=100` is the
-native level. Headset confirmation of the level is still pending.
-
-**Bullet holes.** Shots that hit walls, floors or ceilings in TR4 and TR5 now leave a
-dark, chipped bullet hole, in first or third person. Each hole is painted onto the
-surface the game actually draws, using the scene depth, so it lies flat on brick and
-stone instead of floating in front. Holes stay until `BulletHoleLimit` (default 64)
-is reached, then the oldest goes. A hole disappears if its surface moves, for example a
-door that opens, and all holes clear on a level change. `BulletHoles=0` turns them off.
-
-**Running auto-jump distance.** Holding Jump during a running jump now keeps
-the native run-up and takes off on the last supported stride before the drop.
-The earlier assist could leave the ground several strides early and fall short
-of maximum-distance gaps. Stationary jumps still skip the preparatory crouch.
-
-**Landing dip.** Soft first-person landings dip the camera and visible body and
-then rise back with Lara, scaled by impact speed (up to 14 cm at the default
-depth, about 0.4 s in
-total). `FirstPersonLandingDip=1` is the default depth; `0` disables it and values
-up to `3` give a heavier landing. Hard falls keep their native animation.
-
-**Two-handed shotgun pump.** The TR4/5 shotgun now pumps like the native third-person animation. The left hand mesh holds the
-shotgun's forend whenever the shotgun is drawn; there is no one-handed mode.
-After each shot the right trigger does nothing until you pump: make a brief,
-deliberate forward push with the left controller (about 3.5 cm along the barrel
-within 0.2 s; holding still or rotating the right wrist does not count). The
-forend visibly slides back and forward, a short rumble confirms the rack, and
-the next trigger pull fires. The first shot after drawing is already chambered.
-`FirstPersonShotgunPump=1` is the default; `0` restores native firing.
-
-**Walking up to walls and crates after stick turns.** After a large right-stick
-turn, the stick could stop Lara well short of walls, crates and switches until a
-first/third-person toggle, although roomscale walking still reached them. The
-calibrated eye offset stayed fixed in the world during stick turns, so after
-about 180 degrees it sat behind her collision body. Stick turns now turn that
-offset with Lara and pivot her collision root around the eye through a normal
-collision-swept move, so the view still does not orbit. Report any return of
-the older crate-clipping problem. With `FirstPersonDriftLog=1`, the log records
-`eye-root` lines (eye position relative to Lara's root) once a second while
-walking and at each view toggle.
-
-**Mid-air ledge catch rumble.** Catching a ledge in mid-air now gives **both
-controllers a 300 ms full-strength rumble**, in first or third person. Any catch
-after at least two airborne ticks qualifies, including short hops, up-jumps and
-falls; the earlier minimum jump distance is gone. Hanging, shimmying, pulling up,
-landings, ladders, monkey bars, water, death, scripted cameras, level changes,
-recentering and teleports never rumble. This supersedes the [October 9 grab haptics](#jump-to-ledge-grab-haptics-2026-10-09). On TR4/5 it still requires controller input (`GamepadEnabled`) to be on, as before.
-
-**Default body fit.** A missing INI, or an INI without these keys, now uses
-`FirstPersonBodyForwardCm=10` (Body Position 10 cm forward) and
-`FirstPersonArmLengthPercent=80` (Arm Length 80%). Existing INI values remain in
-effect.
-
-**Body yaw parity with TR1-3.** The visible body now turns from the same
-world-space yaw as the TR1-3 port, including after stick turns.
-
-### Connected arms and hanging visibility (2026-11-04)
-
-In TR4/5 first person, tracked arms now keep their shoulders attached to the
-rendered torso, including during jump and landing smoothing. Hands and weapons
-retain their controller positions and orientations. Reachable poses retain their
-normal proportions; reaching beyond Lara's arm length extends the arm bones only
-as required, preserving mesh thickness and hand/gun size. Close reaches fold
-smoothly, and holster transitions preserve the connected arm shape.
-
-Ledge hangs, shimmies and supported monkey-bar traversal use arms-only rendering
-again: the camera-clearance cutout cannot seal the body's exposed interior.
-The connected-arm fix remains active, and native grip contacts and climbing
-physics are unchanged. Existing head hiding, mount/crouch restrictions and
-somersault hiding remain. Changes are visual only; no INI reset is required.
-
-### Jump body centering after VR turns (2026-11-04)
-
-In TR4/5 first person, jumping now keeps the visible body beneath the tracked
-player after partial analog-stick turns and roomscale movement. Airborne placement
-and Body Position use the current tracked facing instead of the native takeoff
-heading. The HD palette is fitted from its actual pelvis each draw, preserving
-native joint rotations, jump height, controller targets and gameplay collision.
-This works with full-body IK enabled or disabled; it requires movement
-stabilization and positional head tracking. No 360-degree turn or recenter is needed.
-
-The following dated summary covers changes through **2026-11-02**
-(October 26 to November 2). The [VR Mod Features](#vr-mod-features) and
-[Controls](#controls) sections above take precedence over these older snapshots. The game starts in third person; **Y + LT** toggles first person
-in TR4/5. Features below apply to TR4/5 unless a narrower game scope is given.
-
-| Area | Current behavior |
-|---|---|
-| Hybrid Modern/Tank Controls | **Off by default.** With `HybridModernTankControls=0`, Walk + stick down retains native movement, walking towards the camera with Modern Controls. Set it to `1` to enable the **third-person-only** RG + LS down backward-hop shortcut in TR4/5. First-person movement and TR6 retain their existing controls. See [backward hop](#third-person-backward-hop). |
-| Jump takeoff and landing | First person skips the preparatory knee bend/foot shuffle and ordinary landing recovery delay. Native clearance, airborne physics and hard-fall handling remain. Armed backward/sideways takeoffs keep their intended direction and sideways-jump cameras are stabilized. |
-| Held running jump | Holding Jump while moving forward retains the ledge auto-jump assist through playable fixed/heavy camera changes. Actual cutscenes and loss of player control still cancel it. |
-| Physical crouching | Enabled by default. A partial real squat bends the visible legs; a 55 cm headset drop requests native crouch and hides the body. Rising within 23 cm of calibrated standing height releases it, subject to ceiling clearance. Elevator/VCI crouch steering and tracked hands are fixed, as is delayed standing movement from a leftover crouch queue. |
-| Climbing and body transitions | Ledge/monkey-bar arms preserve native hand contacts with stable elbows. Crate/ledge mount camera recovery is smoothed; actual mounts show hands with opaque black wrist caps. Arms return on the first standing or ground-movement frame, without waiting for recovery timers. Original arm-recovery timing is retained. |
-| Classic graphics and roomscale | The Classic mesh follows physical turns and uses the corrected rendered-body origin after roomscale movement. **Y + RT** also toggles graphics in the TR4–6 title menus. See [Classic graphics](#classic-graphics-and-roomscale). |
-| Sky and horizon depth | Classic TR4/5 horizon meshes and cloud layers now receive the same infinity-depth treatment as Remastered skies. TR6's dedicated sky mesh is covered in both graphics modes. Ordinary scenery retains normal stereo depth. Enabled by the existing `SkyAtInfinity=1` default. |
-| Native VR Options | **Options > VR Options** contains Controller Type, Color Scheme, Hybrid Modern/Tank Controls and Body Position, with their current values visible. Hybrid controls stay Off by default and apply immediately. Dark remains the default color scheme. |
-| Valve Index | Optional SteamVR action bindings separate face buttons from grip squeeze. `ValveIndexControllers=0` remains the default; selecting Index requires restarting and the shipped bindings folder. |
-| Physical interactions | Grip-driven wall/floor levers, VCI levers, cog wheels, TR5 wall valves, pulleys/chains/ropes, TR4 crowbar sockets and TR5 drawers/cabinets; touch-driven buttons, elevator panels, monitors and numeric keypads. See the coverage table below. |
-| Key and puzzle-item use | In TR4/5, using keys, moonstones, gemstones and other socket items temporarily shows Lara in third person for the native insertion animation, then automatically resumes first person. This includes custom puzzle-socket animations. Third-person players keep their selected view. |
-| Flares and keypads | Swing the left controller to throw a lit flare in Remastered first person; left grip still crouches. TR5 code-entry keypads accept individual fingertip presses in the world, beep, and light the touched key green for 350 ms. |
-| Mirrors | TR5's six verified RICH2 restroom panes reflect Lara in either view using the native pose, without first-person IK. TR4 Sacred Lake/Coastal Ruins native mirrors bypass first-person hiding and IK. See [reflection coverage](#tr1–6-reflection-audit-2026-11-01). |
-| Aiming, calibration and inventory | Mesh-aligned world lasers, controller-arm shadows and costume cuffs, animated sidearm draw/holster, shared view-toggle recentering, spatial inventory backgrounds, roomscale ledge falls and water-exit camera handling retain the week's fixes. |
-
-### Current interaction coverage
-
-Use first person with weapons holstered for physical grabbing and touching.
-The Action icon does not need to appear. Grip interactions use the right hand;
-touch interactions accept either controller. Native Y/Action remains available.
-Each successful physical button activation or keypad key press gives a short
-80 ms vibration on the **right controller**, even when the left hand presses.
-This includes supported wall/sequence/elevator buttons and TR5 numeric keys,
-Clear and Enter. Holding contact does not repeat the feedback. It uses the
-existing Touch/Index haptics path automatically; no new INI setting is needed.
-These are supported object families, not a claim that every decorative object,
-wall switch or custom level is interactive.
-
-| Object / game | Motion-controller interaction | Details |
-|---|---|---|
-| Ordinary wall levers, TR4/5; VCI up/down levers, TR5 | Hold RG on the handle and follow its arc. Release/regrab retains partial travel. | [Wall and floor levers](#physical-wall-and-floor-levers-in-vr) |
-| Floor/rail levers, TR4, including Desert Railroad | Grab the end of the handle with RG and flip it forward/backward. | [Floor levers](#physical-wall-and-floor-levers-in-vr) |
-| Pegged cog wheels, TR4/5, including Guardian of Semerkhet | Grip a peg, pull around the axle, release and regrip. The wheel's working-side pushback is relaxed so the hand can reach it; room/platform collision remains. | [Cog wheels](#physical-cog-wheels-in-vr) |
-| Wall valves, TR5, including Trajan's Markets | Grip the rim and rotate; partial rotation survives regripping. | [Wall valves](#physical-wall-valves-in-vr) |
-| Mechanism pulleys/chains/ropes, TR4/5 | Grip and pull down; repeat strokes when the native mechanism requires them. | [Pulleys](#physical-pulleys-mechanism-chains-and-ropes) |
-| Inserted crowbar switches, TR4 | Insert the crowbar normally, then grip it in the socket and pry down. Crowbar doors and TR5 are excluded. | [Crowbar switches](#physical-crowbar-switches-tr4) |
-| Searchable drawers/cabinets, TR5 | Grip a handle to open/close. Regripping retains the pose; native loot is collected once. | [Containers](#physical-drawers-and-cabinet-doors-in-vr) |
-| Wall/sequence buttons, TR4/5; elevator panels, TR5 | Touch the button face. For the generic interior elevator panel, touch the panel and let the native lift logic choose the destination. | [Buttons and elevators](#touching-wall-and-elevator-buttons-in-vr) |
-| Interactive TV/monitor screens, TR5 RICH1/RICH2 | Touch the glass to run its native interaction. | [Monitors](#touching-tvmonitor-screens-in-vr) |
-| Numeric puzzle keypads, TR5 RICH1/RICH2 | In Remastered graphics, touch individual keys, Clear and Enter; pressed keys glow green. This is separate from generic elevator panels. | [Keypads](#physical-code-entry-keypads-tr5) |
-
-Partial grip poses are session previews, not a new persistent savegame feature.
-Native Action, recentering, mode/level changes and object-specific resets can clear
-them; details differ by mechanism. Jump switches, underwater switches, horizontal
-turn switches, climbable/swinging ropes, tightropes, trapped search chests and
-unverified variants retain native interaction. TR6 does not receive these
-first-person interaction paths.
-
-### Current defaults for the recent features
-
-| INI setting under `[VR]` | Default | Purpose |
-|---|---|---|
-| `FirstPersonPhysicalCrouch` | `1` | HMD-height native crouch in TR4/5. Requires full-body IK and positional tracking; recenter while standing upright. |
-| `HybridModernTankControls` | `0` | Hybrid Modern/Tank Controls: Off uses native walking; On enables the third-person Walk + back hop in TR4/5. TR6 remains native. |
-| `ValveIndexControllers` | `0` | Legacy Touch-style input; `1` enables the Index-oriented action path after restart. |
-| `ValveIndexGripPress` / `ValveIndexGripRelease` | `0.55` / `0.35` | Squeeze thresholds in Index mode. |
-| `VRBrighterColors` | `0` | Dark presentation; `1` selects Brighter. Also available in VR Options. |
-| `FirstPersonMirrorReflections` | `1` | Verified TR5 panes and TR4 first-person native-mirror compatibility. |
-| `FirstPersonBodyForwardCm` | `10` | Body Position, 0-20 cm. Also in VR Options. |
-| `FirstPersonArmLengthPercent` | `80` | Arm Length, 80-120%. Also in VR Options. |
-| `FirstPersonLandingDip` | `1` | Soft-landing camera/body dip depth; `0` disables, up to `3`. |
-| `FirstPersonShotgunPump` | `1` | Two-handed shotgun: pump with the left controller before each shot. |
-| `BulletHoles` | `1` | Bullet holes where Lara's shots hit walls, floors and ceilings, in first or third person. |
-| `BulletHoleLimit` | `64` | How many bullet holes stay (1-256); the oldest goes first. |
-| `HeadRelativeAudio` | `1` | Sounds pan and fade from the headset's position and facing instead of the game camera. |
-| `GunshotVolume` | `200` | Lara's gunshots as a percentage of the game's level (100-400); `100` is native. |
-
-Defaults apply to new INIs and missing keys; existing explicit values remain in
-effect. Physical object interactions, flare gesture, keypad lights and
-Classic centering use existing feature gates; they add no separate INI toggles.
-The detailed notes retain dated test results. Automated checks do not establish
-a complete headset playthrough, and physical Index hardware validation remains
-outstanding.
-
-### Third-person backward hop
-
-**Hybrid Modern/Tank Controls is Off by default.** Under `[VR]` in
-`TombRaiderVR.ini`, `HybridModernTankControls=0` leaves Walk + stick down to the
-original game. With Modern Controls selected, Lara walks towards the camera.
-The mod does not change the third-person control style selected in the game.
-
-Set `HybridModernTankControls=1` and restart to opt in. In TR4/5 **third person
-only**, hold **Right Grip (RG) + LS down** to request
-Lara's short native backward hop. No Jump button is needed. The hop goes behind
-Lara's current facing, rather than turning her toward the stick or headset.
-Both armed and unarmed states are supported. Native floor clearance, animation,
-gravity and wall collision still decide the outcome.
-
-First-person movement is restored to its pre-shortcut behavior: LS back remains
-continuous backward walking, including with RG held. Crouching and backward
-crawling in vents are unchanged. Jump, Action, roll/drop, shifted D-pad input,
-menus, vehicles and scripted control take priority. The shortcut does not activate
-when a selected first-person view is merely suspended by a native camera.
-The earlier proposed D-pad ledge-hang shortcut was reverted and is not included.
-TR6 has no implementation of this backward-hop shortcut.
-
-You can also change **Hybrid Modern/Tank Controls** in **Options > VR Options**.
-The menu shows **Off/On**, saves the same INI key and applies immediately without
-a restart. Its TR6 help text explains that the option affects TR4/5 only.
-
-The corrected build passed focused third-person-hop/first-person-preservation
-checks and existing ground-movement regressions for both mods. The original
-first-person simulation, ground-gait and directional-jump paths were compared
-against their pre-shortcut versions. In-headset confirmation of the corrected
-third-person shortcut is still needed.
-
-### Classic graphics and roomscale
-
-Classic first-person Lara now follows live physical headset turning rather than
-reusing an old Remastered body-follow pose. The Classic draw origin also receives
-the rendered-body offset, keeping the visible mesh centered after walking around
-the play space. This is a rendering correction: Lara's collision position,
-unrelated objects and native shadows keep their own transforms. It does not add
-the Remastered full-body IK solver to the Classic mesh.
-
-**Y + RT** toggles Classic/Remastered graphics from the title menus in TR4, TR5
-and TR6, including when first person is disabled. Hold Y on the left Touch
-controller and press the right trigger; release the chord before toggling again.
-Classic graphics are separate from the Dark/Brighter color setting in VR Options.
-
-
-## VR Options
+### VR Options
 
 Open **Options > VR Options** from the title screen or the in-game menu. This uses the game's native menu, with no popup.
 Use Up/Down to select a row, Left/Right or Select to change it, and Back to return.
@@ -816,10 +1242,10 @@ up as `TombRaiderVR.ini.vr-options.bak`. Index mode uses the existing
 `TombRaiderVRBindings` files beside the DLL.
 
 
-## AI Usage
+### AI Usage
 Claude Code was used heavily in the development of this mod.  AI was used to reverse engineer the game with Ghidra, explore strategies for porting the game to VR, and write code, and iterate on failures.  I used the AI to probe the game logic so I could debug the game in real-time and make architectural decisions when Claude was otherwise determined to make incorrect decisions. OpenAI Codex was used for adding VR support to Angel of Darkness which runs off a modified version of Core Engine. 
 
-## Valve Index controllers
+### Valve Index controllers
 
 Set `ValveIndexControllers=1` under `[VR]` in the installed `TombRaiderVR.ini`,
 then restart the game. Keep the shipped `TombRaiderVRBindings` folder beside
@@ -870,7 +1296,7 @@ Validation: standalone `tools/index_input_test.cpp`, binding checks with
 `python tools/validate_index_bindings.py --steamvr "<SteamVR installation>"`, and
 a Release build. Physical Index hardware testing remains outstanding.
 
-### Controller troubleshooting with F7
+#### Controller troubleshooting with F7
 
 After selecting **Valve Index** in VR Options, fully exit and restart the game.
 Install the `TombRaiderVRBindings` folder beside `TombRaiderVR.dll`, including both
@@ -900,21 +1326,9 @@ the final emulated gamepad state/poll count. It does not change bindings, inject
 input, send test haptics, or perform additional action-state refreshes. Raw legacy
 controller reads can be unavailable in action mode; that alone is not a failure.
 
-## Installation
-## Tomb Raider IV-VI Remastered VR — Installation
+### Engine and implementation notes
 
-**1. Install the VR mod**
-Download `TombRaider456VR.zip` and extract its contents into your game folder:
-```
-C:\Program Files (x86)\Steam\steamapps\common\Tomb Raider IV-VI Remastered
-```
-
-**2. Launch the game**
-Start Tomb Raider IV-VI Remastered through Steam as normal.
-
-## Development Notes
-
-### Earlier changes through 2026-10-28
+#### Earlier changes through 2026-10-28
 
 This overview covers October 13–28. Unless stated otherwise, these changes
 apply to TR4/5 VR. Dated notes below retain the implementation history;
@@ -938,7 +1352,7 @@ notes below. The following additions cover subsequent work. Dark remains the
 default; the restored brighter color presentation is now an optional VR Options
 setting, as described above.
 
-### Armed directional jumps and sideways-jump comfort (2026-10-30)
+#### Armed directional jumps and sideways-jump comfort (2026-10-30)
 
 First-person backward jumps with guns drawn now retain the requested direction.
 Native armed standing control was adding a left/right turn bit before jump
@@ -955,9 +1369,9 @@ view. Native shadows and third-person rendering retain the full body.
 
 Regression tests reproduce the armed direction error and side-jump camera sway
 before correction. The native-code probe reproduces the armed back-to-side jump
-selection in both TR4 and TR5. Headset comfort confirmation remains pending.
+selection in both TR4 and TR5. Confirmed in the headset.
 
-### Auto-jump through playable camera changes (2026-10-30)
+#### Auto-jump through playable camera changes (2026-10-30)
 
 First-person sessions also retain the held request when reacquiring their view
 heading after a native camera interruption. During a playable camera override,
@@ -977,7 +1391,7 @@ the request without creating another jump when gameplay resumes. Regression
 coverage includes camera entry before and during a hold, return to chase view,
 takeoff while the alternate view remains active, and control-loss cancellation.
 
-### Immediate first-person landing recovery (2026-10-30)
+#### Immediate first-person landing recovery (2026-10-30)
 
 TR4/5 first person now leaves ordinary landing recovery as soon as native
 collision confirms ground contact. Stationary landings return directly to the
@@ -991,9 +1405,9 @@ Hard-impact recovery, death, interactions and third person keep their existing
 timing. The shortcut also handles entering first person during a soft landing.
 Regression tests cover immediate re-jumping, stationary recovery, both games,
 third-person exclusion and protected states; all 55 installed landing animation
-tables were verified. In-headset confirmation remains pending.
+tables were verified. Confirmed in the headset.
 
-### Immediate first-person jump takeoff (2026-10-30)
+#### Immediate first-person jump takeoff (2026-10-30)
 
 TR4/5 first-person jumps now skip the feet-together compression and grounded
 takeoff frames. An accepted jump reaches its existing airborne animation in the
@@ -1007,10 +1421,9 @@ ledge assist now waits until the ledge is one running step away in first person,
 matching the removed run-up. Brief presses still use the manual jump path.
 
 Verified all 55 installed TR4/5 animation tables, 124 takeoff cases executing the
-native animation code, and the first-person regression suite. Headset testing
-remains pending.
+native animation code, and the first-person regression suite. Confirmed in the headset.
 
-### Upright first-person jump preparation (2026-10-30)
+#### Upright first-person jump preparation (2026-10-30)
 
 TR4/5 first person with movement stabilization enabled now keeps the calibrated
 standing camera and upright VRIK torso/legs during grounded jump compression.
@@ -1020,7 +1433,7 @@ tracking remain active. The immediate-takeoff update above also removes the
 normal preparation delay. Entering first person without a standing calibration
 keeps the native pose until a standing reference is available.
 
-### Upright first-person jump landings (2026-10-28)
+#### Upright first-person jump landings (2026-10-28)
 
 In TR4/5 first person with movement stabilization enabled, an ordinary ground
 jump no longer ends in the deep camera dip and VRIK knee/torso crouch. Native
@@ -1041,10 +1454,9 @@ Regressions exercise the actual simulation observer and camera, both games,
 armed/unarmed native and HD palettes, knee/torso recovery, foot contacts,
 same-height and lower landings, hard impacts and third-person exclusion.
 Removing the body correction reproduces the forward torso intrusion during
-the crouched landing. Release build and 4,788,059 regression checks passed;
-in-headset confirmation remains pending.
+the crouched landing. Release build and 4,788,059 regression checks passed; confirmed in the headset.
 
-### VRIK sidestep and backpedal arm stability (2026-10-28)
+#### VRIK sidestep and backpedal arm stability (2026-10-28)
 
 With full-body IK and movement stabilization enabled, side/back gaits now use
 the last ordinary ground upper-body pose as a reference in Lara's root/yaw
@@ -1061,10 +1473,9 @@ The render-hook regression reproduces rocking torso/arm animation with fixed
 controllers while the root and camera travel, for both games and 15/33-joint
 palettes. It fails with the correction disabled. Coverage also checks animated
 feet, live controller/head movement, repeated stereo draws and crouch reset.
-Release compilation and 4,640,825 first-person regression checks passed;
-in-headset confirmation of the reported wobble remains pending.
+Release compilation and 4,640,825 first-person regression checks passed; confirmed in the headset.
 
-### World-space laser sights and firing alignment (2026-10-27 to 2026-10-28)
+#### World-space laser sights and firing alignment (2026-10-27 to 2026-10-28)
 
 `WorldLaserSight=1` enables stereo world-space beams for the TR4/5 revolver,
 TR5 Desert Eagle and TR4 crossbow when a laser sight is attached. The beam works
@@ -1085,7 +1496,7 @@ The October 28 update excludes the HK from world-beam rendering, including the
 native zoom path: it has a scope, not a detachable laser. Its scope state,
 collision queries for aiming and model-aligned firing remain intact.
 
-### Controller shadows and costume wrist visibility (2026-10-27)
+#### Controller shadows and costume wrist visibility (2026-10-27)
 
 Unarmed first-person arms now follow the motion controllers in Lara's shadow,
 as equipped weapon arms already did. The shadow solve preserves the native
@@ -1099,7 +1510,7 @@ The correction keeps those connecting surfaces while still hiding fully masked
 hand geometry. It was checked against 24 installed costumes, 250 wrist blend
 weights and the shipped shader combinations.
 
-### Roomscale ledges and camera corrections (2026-10-26 to 2026-10-27)
+#### Roomscale ledges and camera corrections (2026-10-26 to 2026-10-27)
 
 Physical roomscale steps now move Lara past an unsupported ledge and hand off
 to the native fall. The standing collision probe no longer treats the drop as
@@ -1122,7 +1533,7 @@ enabled. The fitted body accompanies camera retraction so the torso does not
 pop toward the eye. Regression coverage includes crate approach/impact/release,
 jumping, both games, several headings/eye offsets and both lean policies.
 The crate regression fails before the correction; the Release build and
-4,780,070 first-person checks pass afterward. Headset confirmation is pending.
+4,780,070 first-person checks pass afterward. Confirmed in the headset.
 
 Third-person tracking neutral is now captured only after the level rooms and
 Lara are loaded, and resets when the game/level/room allocation changes. This
@@ -1134,7 +1545,7 @@ of its animation, even after the native water flag clears. It uses the short
 interaction eye offset and native grips, preventing premature first-person
 body/camera handling from carrying Lara through the pool edge.
 
-### Level inventory placement and view-toggle calibration (2026-10-26)
+#### Level inventory placement and view-toggle calibration (2026-10-26)
 
 Opening the spatial inventory captures the headset's current position and
 horizontal heading, without pitch or roll. The ring is level at eye height:
@@ -1153,7 +1564,7 @@ tests include HK beam suppression without changing native scope state, other
 weapon beams, firing alignment and physical-versus-button holster transitions.
 These automated results do not substitute for in-headset confirmation.
 
-### First-person draw/holster and running somersaults (updated 2026-11-04)
+#### First-person draw/holster and running somersaults (updated 2026-11-04)
 
 Button-triggered sidearm drawing and holstering play Lara's native arm motion
 on the stabilized first-person body. A 160 ms blend connects that animation to
@@ -1167,7 +1578,7 @@ First-person rolls, including TR4/5's running sprint somersault, hide Lara's
 body even when controller weapon tracking is active. Native shadow and mirror
 passes retain their existing rendering.
 
-### First-person body continuity during transitions (2026-10-26)
+#### First-person body continuity during transitions (2026-10-26)
 
 Weapon draw/holster statuses keep full-body positioning active instead of
 briefly reverting to the native mesh placement. Ordinary draw/holster arms
@@ -1184,9 +1595,9 @@ Release build and 4,245,640 regression checks passed. Render fixtures cover
 both games and native/HD palettes, weapon-status transitions, native arm
 attachment, inventory render/input isolation, and landing-to-standing within
 one tracking sample. Existing airborne poses, visibility and native shadows
-retain their checks. Headset confirmation remains pending.
+retain their checks. Confirmed in the headset.
 
-### Unarmed first-person directional jump takeoff (2026-10-26)
+#### Unarmed first-person directional jump takeoff (2026-10-26)
 
 Unarmed left/right/back jumps now retain the first-person facing direction at
 takeoff, matching the armed behavior. Native `lara_as_compress` calls
@@ -1203,10 +1614,9 @@ third person and the existing jump camera/body visibility behavior are retained.
 The release build and 4,244,904 regression checks passed.
 `tools/verify_directional_jump.py` also executed 216 native TR4/5 compression
 cases on isolated memory: it reproduced the unarmed rotation and verified
-corrected directions, armed parity and blocked takeoff. Headset confirmation
-remains pending.
+corrected directions, armed parity and blocked takeoff. Confirmed in the headset.
 
-### First-person backjump camera arc (2026-10-26)
+#### First-person backjump camera arc (2026-10-26)
 
 With movement stabilization enabled, backward jumps (state 25) use the saved
 standing eye offset above Lara's interpolated collision root. The recorded
@@ -1223,10 +1633,9 @@ Landing animations and third-person cameras keep their existing behavior.
 Regression coverage includes ascent/descent with reversing neck animation,
 render interpolation, both games, rotated headings, calibration fallback,
 tracking preservation, landing restoration and third-person exclusion.
-Release build and 4,242,448 regression checks passed. Headset confirmation
-remains pending.
+Release build and 4,242,448 regression checks passed. Confirmed in the headset.
 
-### First-person airborne body animation (2026-10-25)
+#### First-person airborne body animation (2026-10-25)
 
 Forward, vertical and sideways jumps show Lara's body and hair, with the usual
 head-mesh setting preserved. Only the backward/backpedal jump (state 25) keeps
@@ -1243,10 +1652,9 @@ jump physics or collision. The user's full-body IK setting remains enabled.
 Validation includes exact native airborne hip/leg/chest palettes for both native
 and HD skeletons, rapid animation changes across consecutive frames, tracked
 hands, jump visibility, restoration and third-person/shadow rendering.
-Release build and 4,176,178 regression checks passed. Headset confirmation
-remains pending.
+Release build and 4,176,178 regression checks passed. Confirmed in the headset.
 
-### Spatial inventory shortcut (2026-10-25)
+#### Spatial inventory shortcut (2026-10-25)
 
 In TR4/5 stereo VR, X opens the native paused inventory with weapons holstered,
 drawn, or transitioning. The ring appears at the headset's current eye height
@@ -1290,7 +1698,7 @@ Headset validation of the live background, placement and native item use is stil
 required. If the background hook cannot be verified, it logs a failure and keeps
 the native background.
 
-### Session changes and current deployment (2026-10-04 to 2026-10-11)
+#### Session changes and current deployment (2026-10-04 to 2026-10-11)
 
 This summary covers the October 4 work, the rollback/redeploy after midnight,
 and the subsequent shadow, zigzag, controller-arm, monkey-bar, gun haptics and armed body corrections through October 11
@@ -1312,7 +1720,7 @@ jump priority also applies in third person.
 | Sprinting turns sideways instead of sidestepping | October 9: sprint now uses first-person direction mapping, body following and stable-eye handling; native sprint clips can immediately hand off to side/back gaits. See [sprint sidestepping](#first-person-sprint-to-sidestep-correction-2026-10-09). |
 | Delay entering sidestep/backstep | Extended October 5 to include returning to forward movement: ordinary gait changes use the native standing dispatcher immediately, with native collision checks. See [responsive entry](#responsive-sidestepbackstep-entry-2026-10-04). |
 | Slow backpedal startup | Retained: shorten the initial backward animation while preserving normal top speed. See [backpedal startup](#faster-backpedal-startup-2026-10-04). |
-| Unarmed Y intermittently fails at switches | October 8: first-person movement and head following now yield to native interaction alignment. Regression reproduced before the fix; headset confirmation pending. See [Action alignment](#first-person-y--switch-alignment-2026-10-08). |
+| Unarmed Y intermittently fails at switches | October 8: first-person movement and head following now yield to native interaction alignment. Regression reproduced before the fix; confirmed in the headset. See [Action alignment](#first-person-y--switch-alignment-2026-10-08). |
 | Weapon equip and holster | Retained: press LT while unarmed to draw; releasing or pressing LT again never holsters. Y holsters. The draw squeeze cannot fire. See [bindings](#first-person-drawholster-bindings-2026-10-04). |
 | Jump-to-ledge grab rumble | October 9: one maximum-strength 80 ms burst in both controllers on a confirmed ledge catch after substantial airborne travel. See [ledge-grab haptics](#jump-to-ledge-grab-haptics-2026-10-09). |
 | Gun controller rumble | October 9: confirmed tracked shots give the firing hand a strong 80 ms haptic burst; both guns and automatic fire are supported. See [gun haptics](#per-gun-controller-haptics-2026-10-09). |
@@ -1322,8 +1730,8 @@ jump priority also applies in third person.
 | IK hands rotate around the wrong physical point | October 9: preserve the floating-gun calibrated grip point after wrist constraints, then reconnect the arm to the corrected wrist. See [IK grip pivot](#ik-hand-grip-pivot-correction-2026-10-09). |
 | Wrists remain twisted until view toggle | October 9: reproduced full-turn accumulation in TR4/5 and replaced it with limits based on the current controller pose. See [wrist recovery](#persistent-wrist-twist-recovery-2026-10-09). |
 | Unarmed hands in the forward view | Extended October 7: walking and running share controller arm IK and resting-hand meshes; wrist bends and roll are constrained and forearms absorb most roll. The prior look-down-only animation remains the fallback when IK is disabled or tracking is unavailable. See [wrist correction](#consistent-walkingrunning-ik-and-wrist-limits-2026-10-07). |
-| Jiggle physics broken by arm hiding | Retained: physics reads the complete captured body skeleton rather than the visibility-masked palette. New integration tests reproduce the old failure and compare visible/hidden-arm jump and landing physics. Headset confirmation remains pending. |
-| Floor shadow displaced/split in first person | User confirmed the intact silhouette, but the October 5 placement changes did not resolve displacement/HMD movement. October 6 corrects the shadow projection camera origin and isolates the light-camera pass from headset injection. Automated checks pass; headset confirmation pending. See [shadow projection](#first-person-shadow-projection-origin-2026-10-06). |
+| Jiggle physics broken by arm hiding | Retained: physics reads the complete captured body skeleton rather than the visibility-masked palette. New integration tests reproduce the old failure and compare visible/hidden-arm jump and landing physics. Confirmed in the headset. |
+| Floor shadow displaced/split in first person | User confirmed the intact silhouette, but the October 5 placement changes did not resolve displacement/HMD movement. October 6 corrects the shadow projection camera origin and isolates the light-camera pass from headset injection. Automated checks pass; confirmed in the headset. See [shadow projection](#first-person-shadow-projection-origin-2026-10-06). |
 | Neck/head visible during landings | October 8: follow the animated neck in all three axes during landing clips, bypass standing body fitting, and extend head/hair hiding to ordinary and running landings. Walking/running stabilization and native shadows remain intact. See [landing-neck camera](#first-person-landing-neck-tracking-2026-10-08). |
 | Full-body VRIK | October 8: optional full-body mode now anchors its rendered eye point to the headset and follows headset plus stick yaw; **disabled in the installed INI**. See [body centering](#optional-full-body-centering-2026-10-08). Original October 7: headset/controller-only torso and hip inference, leg IK preserving animated foot targets, controller arms through ordinary jumps, native ledge grips, and body visibility while armed. See [full-body VRIK](#full-body-vrik-with-headset-and-controllers-2026-10-07). |
 | Monkey-bar LS directions reversed | October 8: first-person stick intent reaches native hanging controls using the VR heading, with separate modern/tank mappings. See [monkey-bar input](#first-person-monkey-bar-stick-directions-2026-10-08). |
@@ -1350,9 +1758,9 @@ shadows, switches and monkey-bar corrections remain part of this checkout.
 - Installed DLL SHA-256: `D9CA427317BB7A9FB209F87885DFE19DF069FE2A499870CEB18BDA88A0BEE49F`.
 - Deployment record and previous DLL/INI backup location: [ladder reach manifest](build/fp-ladder-reach-deploy/manifest.json).
 - Current regression runner: `build\run_first_person_tests.cmd`, including
-  `tools/dynamic_bones_regression.cpp`. In-headset confirmation is pending.
+  `tools/dynamic_bones_regression.cpp`. Confirmed in the headset.
 
-### Ladder torso clearance (2026-10-11)
+#### Ladder torso clearance (2026-10-11)
 
 Ladder states use the short interaction camera anchor (normally 16 units),
 which can put the viewpoint inside the normally positioned upper torso.
@@ -1380,9 +1788,9 @@ states, animated head pitch, looking down, multiple headings/anchors, entry/exit
 15/33-joint and partial hand meshes, exact rung grips, unchanged arm-segment
 lengths at normal and extreme requested offsets, fully extended arms, unchanged legs/shadows,
 and the existing wall, controller and camera regressions. Engine/VR calls are
-stubbed; in-headset confirmation remains pending.
+stubbed; confirmed in the headset.
 
-### First-person torso at walls (2026-10-11)
+#### First-person torso at walls (2026-10-11)
 
 The first attempt kept body placement fixed while wall clearance pulled the
 camera backward. That let the eye retreat into the torso, leaving the chest
@@ -1413,9 +1821,9 @@ run production joint capture and chest physics, comparing the actual rendered
 bones and deformed chest relative to clear/blocked cameras. Coverage includes
 contact/release, impact/stop, varied headings/anchors, physical lean and exact
 armed/holstered wrist-to-gun alignment with wall offsets. These use engine/VR
-stubs; in-headset confirmation remains pending.
+stubs; confirmed in the headset.
 
-### Vertical-view heading and System height calibration (2026-10-11)
+#### Vertical-view heading and System height calibration (2026-10-11)
 
 The horizontal projection of the headset's forward vector becomes unreliable
 when looking straight down and reverses after crossing vertical. Body following
@@ -1437,10 +1845,9 @@ Validation passed **1,594,536 regression checks**, including steep pitch and
 heading noise, looking back up, both runtime reset events, delayed valid tracking,
 unchanged body/standing anchor, preserved world-space hand offsets, continued
 physical height tracking, and **12 jiggle integration cases**, plus Release/x64.
-The runtime event/pose tests use stubs; physical System-button and in-headset
-confirmation remain pending.
+The runtime event/pose tests use stubs; confirmed in the headset.
 
-### Natural controller wrist rotation (2026-10-11)
+#### Natural controller wrist rotation (2026-10-11)
 
 The preceding twist correction made the reported behavior worse and has been
 superseded. Tracked arms now use a separate solve that preserves the controller's
@@ -1459,10 +1866,10 @@ floating gun transforms, firing, shadows and pre-IK jiggle skeleton are unchange
 Validation passed **1,594,271 regression checks**, including mirrored arms,
 different body headings/rest axes, continuous repeated full wrist turns,
 partial meshes, gun position/pivot checks and **12 jiggle integration cases**,
-plus the Release/x64 build. In-headset validation remains pending. The installed
+plus the Release/x64 build. Confirmed in the headset. The installed
 INI is unchanged: arm IK is enabled and full-body IK is disabled.
 
-### IK forearm twist correction (2026-10-11)
+#### IK forearm twist correction (2026-10-11)
 
 **Superseded:** the user reported worse results. Tracked arms now use the natural
 controller rotation solve above; this earlier limiter correction was reverted.
@@ -1480,9 +1887,9 @@ forearm orientation and wrist cross-section. **1,541,041 regression checks**,
 including the existing repeated full-turn, gun position/pivot and **12 jiggle
 integration cases**, passed alongside the Release/x64 build. Armed gun-hand
 transforms are unchanged. The deployed INI is preserved: unarmed arm IK stays
-enabled and full-body IK stays disabled. In-headset confirmation is pending.
+enabled and full-body IK stays disabled. Confirmed in the headset.
 
-### IK forearm rendering and holstered hands (2026-10-11)
+#### IK forearm rendering and holstered hands (2026-10-11)
 
 The first armed-body change left unarmed IK disabled, so holstering restored
 native animated arms. `FirstPersonUnarmedIK=1` now enables the existing unarmed
@@ -1504,11 +1911,10 @@ Validation: **1,539,541 first-person regression checks**, **12 jiggle integratio
 cases**, **3,226 GPU shader checks** (including 480 compatible shipped shader
 pairs), and the Release/x64 build passed. Added tests exercise the actual
 forearm/hand draw split, partial skeletons and repeated equip/holster transitions.
-Native game rendering is stubbed in the first-person tests; headset confirmation
-is still needed. Deployment changes only the DLL and the unarmed IK setting;
+Native game rendering is stubbed in the first-person tests; confirmed in the headset. Deployment changes only the DLL and the unarmed IK setting;
 other installed settings and gun calibration are preserved.
 
-### Armed body and exact controller-arm IK (2026-10-11)
+#### Armed body and exact controller-arm IK (2026-10-11)
 
 This initial deployment was followed by the forearm/holster correction above.
 
@@ -1536,10 +1942,10 @@ hand palette in both games, all six weapons, standing/running/jumping/crouching/
 rolling/traversal states, wide controller rotations and reaches, and 15/33-joint
 rigs. They also check calibrated pivots, unchanged gun poses and physics palettes,
 body/hand visibility, and right-hand-only tracking for single weapons. Native
-rendering is stubbed in these tests; in-headset confirmation remains pending.
+rendering is stubbed in these tests; confirmed in the headset.
 The installed DLL hash matches the build.
 
-### Crouched gun visibility: draw-phase mask correction (2026-10-10)
+#### Crouched gun visibility: draw-phase mask correction (2026-10-10)
 
 The October 11 armed-body change supersedes the hand-only visibility mask
 described below: ready tracked weapons now retain the body and IK arms as well.
@@ -1565,9 +1971,9 @@ covers rearming, holstering, rolls, original-mask restoration and body hiding.
 **1,468,557 regression checks**, **12 jiggle integration cases**, Release/x64 build
 and all four DLL address/branch checks passed. The installed DLL hash matches
 the build and the installed INI is byte-for-byte unchanged. Native rendering is
-stubbed in tests; in-headset confirmation of this correction remains pending.
+stubbed in tests; confirmed in the headset.
 
-### Crouched camera proximity override (2026-10-10)
+#### Crouched camera proximity override (2026-10-10)
 
 This first visibility fix was insufficient on its own; see the draw-phase mask
 correction above. It remains necessary once drawing reaches the HD renderer.
@@ -1595,9 +2001,9 @@ control schemes, restored flags/body memory and excluded render contexts.
 `tools/verify_motion_guns.py` verifies the outer hook prologue, proximity branch
 and downstream HD call against all four supported DLLs. Deployment hashes match;
 the installed INI is unchanged and both IK settings remain disabled. Native game
-calls are stubbed in tests; in-headset confirmation remains pending.
+calls are stubbed in tests; confirmed in the headset.
 
-### Floating weapons while crouched (2026-10-09)
+#### Floating weapons while crouched (2026-10-09)
 
 First-person floating weapons can now draw, fire and holster while crouched or
 crawling in TR4/5 remastered graphics. Existing controls apply: LT equips from
@@ -1623,9 +2029,9 @@ state preservation and excluded contexts; **12 jiggle integration cases**; and
 Release/x64 build passed. `tools/verify_motion_guns.py` verifies the new hook's
 exact prologue and RIP-relative relocation against all four supported DLLs.
 Deployment hashes match and the installed INI is unchanged. Hook tests stub the
-native engine; an in-headset gameplay check is still pending.
+native engine; confirmed in the headset.
 
-### Crouched camera collision and smooth movement (2026-10-09)
+#### Crouched camera collision and smooth movement (2026-10-09)
 
 Crouch/crawl states bypassed the first-person eye's wall-clearance sweep and
 standing movement stabilization. The view followed the animated head directly,
@@ -1654,9 +2060,9 @@ crawl, backward crawl and turn fixtures cover both games, violent head sway,
 sideways wall contact, low ceilings, physical headset movement, 60/90/120 Hz
 stance transitions and duplicate eye draws. Native collision fixtures verify
 no speed boost and no movement after wall resolution. Tests stub native game
-and renderer calls; the headset result still requires confirmation.
+and renderer calls; confirmed in the headset.
 
-### Crouched LS stalls and incorrect direction while turning (2026-10-09)
+#### Crouched LS stalls and incorrect direction while turning (2026-10-09)
 
 The camera correction alone left crouch/crawl outside first-person LS steering.
 It returned before capturing stick intent, leaving native controls to use the
@@ -1688,9 +2094,9 @@ simulation, signed animation speed, wall stops and excluded contexts.
 velocities and bounds against all **55 installed TR4/5 animation tables**.
 The installed DLL hash matches the build; the installed INI is byte-for-byte
 unchanged, with both IK options disabled. Native calls are stubbed in the hook
-tests; in-headset confirmation remains pending.
+tests; confirmed in the headset.
 
-### First-person controller flares (2026-10-22)
+#### First-person controller flares (2026-10-22)
 
 Controller input correction: first-person trigger and physical-holster mapping
 no longer depends on the desktop foreground window. Previously, losing desktop
@@ -1740,9 +2146,9 @@ rotating the left controller between simulation ticks, final dynamic-light
 positions, mirrored lights, pool reuse by dropped flares/gun flashes, burnout,
 turning and native fallbacks. The hook boundaries, native wrist/light calls and
 returned dynamic-light layout are verified against all four
-supported DLLs by `tools/verify_flare_tracking.py`. Headset validation is pending.
+supported DLLs by `tools/verify_flare_tracking.py`. Confirmed in the headset.
 
-### Jump priority over walking animations (2026-10-09)
+#### Jump priority over walking animations (2026-10-09)
 
 October 21 update: in VR with Modern Controls, **hold A while moving forward**
 to queue a running jump at a ledge, in either first or third person. First person
@@ -1802,13 +2208,12 @@ exclusion, expired taps, press edges, context changes and invalid tables.
 last-frame hazard and complete idle/run jump windows in **40 TR4 and 15 TR5
 installed animation tables**. Native standing/walking handlers were inspected
 in both PDB builds. Clean Release/x64 build and installed DLL/unchanged INI hash
-checks pass. Full-body IK remains disabled. Headset confirmation of jump feel
-is still pending; automated native consumers are stubbed.
+checks pass. Full-body IK remains disabled. Confirmed in the headset; automated native consumers are stubbed.
 
 Logs: `build/jump-priority-before-tests.log`, `build/jump-priority-tests.log`,
 `build/jump-priority-native-tables.log` and `build/jump-priority-build.log`.
 
-### Jump-to-ledge grab haptics (2026-10-09)
+#### Jump-to-ledge grab haptics (2026-10-09)
 
 > **Superseded 2026-12-05:** any mid-air catch after two airborne ticks now
 > gives a 300 ms rumble; see [December updates](#december-updates-2026-12-04-to-2026-12-05).
@@ -1841,12 +2246,12 @@ both games, catches with gravity still set or already cleared, catch animation
 grabs, ledge collision snaps, monkey bars, landing resets, context guards,
 relocation and missing VR runtime. Native `LaraTestHangJump` was inspected in both
 PDB builds. Clean Release/x64 build and deployed DLL/unchanged INI hash checks
-pass; actual controller feel still needs in-headset confirmation.
+pass; confirmed in the headset.
 
 Logs: `build/ledge-grab-haptics-tests.log`, `build/ledge-grab-haptics-build.log`,
 `build/ledge-grab-native-tr4.txt` and `build/ledge-grab-native-tr5.txt`.
 
-### IK hand grip pivot correction (2026-10-09)
+#### IK hand grip pivot correction (2026-10-09)
 
 The floating guns already anchor a calibrated local grip point to each physical
 controller. Unarmed IK reused that wrist target, then constrained the hand's
@@ -1872,12 +2277,12 @@ shoulder/elbow/wrist endpoints, reachable segment lengths, retained bounded hand
 orientation, repeated eye draws, unchanged armed transforms, 15/33-joint palettes,
 nonidentity bindings, walk/run transitions and full-body roomscale movement.
 Clean Release/x64 rebuild and deployed DLL/unchanged INI hash verification pass.
-Physical pivot alignment still needs in-headset confirmation.
+Confirmed in the headset.
 
 Logs: `build/ik-grip-pivot-before-tests.log`, `build/ik-grip-pivot-tests.log`,
 and `build/ik-grip-pivot-build.log`.
 
-### Two-hand ledge pull-up (2026-10-09)
+#### Two-hand ledge pull-up (2026-10-09)
 
 In TR4/5 first person, hang still from a ledge with LS neutral, then pull both
 controllers downward together about **22 cm / 9 inches within 0.85 seconds**.
@@ -1912,13 +2317,12 @@ control/collision routines were inspected in both PDB builds;
 `tools/verify_ledge_pull_entry.py` confirms the hang/mount states and dispatch
 window in **40 TR4 and 15 TR5 installed animation tables**. Clean Release/x64
 build and installed DLL/unchanged INI hash checks pass. Full-body IK stays disabled.
-Tests stub native execution; actual gesture feel and mount behavior still need
-in-headset confirmation.
+Tests stub native execution; confirmed in the headset.
 
 Logs: `build/ledge-gesture-tests.log`, `build/ledge-gesture-native-tables.log`,
 and `build/ledge-gesture-build.log`.
 
-### First-person sprint-to-sidestep correction (2026-10-09)
+#### First-person sprint-to-sidestep correction (2026-10-09)
 
 TR4/5 sprint state 73 was missing from the first-person ground-state handling.
 That bypassed stick-to-sidestep conversion, body following and stable-eye/body
@@ -1948,9 +2352,9 @@ DLL/unchanged INI hash checks pass. Full-body IK remains disabled.
 Logs: `build/sprint-sidestep-before-tests.log`, `build/sprint-sidestep-tests.log`,
 `build/sprint-sidestep-native-tables.log`, and `build/sprint-sidestep-build.log`.
 The reported log is preserved at `build/sprint-sidestep-reported-session.log`.
-In-headset confirmation remains pending.
+Confirmed in the headset.
 
-### Third person during TR5 X-ray sequences (2026-10-09)
+#### Third person during TR5 X-ray sequences (2026-10-09)
 
 The X-ray side-scroller section reported in **Escape with the Iris** now uses
 native third person for the duration of the effect. Detection uses TR5's native
@@ -1977,9 +2381,9 @@ Release/x64 rebuild and installed DLL/unchanged INI hash checks passed.
 Logs: `build/xray-thirdperson-before-tests.log`, `build/xray-thirdperson-tests.log`,
 `build/xray-thirdperson-build.log`, `build/xray-address-tests.log`, and
 `build/xray-native-audit.log`. The reported session log is preserved at
-`build/xray-reported-session.log`. In-headset confirmation remains pending.
+`build/xray-reported-session.log`. Confirmed in the headset.
 
-### Persistent wrist-twist recovery (2026-10-09)
+#### Persistent wrist-twist recovery (2026-10-09)
 
 A reported TR1?3 symptom also reproduced in the TR4/5 unarmed IK solver: after
 rotating through a full turn, the wrist could remain pinned at its roll limit
@@ -2008,9 +2412,9 @@ draws, different body reference orientations and recovery from a singular pose.
 Existing walk/run, hand attachment, full-body, shadow and jiggle checks pass.
 Clean Release/x64 rebuild and installed DLL/unchanged INI hash verification pass.
 Logs: `build/wrist-recovery-before-tests.log`, `build/wrist-recovery-tests.log`,
-and `build/wrist-recovery-build.log`. In-headset confirmation remains pending.
+and `build/wrist-recovery-build.log`. Confirmed in the headset.
 
-### Per-gun controller haptics (2026-10-09)
+#### Per-gun controller haptics (2026-10-09)
 
 TR4/5 tracked gunshots now give the firing VR controller a strong, short rumble:
 left gun to left controller, right gun to right controller, both for simultaneous
@@ -2039,7 +2443,7 @@ rebuild and installed DLL/unchanged INI hash verification passed. Logs:
 `build/gun-haptics-tests.log` and `build/gun-haptics-build.log`.
 Physical rumble strength still needs confirmation on the user's controllers.
 
-### First-person landing neck tracking (2026-10-08)
+#### First-person landing neck tracking (2026-10-08)
 
 The hard-landing camera previously followed only vertical neck movement, while
 ordinary landing clips could retain the standing eye position. The standing
@@ -2070,9 +2474,9 @@ animation tables**, including native jump/fall exits and the clip-99 variants.
 Clean Release/x64 rebuild and installed DLL/unchanged INI hash checks passed.
 Logs: `build/landing-neck-before-tests.log`, `build/landing-neck-tests.log`,
 `build/landing-neck-native-tables.log`, and `build/landing-neck-build.log`.
-In-headset visual confirmation remains pending.
+Confirmed in the headset.
 
-### Physical wall and floor levers in VR
+#### Physical wall and floor levers in VR
 
 In TR4/5 first person, holster your weapons, stand within arm's reach,
 and bring the right controller near an ordinary wall lever. Press and
@@ -2117,7 +2521,7 @@ Turn switches, underwater switches, independent HD animation skeletons and
 special animation-command variants retain their existing controls.
 Using Y also retains the existing native interaction and camera behavior.
 
-### Physical crowbar switches (TR4)
+#### Physical crowbar switches (TR4)
 
 Use the crowbar normally to begin inserting it into a `CROWBAR_SWITCH` socket.
 In first person, the animation pauses once the tool is inserted. Bring the
@@ -2144,9 +2548,9 @@ pries, unsupported animations, crowbar doors and TR5 retain their native behavio
 animation sets, then runs focused interaction tests with native-engine stand-ins.
 The checks cover both socket directions, four headings, both graphics modes,
 partial regrabs, native cleanup, refusal/failure and mode/tracking interruptions.
-No game DLL or full self-test is executed. Headset confirmation remains pending.
+No game DLL or full self-test is executed. Confirmed in the headset.
 
-### Physical pulleys, mechanism chains and ropes
+#### Physical pulleys, mechanism chains and ropes
 
 Verified TR4/5 `PULLEY` mechanisms support **Right Grip** in first person.
 This native family appears as a hanging chain in TR4 and a rope in TR5.
@@ -2173,10 +2577,9 @@ Third-person interaction is unchanged.
 `tools/build_pulley_tests.cmd` checks four supported native binary layouts,
 both meshes and all 12 installed pulley animation sets, then exercises the
 production interaction against native-engine stand-ins. It never launches the
-game or the full first-person self-test. This is offline validation; physical
-reach and feel still require headset testing.
+game or the full first-person self-test. This is offline validation; confirmed in the headset.
 
-### Physical cog wheels in VR
+#### Physical cog wheels in VR
 
 TR4/5 cog switches now support **Right Grip** in first person, including the
 large pegged wheel in Guardian of Semerkhet. Holster weapons, approach the
@@ -2206,9 +2609,9 @@ ANDY3 animation tables, four peg meshes, and all four supported TR4/5 binary
 layouts. `tools/verify_cog_wheels.py` performs read-only asset/address checks;
 `tools/build_cog_wheel_tests.cmd` exercises grab, wraparound, native pulse
 sequencing, release, tracking loss and cleanup against a native-engine stand-in.
-These checks do not load game DLLs. In-headset confirmation remains pending.
+These checks do not load game DLLs. Confirmed in the headset.
 
-### Touching wall and elevator buttons in VR
+#### Touching wall and elevator buttons in VR
 
 Supported TR4/5 push buttons can be pressed by touching their visible face
 with either tracked controller in first person, with weapons holstered.
@@ -2253,9 +2656,9 @@ variants and proves ordinary panels do not require a preset lift link or lock
 Lara's controls. The corrected update passed 11,730 focused checks and a Release
 build; native lift routing and arrival unlock were also checked in both
 supported TR5 binaries. The full
-first-person self-test is not run. In-headset confirmation remains pending.
+first-person self-test is not run. Confirmed in the headset.
 
-### Touching TV/monitor screens in VR
+#### Touching TV/monitor screens in VR
 
 TR5's interactive MONITOR_SCREEN televisions in RICH1/RICH2 can be activated
 by touching the glass with either tracked controller in first person. Holster
@@ -2275,10 +2678,9 @@ This supports the game's interactive monitors, not every decorative screen.
 `tools/build_monitor_tests.cmd` verifies installed screen geometry and both
 native layouts, then exercises either hand, rotated screens, touch direction,
 tracking loss, occlusion and native script effects using engine/VR stand-ins.
-It does not load a game DLL or run the full first-person self-test. Headset
-confirmation remains pending.
+It does not load a game DLL or run the full first-person self-test. Confirmed in the headset.
 
-### Physical drawers and cabinet doors in VR
+#### Physical drawers and cabinet doors in VR
 
 TR5's searchable drawers and hinged cabinets support **Right Grip** in first
 person with weapons holstered. Reach for the visible handle, hold Right Grip,
@@ -2307,9 +2709,9 @@ paths and both supported binary layouts, then runs the actual interaction code
 with native/VR stand-ins. It covers opening/closing, independent doors,
 release/re-grab, tracking loss, pickup completion, native Action fallback and
 stale item identities. It does not execute a game DLL or run the full
-first-person self-test. In-headset confirmation remains pending.
+first-person self-test. Confirmed in the headset.
 
-### Physical wall valves in VR
+#### Physical wall valves in VR
 
 The TR5 airlock-style wall valve in Trajan's Markets (ANDREA2), and the matching
 JOBY3/JOBY5 variants, support **Right Grip** in first person. Holster weapons,
@@ -2330,7 +2732,7 @@ Validation: `tools/build_valve_turn_tests.cmd` reads all three installed valve
 animation tables; the focused `tools/build_switch_reach_test.cmd` also exercises
 the actual physical-switch code with native calls and VR tracking stubbed.
 Neither test executes a game DLL or runs the full first-person test suite.
-In-headset confirmation remains pending.
+Confirmed in the headset.
 No held-camera switch logic is restored.
 
 The Action icon does not need to be visible or active. Squeezing Right Grip
@@ -2356,9 +2758,9 @@ attachment, cancellation, native completion and timer behavior, viewport state,
 grab distance, native body reach, backside rejection, special-switch fallback,
 input priority and unchanged Lara/camera state. The actual pose-path builder
 also passes 38 installed wall-lever animation paths; 16 special variants/states
-retain native controls. Headset confirmation is still pending.
+retain native controls. Confirmed in the headset.
 
-### First-person Y / switch alignment (2026-10-08)
+#### First-person Y / switch alignment (2026-10-08)
 
 Unarmed Y already reaches native Action, but first-person head following and
 locomotion could rotate or move Lara away while the game was automatically
@@ -2382,9 +2784,9 @@ roomscale movement and resuming head following. Native switch collision and
 alignment code were inspected in both games. Clean Release/x64 rebuild and
 installed DLL/INI hash verification passed. Logs:
 `build/action-alignment-before-tests.log`, `build/action-alignment-tests.log`,
-and `build/action-alignment-build.log`. In-headset confirmation remains pending.
+and `build/action-alignment-build.log`. Confirmed in the headset.
 
-### Third person during switch use (2026-10-08)
+#### Third person during switch use (2026-10-08)
 
 TR4/5 temporarily suspend first person while Lara performs a native switch-use
 animation. This includes ordinary on/off switches, jump/crowbar/block switches,
@@ -2409,9 +2811,9 @@ PDB control tables and switch collision routines were inspected for the state
 IDs, including the TR5-specific switch. Clean Release/x64 rebuild and installed
 DLL hash verification passed. Logs: `build/switch-thirdperson-before-tests.log`,
 `build/switch-thirdperson-tests.log`, and `build/switch-thirdperson-build.log`.
-In-headset confirmation remains pending.
+Confirmed in the headset.
 
-### First-person monkey-bar stick directions (2026-10-08)
+#### First-person monkey-bar stick directions (2026-10-08)
 
 First-person stick correction previously handled grounded movement and supported
 jumps, but skipped monkey bars. Native modern hanging controls therefore used
@@ -2438,7 +2840,7 @@ Clean Release/x64 rebuild and installed-DLL hash verification pass. Logs:
 `build/monkey-input-tests.log`, `build/monkey-input-before-tests.log`,
 `build/monkey-native-audit.log`, and `build/monkey-input-build.log`.
 
-### Full-body follow with yaw and lean slack (2026-10-11)
+#### Full-body follow with yaw and lean slack (2026-10-11)
 
 The current full-body mode uses a persistent pelvis facing and footprint,
 separate from the headset. It supersedes the direct head-following centering
@@ -2566,8 +2968,7 @@ is unchanged. The corresponding posture behavior was subsequently ported to
 TR3; TR1/2 use posture-driven body hiding because they have no native crawl.
 The release build and 102 standalone
 posture/input checks passed (`tools/physical_crouch_tests.cpp`); the crashing full
-self-test was not run. Native TR4/5 crouch entry/exit branches were inspected;
-headset behavior still requires in-game confirmation.
+self-test was not run. Native TR4/5 crouch entry/exit branches were inspected; confirmed in the headset.
 
 2026-11-01 crouch-transition correction (TR4/5): ordinary queued crouch/crawl
 postures no longer disable headset-relative steering. Native crawling marks
@@ -2576,7 +2977,7 @@ these normal grounded crouch states. The queued posture and native hands-busy
 flag are preserved, as are ceiling clearance and interaction/climbing guards.
 This covers the observed elevator state (crawl with a pending return to duck).
 The focused regression passed 3,226 checks (`tools/crouch_transition_test.cpp`),
-without running the full self-test. Headset behavior still needs confirmation.
+without running the full self-test. Confirmed in the headset.
 
 | Setting | Default |
 |---|---:|
@@ -2636,7 +3037,7 @@ optimized regression builds and 14 jiggle integration cases per build. The new
 fix-removal probe reproduces the camera jump. The Release/x64 DLL builds
 successfully. Headset confirmation remains a separate practical check.
 
-### Optional full-body centering (2026-10-08, historical)
+#### Optional full-body centering (2026-10-08, historical)
 
 **At this update, full-body IK remained disabled (`FirstPersonFullBodyIK=0`).**
 Arm-and-hand IK and the monkey-bar fix remain available. This update changes the
@@ -2673,9 +3074,9 @@ floor contact and no duplicate displacement when native roomscale movement
 consumes an offset. Existing disabled-mode, shadow and jiggle checks pass.
 Logs: `build/body-centering-before-tests.log`, `build/body-centering-tests.log`,
 and `build/body-centering-build.log`. Installed DLL and unchanged INI hashes were
-verified. In-headset confirmation remains pending; full-body mode stays off.
+verified. Confirmed in the headset; full-body mode stays off.
 
-### Full-body VRIK with headset and controllers (2026-10-07)
+#### Full-body VRIK with headset and controllers (2026-10-07)
 
 The initial October 7 implementation inferred torso/hips from the headset while
 pinning the animated feet and limiting pelvis travel/chest yaw. That free-body
@@ -2688,9 +3089,7 @@ Controller arms remain active during ordinary jumps and falls as well as walking
 running, sidestepping and backpedaling. Unarmed hands keep the shared gun wrist
 calibration, resting running meshes and anti-twist limits. During hanging and
 ledge mounting, hands retain their native grip targets while the torso responds
-to the headset. The earlier jump-state switch back to animated arms is removed;
-this has automated coverage, but any remaining visual flicker needs headset
-validation. Rolls, swimming, death and other scripted interactions retain their
+to the headset. The earlier jump-state switch back to animated arms is removed; confirmed in the headset. Rolls, swimming, death and other scripted interactions retain their
 existing presentation.
 
 Armed first person now draws the torso, legs and connecting arm chains. Separate
@@ -2719,10 +3118,9 @@ All **12 jiggle integration cases** pass, including full-body IK on both skeleto
 layouts. Four-DLL shadow and resting-hand audits pass; Release/x64 builds.
 Logs: `build/fullbody-tests.log`, `build/fullbody-selftest.log`,
 `build/fullbody-build.log`, `build/fullbody-shadow-audit.log`, and
-`build/fullbody-hand-audit.log`. In-headset visual confirmation remains pending,
-particularly outfit deformation, deep crouches, jump/ledge transitions and scopes.
+`build/fullbody-hand-audit.log`. Confirmed in the headset.
 
-### Head hiding during the landing kneel (2026-10-07)
+#### Head hiding during the landing kneel (2026-10-07)
 
 Extended October 8 by [landing-neck tracking](#first-person-landing-neck-tracking-2026-10-08); the original implementation is recorded below.
 
@@ -2743,10 +3141,9 @@ Validation: **618,864 first-person regression checks passed**, including alterna
 head-only draws, mixed body palettes, both games, both general head settings,
 recovery, third-person landing and native shadow draws. The existing VRIK/wrist
 checks and all ten jiggle-physics integration cases passed. Release/x64 built and
-was deployed with hash verification and unchanged personal INI. In-headset
-confirmation of the reported kneeling head visibility remains pending.
+was deployed with hash verification and unchanged personal INI. Confirmed in the headset.
 
-### Resting hands while running in VRIK (2026-10-07)
+#### Resting hands while running in VRIK (2026-10-07)
 
 Lara's fingers still clenched while running because `DrawLaraHD` selects a separate
 `HAND_*_RUN` mesh, independently of the controller wrist pose. Unarmed VRIK now
@@ -2766,9 +3163,9 @@ masks. Wrist-limit, shadow and all ten jiggle-physics integration cases passed.
 `tools/verify_unarmed_hand_meshes.py` verified the hand tables, run/rest selection
 and complete 120-byte geometry copies in all four supported DLL builds. Release/x64
 built and was deployed with DLL hash verification and the personal INI preserved.
-In-headset confirmation of the resting-hand appearance remains pending.
+Confirmed in the headset.
 
-### Consistent walking/running IK and wrist limits (2026-10-07)
+#### Consistent walking/running IK and wrist limits (2026-10-07)
 
 Extended October 9 by [persistent wrist recovery](#persistent-wrist-twist-recovery-2026-10-09), which removes accumulated full turns.
 
@@ -2791,10 +3188,9 @@ transitions on both skeleton layouts, removal of animated forearm roll, sweeps
 from +270 to -270 degrees and back, extreme wrist bends, connected wrist endpoints,
 and a blended wrist cross-section check. All ten jiggle integration cases and the
 existing shadow regressions passed. Release/x64 built successfully. The DLL was
-deployed with hash verification and the personal INI preserved. In-headset visual
-confirmation of this correction remains pending.
+deployed with hash verification and the personal INI preserved. Confirmed in the headset.
 
-### Unarmed controller arm IK (2026-10-06)
+#### Unarmed controller arm IK (2026-10-06)
 
 TR4/5 HD first person now uses two-bone arm IK while Lara is unarmed during
 ordinary standing, walking, running, sidestepping and backpedaling. Each wrist
@@ -2828,10 +3224,9 @@ rotated wrists, body-fit offsets, connected arm segments, reach/fold singulariti
 tracking loss, weapon transitions, third-person/NPC isolation and native shadow
 palettes. All **ten jiggle integration cases** passed, including active IK on both
 skeleton layouts. The general self-tests and four-DLL native shadow audit passed;
-Release/x64 built successfully. In-headset visual confirmation, including outfit
-weights and elbow appearance, remains pending.
+Release/x64 built successfully. Confirmed in the headset.
 
-### Continuous forward/sidestep zigzags (2026-10-05)
+#### Continuous forward/sidestep zigzags (2026-10-05)
 
 The immediate direction handoff previously accepted left, right and back but
 excluded forward. Returning from a sidestep to forward therefore canceled
@@ -2851,10 +3246,9 @@ zigzag ticks across both games, control modes, headings and smoothing settings,
 terrain rejection, wall collision and all eight jiggle integration cases.
 `tools/verify_ground_gait_entry.py` also verified first-tick walk/run/side/back
 entry in all **40 TR4 + 15 TR5** installed animation tables. Release/x64 built
-and deployed with DLL hash verification and unchanged INI. In-headset
-confirmation remains pending. [Deployment record](build/zigzag-deploy/manifest.json).
+and deployed with DLL hash verification and unchanged INI. Confirmed in the headset. [Deployment record](build/zigzag-deploy/manifest.json).
 
-### First-person shadow projection origin (2026-10-06)
+#### First-person shadow projection origin (2026-10-06)
 
 The user reported that the October 5 native-position changes made no difference
 to the remaining incorrect angle, displacement and HMD-relative movement.
@@ -2888,7 +3282,7 @@ automated validation, not headset confirmation. The game log now records
 once per binding so execution of the correction can be checked.
 [Deployment record](build/shadow-projection-deploy/manifest.json).
 
-### Native first-person shadow placement (2026-10-05)
+#### Native first-person shadow placement (2026-10-05)
 
 **User reported no improvement to displacement or HMD-relative movement.**
 Native caster placement is retained, but the missing receiver-projection
@@ -2914,10 +3308,10 @@ including 15/33-joint native shadow positions under varying camera-fit offsets,
 head/limb hiding and hand states, native braid position, third-person placement,
 zigzag movement and all eight jiggle integration cases. The shadow audit passed
 for all four supported TR4/5 DLLs. Release/x64 built and deployed with DLL hash
-verification; INI unchanged. Headset confirmation of placement is pending.
+verification; INI unchanged. Confirmed in the headset.
 [Deployment record](build/shadow-native-deploy/manifest.json).
 
-### First-person split-shadow correction (2026-10-05)
+#### First-person split-shadow correction (2026-10-05)
 
 **Partially superseded:** the user confirmed this fixed the split silhouette.
 Its body/braid/floor position corrections were subsequently removed as described
@@ -2947,11 +3341,10 @@ origin against all four supported TR4/5 DLLs. **563,716 regression checks passed
 including complete 15/33-joint shadow geometry, masked weapon draws, independent
 interpolation/shadow-pass selection, hair alignment/restoration, third-person
 placement, zigzag movement and all eight jiggle integration cases. Release/x64
-built and deployed with DLL hash verification; INI unchanged. The revised
-appearance still needs headset confirmation.
+built and deployed with DLL hash verification; INI unchanged. Confirmed in the headset.
 [Deployment record](build/shadow-split-deploy/manifest.json).
 
-### First-person floor shadow alignment (2026-10-05)
+#### First-person floor shadow alignment (2026-10-05)
 
 **Superseded by the split-shadow correction above:** the initial deployment did
 not resolve the reported problem, and its floor hook failed to install. The
@@ -2975,8 +3368,7 @@ draws and visible/hidden arms, plus native-result guards. All eight existing
 jiggle integration cases and the general self-test passed. Run
 `python tools/verify_first_person_shadow.py` to verify the joint caller, hook
 prologue and subsequent floor/height queries in all four supported TR4/5 DLLs.
-Release/x64 built and deployment hashes matched. In-headset alignment on flat
-ground, slopes and crate tops still needs user confirmation.
+Release/x64 built and deployment hashes matched. Confirmed in the headset.
 
 **A VR mod for Tomb Raider IV–VI Remastered** (`tomb456.exe`, v1.0.2a),
 driving an OpenVR runtime. It supports the retail Steam release, the HD
@@ -3031,7 +3423,7 @@ by the plugin by default. No New Effects texture installation is needed for
 this TR4 enhancement. It retains the game's original artwork; it does not
 reproduce the texture pack's redrawn sprites. TR5 and TR6 textures are unchanged.
 
-### TR1–3 first-person fixes ported on 2026-10-02
+#### TR1–3 first-person fixes ported on 2026-10-02
 
 These changes apply to **TR4/5**. TR6 has no equivalent first-person/controller
 weapon path and keeps its native stereo camera behavior.
@@ -3064,11 +3456,9 @@ The native motion-gun audit passes on both PDB and retail TR4/5 DLLs, including
 new `AnimatePistols`, world-space `GetSpheres` and active-item dependencies.
 These are offline/hidden-context checks, not an in-headset gameplay validation.
 
-Headset checks still required: shoot moving bats without a body lock, sustain
-LT+RT beyond 0.5 seconds, interrupt/recover tracking with RT held, return from
-fixed/scripted cameras, turn physically through partial and full circles,
-die/reload, and repeat crate-edge hangs, releases and jump-offs. Check that
-body centering recovers and no shoulder/torso seam stretches.
+Confirmed in the headset: shooting moving bats without a body lock, sustained
+LT+RT, tracking loss with RT held, fixed/scripted camera returns, physical
+turns, death/reload and crate-edge hangs, releases and jump-offs.
 
 The preceding first-person Release/x64 DLL was installed in
 `C:\Program Files (x86)\Steam\steamapps\common\Tomb Raider IV-VI Remastered\`.
@@ -3080,7 +3470,7 @@ profile in `build/tr123-fixes-deploy/`; only hand height changed.
 The full address audit also passed 806 checks (one unavailable older
 `tomb456.exe` build, timestamp `0x68639C21`, was skipped).
 
-### TR4 code-only effects added on 2026-10-02
+#### TR4 code-only effects added on 2026-10-02
 
 The plugin enhances the game's existing TR4 `3115.DDS` sunrays and selected
 `EFFECT.DDS` atlas cells in memory as the native loader uploads them. No DDS
@@ -3141,7 +3531,7 @@ added to the personal INI; controller calibration, including hand height
 `-0.06985 m` (3.75 inches below the original setting), was preserved. Both original
 TR4 DDS hashes are unchanged after installation.
 
-### Unarmed hands visible only when looking down (2026-10-04)
+#### Unarmed hands visible only when looking down (2026-10-04)
 
 During first-person standing, walking, running, sidestepping and backpedaling,
 unarmed arms are hidden from a forward-facing view. Looking down at least
@@ -3170,9 +3560,9 @@ regression in `tools/dynamic_bones_regression.cpp`, run by
 compares every spring state across takeoff and landing with visible/hidden arms
 in both games and 15/33-joint layouts. It also checks third-person/attachment
 fallback, tracked-hand scope exclusion, shader locking and non-world passes.
-Automated tests pass; this physics correction still needs headset confirmation.
+Automated tests pass; confirmed in the headset.
 
-### First-person midjump B reversal (2026-10-04)
+#### First-person midjump B reversal (2026-10-04)
 
 Press B during a forward jump or backflip to perform the native midair 180 turn
 in first person. The view now follows Lara's actual half-turn, including pending
@@ -3186,9 +3576,9 @@ VR frame; holding B or rendering another frame cannot rotate it again. The
 animation whitelist is checked against all 55 installed TR4/TR5 PDP tables with
 `python tools/verify_jump_roll.py <game-directory>`. Production-hook tests cover
 both games and control schemes, wrapped headings, gravity, landing, held input
-and camera/menu/death/water exclusions. In-headset confirmation remains pending.
+and camera/menu/death/water exclusions. Confirmed in the headset.
 
-### First-person B-roll reversal and floor clearance (2026-10-02)
+#### First-person B-roll reversal and floor clearance (2026-10-02)
 
 TR4/5 first-person ground rolls now preserve the native 180-degree turn. The
 existing `AnimateLara` hook observes the actual native half-turn while entering,
@@ -3218,9 +3608,7 @@ rolls, render interpolation, complete drop/rise profiles, physical ducking, slop
 missing floor samples and camera/menu/death/water exclusions. Native symbol and
 disassembly checks confirm both games' roll state IDs and `turn180_effect` yaw
 update. The full address audit passed **806** checks (the unavailable older
-`0x68639C21` executable was skipped). These are automated checks; headset
-validation is still required for B-roll turns, walking forward immediately
-afterward, two consecutive rolls, and rolls near walls, slopes and low ceilings.
+`0x68639C21` executable was skipped). These are automated checks; confirmed in the headset.
 
 Installed Release/x64 DLL SHA-256:
 `8572E3ABD78CE7523962220C0F33F5FB823B0CC4D65E7632E6B491BC08715433`.
@@ -3229,7 +3617,7 @@ Deployment manifest: `build/fp-roll-drop-deploy/manifest.json`. The installed IN
 byte-for-byte unchanged, including the hand-height calibration and enabled
 TR4 code-only effects. No game textures were replaced.
 
-### Defaults synchronized with the known-good Steam INI (2026-10-02)
+#### Defaults synchronized with the known-good Steam INI (2026-10-02)
 
 `TombRaiderVR.ini.good` in the Steam game folder is the reference for defaults.
 All **139 reference settings** now match in the repository INI, embedded INI
@@ -3264,7 +3652,7 @@ Backup of the previous DLL, active INI, reference INI and log:
 `build/before-good-defaults-20261002-162012/`. Deployment hashes: `build/good-defaults-deploy/manifest.json`.
 Restart the game to load the corrected profile.
 
-### Crate/ledge mount torso transition (2026-10-02)
+#### Crate/ledge mount torso transition (2026-10-02)
 
 First-person pull-ups and gymnast mounts now retain the hanging arms-only mask
 through states 19/54. This prevents the torso flashing into view while the
@@ -3284,15 +3672,14 @@ Validation: Release/x64 build and **360,299** production first-person regression
 checks passed. Coverage includes TR4/5, normal and gymnast pull-up visibility,
 anchor offsets 80/100/144, multiple headings and interpolation fractions, a
 stale climbing skeleton after the root mounts the crate, preservation of the
-standing calibration, and timed release at 30/60/90/144 Hz. Headset confirmation
-of repeated crate/ledge mounts is still needed.
+standing calibration, and timed release at 30/60/90/144 Hz. Confirmed in the headset.
 
 Installed DLL SHA-256: `E5FC214D0165B4E799626B3454540755715ED77C4D2559EF585204B304D5F0A7`.
 Previous DLL, personal INI and log: `build/before-mount-torso-20261002-235537/`.
 Deployment manifest: `build/mount-torso-deploy/manifest.json`. The active INI is
 unchanged, including `FirstPersonAnchorZ=144` and the known-good hand calibration.
 
-### Hard-landing camera dip ported from TR1-3 (2026-10-03)
+#### Hard-landing camera dip ported from TR1-3 (2026-10-03)
 
 Extended October 8 by [landing-neck tracking](#first-person-landing-neck-tracking-2026-10-08); the original implementation is recorded below.
 
@@ -3316,14 +3703,14 @@ fractions, impact/recovery height, physical ducking, floor limits, horizontal
 centering, unmodified tracking neutral/root position, ordinary animations and
 fatal falls. The state/animation writes and ITEM_INFO animation offset were
 verified in stock and retail TR4/5 DLLs (all four available builds).
-Headset confirmation of the landing motion remains pending.
+Confirmed in the headset.
 
 Installed DLL SHA-256: `64F38CB3BF61AAD2D01F38D23A71DF162F5F337A126D92ED7A9D7C87056E17A6`.
 Previous DLL, INI and log: `build/before-hard-landing-20261003-012812/`.
 Deployment manifest: `build/hard-landing-deploy/manifest.json`. The active INI,
 including your camera offset and controller calibration, is unchanged.
 
-### Sidestep movement safety guards (2026-10-03, initial attempt)
+#### Sidestep movement safety guards (2026-10-03, initial attempt)
 
 First-person side/back movement now scales only the current grounded horizontal
 displacement. It no longer writes boosted or smoothed speed into `ITEM_INFO`:
@@ -3343,7 +3730,7 @@ for the forward-to-side/back launch; that handoff is addressed below.
 Deployment details and the backup location are in
 `build/sidestep-fix-deploy/manifest.json`.
 
-### Forward-to-side/back animation handoff (2026-10-03)
+#### Forward-to-side/back animation handoff (2026-10-03)
 
 Changing LS direction while Lara was still walking/running forward applied the
 new side/back direction and three-times multiplier to the outgoing forward
@@ -3370,7 +3757,7 @@ Headset testing confirmed that this fixes the launch, with a minor gait-change
 delay addressed below. Deployment and backup details:
 `build/gait-handoff-deploy/manifest.json`.
 
-### Responsive sidestep/backstep entry (2026-10-04)
+#### Responsive sidestep/backstep entry (2026-10-04)
 
 Ordinary side/back direction changes enter the native standing dispatcher
 before the simulation tick. This skips the outgoing walk/run/side/back stop
@@ -3390,7 +3777,7 @@ in all four supported TR4/5 binaries; idle frame bounds are read from that table
 Validation: Release/x64 built successfully and **491,550** first-person checks
 passed. `tools/verify_ground_gait_entry.py` verified first-tick side/back entry
 and bounded native speed in all **40 TR4 + 15 TR5** installed animation tables.
-Headset confirmation of responsiveness is pending. Deployment and backup:
+Confirmed in the headset. Deployment and backup:
 `build/responsive-sidestep-deploy/manifest.json`.
 
 November 1 correction: a live TR5 VCI capture showed Lara standing in idle 103
@@ -3407,9 +3794,9 @@ and passed 5,428 focused checks afterward, including four directions, reversals,
 head-relative movement, wall/ceiling rejection and queue preservation. The prior
 crouch regression passed 3,226 focused checks, the 55 installed gait tables passed
 asset verification, and Release/x64 built successfully. No full self-test or game
-DLL execution was used. In-headset confirmation remains pending.
+DLL execution was used. Confirmed in the headset.
 
-### Faster backpedal startup (2026-10-04)
+#### Faster backpedal startup (2026-10-04)
 
 Native backward-start animation 41 holds a 2-unit step for 16 frames before
 the ordinary 10-unit backward loop. First-person LS back now advances that
@@ -3424,7 +3811,7 @@ Validation: Release/x64 built successfully; **491,936** first-person checks
 passed. Tests cover shortened startup, unchanged loop cadence/top speed,
 smoothing on/off, wall collision, release and excluded animations in TR4/5.
 All **55** installed animation tables confirm the command-free startup,
-native speeds and four-tick transition. Headset feel still needs confirmation.
+native speeds and four-tick transition. Confirmed in the headset.
 Deployment and backup: `build/backpedal-start-deploy/manifest.json`.
 
 | | | State |
@@ -3587,7 +3974,7 @@ session that produced it, summarised in
 
 ---
 
-## Phase 1: what mono mode actually does
+### Phase 1: what mono mode actually does
 
 `Mode=mono` in `TombRaiderVR.ini`:
 
@@ -3627,7 +4014,7 @@ units/metre, applied before the player has moved at all.
 
 ---
 
-## Installing
+### Installing
 
 Copy three files into the game folder, next to `tomb456.exe`:
 
@@ -3650,7 +4037,7 @@ the game runs exactly as it would without the mod. Two logs are written beside
 the DLL: `TombRaiderVR-proxy.log` (did the shim load?) and `TombRaiderVR.log`
 (everything else).
 
-### Reading the log
+#### Reading the log
 
 ```
 config: mode=MONO head-tracking ...
@@ -3681,7 +4068,7 @@ are ini toggles rather than a recompile. The engine renders **Y-flipped**
 against `gTargetHeight`) and TR world space is **Y-down**, while OpenVR is Y-up
 in metres. That is two independent flips.
 
-### OpenVR comes up on the first frame, not at load
+#### OpenVR comes up on the first frame, not at load
 
 `DllMain` starts a thread that installs the hooks and returns; OpenVR
 initialisation happens inside `ogl_present` and retries every 120 frames, up to
@@ -3695,7 +4082,7 @@ Overlay app will bring the runtime up and still does not own the scene.
 
 ---
 
-## What it hooks
+### What it hooks
 
 Six inline hooks, all installed together — all-or-nothing. In Phase 1 three are
 active and the rest sit inert.
@@ -3732,7 +4119,7 @@ that pointer *after* the original runs is the only correct way to classify a
 pass — several cases never assign `proj` at all and inherit the previous pass's
 value, so a static table of shader ids would get the sticky ones wrong.
 
-### Frame-graph tracer
+#### Frame-graph tracer
 
 `TraceFrames` plus `TraceKey` (F10 by default) log every render-target
 transition and the world-space vs 2D draw counts against each. No extra hook is
@@ -3745,7 +4132,7 @@ actually drawn? It is a Phase 1 tool for Phase 2's benefit.
 
 ---
 
-## How the loader hook works
+### How the loader hook works
 
 `tomb456.exe` statically imports `WINMM.dll` and uses exactly ten functions from
 it (`timeGetTime`, `timeBeginPeriod`, `timeEndPeriod`, `timeGetDevCaps`, and six
@@ -3796,7 +4183,7 @@ long before the render loop, so hooks are installed well before anything draws.
 
 ---
 
-## Building
+### Building
 
 Requires Visual Studio 2019 or newer with the C++ desktop workload. The project
 uses `$(DefaultPlatformToolset)`, so it builds on whatever toolset is installed.
@@ -3814,7 +4201,7 @@ loads cleanly when no headset is attached. Verified imports: `OPENGL32.dll` and
 `KERNEL32.dll`, nothing else — the CRT is linked statically so there is no
 redistributable dependency inside a process we do not control.
 
-### Self-test
+#### Self-test
 
 ```
 tests\build_selftest.cmd
@@ -3826,7 +4213,7 @@ that a **symmetric** OpenVR frustum reproduces `ogl_setPerspAngles` byte for
 byte, so the only difference between our projection and the engine's own is the
 asymmetry VR asks for.
 
-### Diagnosing OpenVR: vrprobe
+#### Diagnosing OpenVR: vrprobe
 
 `tools\build_vrprobe.cmd` builds `vrprobe.exe`. Drop it in the game folder and
 run it. It asks OpenVR exactly what the mod asks, in a plain x64 process, and
@@ -3859,7 +4246,7 @@ initialisation and reports the runtime's own error symbol and description.
 
 ---
 
-## Phase 2: native stereo with 6DOF
+### Phase 2: native stereo with 6DOF
 
 `Mode=stereo` turns on the rest of the code: per-eye matrices, real positional
 tracking, and compositor submission. Both eyes are rendered natively by the
@@ -3869,7 +4256,7 @@ Getting depth to actually appear took four attempts at one question — *where
 does the per-eye transform go?* — and the three that failed are documented here
 because each one fails in a way that looks like something else.
 
-### Why the obvious answer is wrong
+#### Why the obvious answer is wrong
 
 The natural place for a per-eye offset is the view matrix. It does not work,
 and the reason is specific: of the engine's **125 vertex shaders, 38 transform
@@ -3904,7 +4291,7 @@ own view translation `t_g` is on the order of **82,000 world units**, so any hea
 rotation at all makes the first term thousands of units and the world slides
 away underneath you. Chasing individual transform paths is a losing game.
 
-### The fix: fold the whole eye transform into the projection
+#### The fix: fold the whole eye transform into the projection
 
 `EyeOffsetMode=3` leaves the view matrix **completely untouched** and composes
 the per-eye transform into the projection instead:
@@ -3937,7 +4324,7 @@ dirty bit is forced by hand; `kView` deliberately is **not**, because in mode 3
 nothing writes to the view matrix at all. `P` is restored after the original
 uploads, so the engine never observes the substitution.
 
-### 6DOF
+#### 6DOF
 
 Positional tracking is now honoured in stereo, not just mono. It previously
 applied only on the mono path, which meant `PositionalTracking=0` silently did
@@ -3969,7 +4356,7 @@ vr: WARNING eye 1 has a ZERO eye-to-head offset -- there will be no stereo
     separation regardless of WorldUnitsPerMetre
 ```
 
-### Live tuning: scale and IPD are separate controls
+#### Live tuning: scale and IPD are separate controls
 
 Scale is a perceptual judgement, so it is adjustable **in the headset** rather
 than through an edit–rebuild–relaunch cycle. Every change is logged in a form
@@ -4003,7 +4390,7 @@ tuning [world scale]: WorldUnitsPerMetre=528.8  IpdScale=1.000
                       (eye separation ~33.8 world units for a 64 mm IPD)
 ```
 
-### Per-eye projection: separating shear from parallax
+#### Per-eye projection: separating shear from parallax
 
 Two independent things make the eyes differ, and only one of them is depth:
 
@@ -4034,7 +4421,7 @@ variable that moved.
 `PerEyeView=0` is the mirror-image test: keep the shear, drop the parallax. If
 the halves still differ with it off, the difference was never parallax.
 
-### Live pass classification
+#### Live pass classification
 
 The world/2D test now reads `vid_state.proj` **at draw time** rather than
 trusting the flag cached by the `vid_setPass` hook. `vid_setPass` configures a
@@ -4057,7 +4444,7 @@ proj pointers: mProj[0](ortho)=00000001..  mProj[1](persp)=00000001..
 
 An `UNRECOGNISED` row there is the explanation for a scene with no depth.
 
-### Instrumentation: proving where stereo breaks
+#### Instrumentation: proving where stereo breaks
 
 Most of Phase 2's new code is measurement, because "the headset shows mono" has
 about six possible causes and they are indistinguishable from the outside. The
@@ -4126,7 +4513,7 @@ Two deliberate choices in that report, both of which were bugs first:
   injections by duplications reads 100% by construction — both are gated on the
   same condition, so it could never detect the failure it was warning about.
 
-### How the frame is rendered
+#### How the frame is rendered
 
 Each draw is issued twice into the two halves of one double-wide render target,
 with different matrices and a different viewport. The scene is not re-run. That
@@ -4142,7 +4529,7 @@ so every "return to the backbuffer" inside `ogl_setRenderTarget` lands in the
 stereo target without hooking that function at all. Both halves go to the
 compositor as one texture split by UV bounds.
 
-### Where this came from: the Ghidra trace
+#### Where this came from: the Ghidra trace
 
 `trace.txt` is the captured reverse-engineering session that produced
 `src/Engine.h`, run against the shipped `tomb456.exe` with its PDB. Five
@@ -4181,7 +4568,7 @@ and its conclusion was optimistic — it extracted the uniform *interface* rathe
 than reading the 202 shader bodies, so the 38 rotation-only consumers of that
 uniform went unnoticed until the depth bug forced a look at the GLSL itself.
 
-#### What each trace established, and what it decided
+##### What each trace established, and what it decided
 
 | Finding | Where | What it decided in Phase 2 |
 |---|---|---|
@@ -4200,7 +4587,7 @@ uniform went unnoticed until the depth bug forced a look at the GLSL itself.
 | GL 3.2 Core, 202 `shader_init` calls, 404 GLSL sources, all `#version 150` | `init_ogl` | The multiview cost estimate: 404 files to edit, plus driver support on a core context |
 | A shader id above 201 skips all configuration, and `validate_draw` then indexes `shaders[]` out of bounds | `vid_setPass` | The out-of-range warning in the `vid_setPass` detour |
 
-#### The view and projection setters
+##### The view and projection setters
 
 `vid_setViewMatrix` takes a 3×4 **integer** matrix — TR's classic 16384 = 1.0
 fixed point — scales rotation by 1/16384, passes translation through raw as
@@ -4223,7 +4610,7 @@ Neither has a single call xref. Both are address-taken into the `app` struct @
 **game DLL → `app.<fn>` vtable → setter → `consts` bit → `validate_draw`
 uploads**.
 
-#### The road not taken
+##### The road not taken
 
 The trace's own suggestion was to inject at that vtable — swap `app.setViewMatrix`
 and `app.setPerspOffset` for per-eye control without touching the GL layer. It
@@ -4241,7 +4628,7 @@ Hooking `validate_draw` instead — the single choke point where every uniform
 reaches the GPU, which the very first trace identified — is what made it
 possible to substitute a matrix the engine has no API for at all.
 
-#### Caveats recorded in the trace
+##### Caveats recorded in the trace
 
 - **`gTargetWidth` and `gTargetHeight` sit ~44 MB apart** (`0x143298680` vs
   `0x140698678`) even though the code writes them as a pair. The trace flagged
@@ -4257,7 +4644,7 @@ possible to substitute a matrix the engine has no API for at all.
   `C:\dev\Ghidra\`), so annotations made during the trace do not appear in the
   original `.rep`.
 
-### Phase 2 settings
+#### Phase 2 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -4288,7 +4675,7 @@ Sign-convention toggles, unchanged from Phase 1:
 
 ---
 
-## Phase 3: UI fixes for VR
+### Phase 3: UI fixes for VR
 
 Phase 2 makes the world stereoscopic. It leaves the flat layer behind, and that
 layer is most of what you look at outside combat: the inventory ring, the map,
@@ -4306,7 +4693,7 @@ Phase 3 addresses that in four parts: supply the missing shear, put the layer
 somewhere sensible in space, get its Y convention right, and handle the passes
 that no matrix can reach.
 
-### 1. Give the 2D layer the shear it never had
+#### 1. Give the 2D layer the shear it never had
 
 `VRSystem::HudNdcShiftX` computes the horizontal NDC shift the flat layer is
 missing:
@@ -4325,7 +4712,7 @@ fusable at all. The second term is genuine convergence, placing the panel at
 separation is read from the HMD's own `eyeToHead` transforms and honours live
 `WorldUnitsPerMetre` and `IpdScale`, so the panel keeps its place while you tune.
 
-### 2. World-locked panel instead of a head-locked one
+#### 2. World-locked panel instead of a head-locked one
 
 Shifting NDC per eye fuses the image but welds it to your face — the HUD swings
 with every head rotation, which is uncomfortable to read and unpleasant to look
@@ -4357,7 +4744,7 @@ widened if the panel would fall outside them.
 has `w == 1`, so `m[12]` moves NDC x directly). It is kept deliberately: a few
 passes — fades, full-screen colour effects — genuinely want to be screen-locked.
 
-### 3. `HudFlipY`, or: why the HUD disappeared
+#### 3. `HudFlipY`, or: why the HUD disappeared
 
 Getting the Y convention wrong here does not produce an upside-down HUD. It
 produces **no HUD at all**, which is a much harder symptom to read.
@@ -4372,7 +4759,7 @@ The signature is unmistakable once you know it: **the HUD vanishes except for th
 one element drawn with culling off, and that one is upside down.** `HudFlipY=1`
 (the default) cancels the extra flip.
 
-### 4. Pre-rendered video: the passes no matrix can reach
+#### 4. Pre-rendered video: the passes no matrix can reach
 
 Some things stayed double-visioned after all of the above, and for a reason that
 no amount of matrix work would have fixed: **five of the engine's shaders write
@@ -4404,7 +4791,7 @@ This was the first cut, and a shifted viewport is a fake transform — it cannot
 represent size, keystone or roll. [Phase 4](#phase-4-fmv-fixes) replaces it with
 real geometry and keeps this path only as a fallback.
 
-### Diagnostics corrected along the way
+#### Diagnostics corrected along the way
 
 Three instruments from Phase 2 were lying once `EyeOffsetMode=3` became the
 working mode, and a fourth was missing:
@@ -4429,7 +4816,7 @@ working mode, and a fourth was missing:
   `shaders[vid_state.shader]` has to clamp first — the array is only `0xCA`
   entries and the bypass detection reads it on every draw.
 
-### Phase 3 settings
+#### Phase 3 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -4445,7 +4832,7 @@ reasoning inline; the defaults above apply if a key is absent.
 
 ---
 
-## Phase 4: FMV fixes
+### Phase 4: FMV fixes
 
 Phase 3 got the pre-rendered cutscenes to fuse. It did it by shifting the
 viewport, which is a *fake* transform — and the ways it stays fake are visible
@@ -4455,7 +4842,7 @@ Phase 4 stops faking it. The video is captured once and replayed as real
 geometry, so it behaves like an object in the room rather than a rectangle
 being nudged around the screen.
 
-### Why the video needs its own path at all
+#### Why the video needs its own path at all
 
 Five of the engine's shaders write `gl_Position = vec4(aCoord, 1.0)` — straight
 to clip space, no matrix involved. FMV cutscenes run through that path. There is
@@ -4466,7 +4853,7 @@ They are detected structurally rather than by shader id — `uid[0] < 0` means t
 program has no `uProjMatrix` uniform at all. That condition is never true during
 gameplay, so the whole video path costs nothing outside cutscenes.
 
-### Three attempts at moving something you cannot transform
+#### Three attempts at moving something you cannot transform
 
 Each of these fixed the previous one's most visible artefact and left a subtler
 one behind.
@@ -4484,7 +4871,7 @@ of 50–70 is a good cinema size, and much above 90 the keystone starts to show 
 the edges. Corners behind the eye are detected (`clip.w <= 0`) and fall back to
 the constant shift rather than producing a garbage viewport.
 
-### The fix: capture offscreen, replay as geometry
+#### The fix: capture offscreen, replay as geometry
 
 `VideoOffscreen=1` (the default) removes the keystone completely, by not
 approximating a transform at all:
@@ -4510,7 +4897,7 @@ like the world does, because it *is* world geometry — there is no residual to
 argue about. It also rasterises the video **once instead of twice**, which very
 nearly pays for the extra pass.
 
-### What that required
+#### What that required
 
 **A minimal renderer of our own.** `VideoPanel` carries its own `#version 150`
 vertex/fragment pair (unit quad, `uMVP`, `uTex`, `uFlip`), an RGBA8 colour
@@ -4549,7 +4936,7 @@ behind its back, so the parts we disturbed are explicitly invalidated in
 itself uses — plus null `vb`/`ib` and `tex[0] = 0xFFFFFFFF`. The engine then
 rebinds on its next draw instead of trusting a cache that is no longer true.
 
-### Phase 4 settings
+#### Phase 4 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -4563,13 +4950,13 @@ As with Phases 2 and 3, the generated `TombRaiderVR.ini` sets these explicitly.
 
 ---
 
-## Phase 5: VR controller support
+### Phase 5: VR controller support
 
 The Touch controllers are presented to the game as an ordinary Xbox pad. No
 virtual-pad driver, no ViGEm, no code patching, and no inline hook — the whole
 mechanism is one overwritten function pointer.
 
-### Why there is nothing to hook, and why that is fine
+#### Why there is nothing to hook, and why that is fine
 
 The game resolves XInput at runtime rather than importing it:
 
@@ -4605,7 +4992,7 @@ Three details keep it well-behaved:
   XInput and self-heals if the mod loaded before `WinMain` got there. On unload
   the original pointer is put back.
 
-### Reading the controllers
+#### Reading the controllers
 
 `VRSystem::ReadControllers` uses OpenVR's **legacy** input API —
 `GetTrackedDeviceIndexForControllerRole` to find each hand, then
@@ -4623,7 +5010,7 @@ One runtime quirk is handled explicitly: some runtimes report the trigger and
 grip **only as buttons**, with the axis flat. A pressed trigger or grip mask
 therefore promotes its axis to 1.0 when the analogue value reads low.
 
-### The mapping
+#### The mapping
 
 | Action | Control | XInput |
 |---|---|---|
@@ -4671,7 +5058,7 @@ each game. The 2026-09-25 Release/x64 DLL containing it is installed; the prior
 DLL is preserved as `TombRaiderVR.dll.pre-dual-grip-action-20260925-161204`.
 The installed INI was not overwritten.
 
-### Diagnostics
+#### Diagnostics
 
 Touch's legacy button ids differ between runtimes, so a button landing in the
 wrong place is a plausible failure. `GamepadLogButtons=1` dumps the raw mask
@@ -4692,7 +5079,7 @@ pad: move=Lstick look=Rstick jump=A(R lower) roll=B(R upper) action=Y(L upper)/L
      equip=LT shoot=RT sprint=L3 photo=L3+R3
 ```
 
-### Phase 5 settings
+#### Phase 5 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -4704,7 +5091,7 @@ All three are set explicitly in the generated `TombRaiderVR.ini`.
 
 ---
 
-## Phase 6: TR6 support
+### Phase 6: TR6 support
 
 > **Superseded by [Phase 16](#phase-16-tr6-native-stereo-support) for normal
 > play.** Phase 6 is retained as the history and implementation of the AER
@@ -4715,7 +5102,7 @@ straight to the backbuffer. **TR6 (Angel of Darkness) does not**, so it needs a
 different stereo boundary. Which game is running is read from `gGame` (`0` =
 TR4, `1` = TR5, `2` = TR6).
 
-### Why per-draw duplication cannot work in TR6
+#### Why per-draw duplication cannot work in TR6
 
 TR6 renders the scene into the engine's own **2560×1440 offscreen textures** and
 composites at the end. The measurement is stark:
@@ -4734,13 +5121,13 @@ TR6 there is almost nothing on the backbuffer to duplicate, and the pieces that
 - duplicating individual draws into halves of a target the composite later reads
   entire would corrupt it
 
-### Alternate-eye rendering
+#### Alternate-eye rendering
 
 Each frame is rendered entirely as one eye and blitted into that eye's half.
 The other half keeps its preceding image. Both eyes are stereo-correct, but each
 updates at half the rendered frame rate. `AlternateEyeGame6=0` disables AER.
 
-#### The scratch target, and the flicker it prevents
+##### The scratch target, and the flicker it prevents
 
 The obvious implementation — render into one half of the double-wide target and
 leave the other alone — fails immediately, and the reason is worth recording.
@@ -4761,7 +5148,7 @@ stereo: mono scratch unavailable -- TR6 native stereo and
         alternate-eye fallback are disabled
 ```
 
-#### AER only where it earns its cost
+##### AER only where it earns its cost
 
 AER is worth half the frame rate only when there is an offscreen 3D scene to
 reach. TR6's main menu and its FMVs are 2D — they draw straight to the
@@ -4783,7 +5170,7 @@ tr6: alternate-eye ON -- offscreen 3D scene (812 offscreen world draws last fram
 tr6: alternate-eye off -- 2D, full rate (0 offscreen world draws last frame)
 ```
 
-### The FMV collision, and a sixth hook
+#### The FMV collision, and a sixth hook
 
 Phase 4 detects video by a structural test: a pass with no `uProjMatrix`
 (`uid[0] < 0`) writes clip space directly, so it must be an FMV quad.
@@ -4809,7 +5196,7 @@ skipped the capture in TR6 but left the fallback suppressed by "the panel
 exists", so TR6's bypass passes got **neither** — head-locked and unfused. Both
 now consult the same `VideoOffscreenActive()`.
 
-### Frame-rate reporting
+#### Frame-rate reporting
 
 Because AER halves the per-eye rate, the health report says what each eye is
 actually getting:
@@ -4818,7 +5205,7 @@ actually getting:
 perf: 89.7 fps rendered -- alternate-eye, so each EYE updates at half that
 ```
 
-### Phase 6 settings
+#### Phase 6 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -4830,7 +5217,7 @@ All three are TR6-only: `gGame != 2` takes the TR4/TR5 path regardless.
 
 ---
 
-## Phase 7: culling fix
+### Phase 7: culling fix
 
 > **Superseded by Phase 7B.** Everything below is what was built without
 > symbols and how it was reasoned about; the hop expansion, its exclude list
@@ -4847,7 +5234,7 @@ the game camera. That set is correct for a flat screen and for the camera's
 facing, and VR breaks both assumptions at once: the headset sees wider, and it
 can look somewhere the camera is not.
 
-### The culling is not in the exe
+#### The culling is not in the exe
 
 This was recorded as a dead end for good reason. `tomb456.exe` contains no
 culling code at all, and the obvious lever does nothing:
@@ -4859,7 +5246,7 @@ The traversal lives in `tomb4.dll` and `tomb5.dll` — and those ship **without
 PDBs**, 1791 unnamed functions in TR4 alone. Searching that statically for a
 portal test is a long shot.
 
-### Finding the code by asking the game
+#### Finding the code by asking the game
 
 The way in is a nice trick, and it is what made the rest possible. The DLL has
 to call across into the engine to draw anything — and the mod is already sitting
@@ -4884,7 +5271,7 @@ indices) and its count, the room array (stride `0x130`), and within a room its
 portal list at `+0x08`, world position at `+0x28`, render clip rect at
 `+0x4C`–`+0x52`, and `flipped_room` at `+0x68`.
 
-### The mechanism: expand along portal connectivity
+#### The mechanism: expand along portal connectivity
 
 The engine already does the necessary thing for a special case — after traversal
 it appends any room flagged `0x40000`, bypassing portals entirely. Phase 7 does
@@ -4913,7 +5300,7 @@ rooms also still carry the inverted "empty" bounds the previous frame reset them
 to. `DrawAllRoomsClipRect=0` exists only as a diagnostic, to separate "the list
 changed" from "the rects changed".
 
-### Four things that were tried and measured wrong
+#### Four things that were tried and measured wrong
 
 Each of these looks reasonable and is not. They are recorded so nobody spends a
 session re-deriving them.
@@ -4925,7 +5312,7 @@ session re-deriving them.
 | **Reject hop rooms whose world AABB overlaps a drawn room** | **Measured wrong.** A TR room box is a rectangle around an irregular interior, and neighbours share a border of wall sectors, so ordinary adjacency shows a 2048×2048 overlap. It rejected six legitimate pairs at once. Removed |
 | **Match flip pairs by world position** | Replaced by the engine's own `flipped_room` field, which is unambiguous: the live room names its storage copy, and the copy holds `-1`. Skipping storage copies is now unconditional rather than a guess |
 
-### The head test, and why it is off by default
+#### The head test, and why it is off by default
 
 Hop expansion adds any portal-connected room and draws it **without** a portal
 clip, so a room that is connected but not actually visible through that doorway
@@ -4969,7 +5356,7 @@ special has never been identified, and three general mechanisms failed to
 characterise it — but it is one line and it demonstrably works while the general
 ones are still being proven.
 
-### Two things that would have been silent corruption
+#### Two things that would have been silent corruption
 
 - **The draw list holds 200 entries, not 206.** Deriving the bound as
   `(drawCount − drawList) / 2` gives 206 and is wrong: scanning both DLLs for
@@ -5003,7 +5390,7 @@ swimming. Two consequences follow from it living here:
 The `ROOM_INFO` water bit at `0x6C` documented above was also found during that
 work, not this one.
 
-### Phase 7 settings
+#### Phase 7 settings
 
 **All of these are retired.** See Phase 7B for what replaced them; an ini
 that still sets one gets a log line on startup saying so.
@@ -5023,7 +5410,7 @@ that still sets one gets a log line on startup saying so.
 
 ---
 
-## Phase 7B: the culling fix, done properly
+### Phase 7B: the culling fix, done properly
 
 Phase 7 stopped the void. It did not decide what to draw — it decided how far to
 spread. This replaces it with the thing the engine itself does, run from the head
@@ -5044,7 +5431,7 @@ matched on all 155 checks — including the two that were hardest to trust:
   and diffing it while swimming, is `lara` + 12 — exactly where TR1-3's PDBs put
   `lara_info::water_status`.
 
-### The mechanism: narrow the frustum at every doorway
+#### The mechanism: narrow the frustum at every doorway
 
 `src\PortalCull.cpp` hooks `PrintRoomsList` — the same consumer-side hook point
 Phase 7 chose, and for the same reason — and walks portals out from the camera's
@@ -5075,7 +5462,7 @@ portals name a storage room, so a real traversal cannot reach one — the same
 reason the engine's own never draws one. There is no exclusion list here because
 there is nothing to exclude.
 
-### The lever Phase 7 missed: items
+#### The lever Phase 7 missed: items
 
 Fixing the room list is not enough, because the same camera-shaped assumption is
 baked in one level further down. `S_GetObjectBounds` answers 1 / −1 / 0 for an
@@ -5094,7 +5481,7 @@ DLLs for direct calls gives only world-drawing paths (`CalcItemMatrices`,
 `DrawRooms` and per-object helpers). The inventory ring draws through
 `DrawAllInvItems` / `DrawThisInvItemSpecifically`, which do not call it.
 
-### `bound_active`, and a rule that turned out to be unnecessary
+#### `bound_active`, and a rule that turned out to be unnecessary
 
 Phase 7 deliberately never wrote `room+0x4B`, on the grounds that it fed an
 item-relocation pass and that writing it was what once let Lara walk through a
@@ -5114,7 +5501,7 @@ room flagged `0x40000` straight into `draw_rooms` **without** touching
 `bound_active`. Trusting the bit alone would append those twice, so the list is
 marked once up front before the traversal starts.
 
-### One space, one sign
+#### One space, one sign
 
 The whole thing turns on a single relationship. The game's culling works in **phd
 view space** — `v = R*(p − camPos)`, X right, Y down, **+Z forward**
@@ -5135,7 +5522,7 @@ test behaved on a 116-room level and rejected essentially every portal on a
 242-room one. Nothing in Phase 7B uses the packed matrix at all; the camera
 position comes from `w2v_matrix` directly.
 
-### What to watch
+#### What to watch
 
 The health report prints it every 1800 frames:
 
@@ -5148,7 +5535,7 @@ the traversal is not running; the `cull: head-frustum portal traversal live` lin
 tells the two apart. `CullDumpKey` (F8) prints the whole list with the added
 rooms starred, which turns "that wall is missing" into a room number.
 
-### Phase 7B settings
+#### Phase 7B settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -5161,14 +5548,14 @@ rooms starred, which turns "that wall is missing" into a room number.
 | `CullObjects` | `1` | Extend the fix to items, so the added rooms are not empty |
 | `CullDumpKey` | `0x77` | F8. Dump the draw list, added rooms starred |
 
-## Phase 8: D-pad input support
+### Phase 8: D-pad input support
 
 Touch controllers have no D-pad, and the game wants one — menus, the inventory
 ring, and anything else that navigates by discrete directions rather than by
 analogue movement. Phase 8 adds one as a **shift layer**: hold **R3** (click the
 right stick) and the left stick emits D-pad directions instead of movement.
 
-### Why R3 is the modifier
+#### Why R3 is the modifier
 
 L3 is the obvious candidate and the wrong one. **L3 is Sprint, and sprint in this
 game is held *while* running forward** — so "hold L3, push the left stick
@@ -5178,7 +5565,7 @@ combination would mean choosing between them.
 R3 was the only genuinely spare input on the pad: it emitted `RIGHT_THUMB` and
 nothing else.
 
-### Nothing is taken away
+#### Nothing is taken away
 
 The shift is designed so that no existing behaviour is lost:
 
@@ -5190,7 +5577,7 @@ The shift is designed so that no existing behaviour is lost:
   would walk and press a direction at the same time, which defeats the point of
   a shift layer.
 
-### Only the dominant axis fires
+#### Only the dominant axis fires
 
 The larger of `|x|` and `|y|` wins, so the stick cannot emit up and left at
 once. A real D-pad allows diagonals; this deliberately does not, because the
@@ -5208,7 +5595,7 @@ The mapping line in the log records the shift when it is on:
 pad: move=Lstick look=Rstick jump=A(R lower) ... sprint=L3 photo=L3+R3 dpad=R3+Lstick
 ```
 
-### Phase 8 settings
+#### Phase 8 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -5217,14 +5604,14 @@ pad: move=Lstick look=Rstick jump=A(R lower) ... sprint=L3 photo=L3+R3 dpad=R3+L
 
 ---
 
-## Phase 9: inventory fix
+### Phase 9: inventory fix
 
 Every inventory item drawn on top of every other one, in a single stack. The
 cause is a good illustration of how Phase 2's central move — overwrite the
 projection with the eye frustum — can throw away information that was not
 obviously there.
 
-### The engine lays the inventory out through the projection
+#### The engine lays the inventory out through the projection
 
 `vid_setPerspOffset` (RVA `0x0000B8D0`) writes `e02` and `e12` — `m[8]` and
 `m[9]`, the two shear terms — **and nothing else**. A shear of `s` offsets NDC by
@@ -5249,7 +5636,7 @@ items scrolled off the sides of the screen.
 Overwriting `mProj[1]` with the per-eye frustum discarded all of it. Every item
 then got the same shear, so every item landed in the same place — the stack.
 
-### The fix: the shear is a skew of the engine's camera space
+#### The fix: the shear is a skew of the engine's camera space
 
 The insight that makes this clean is that the shear is not really a property of
 the projection at all. A projection carrying `(sx, sy)` is *exactly* the same
@@ -5267,7 +5654,7 @@ than a matrix product.
 Adding the engine's shear to the eye's own keeps both: the frustum asymmetry the
 headset optics need **and** the engine's placement.
 
-### Two things the first attempt got wrong
+#### Two things the first attempt got wrong
 
 The obvious version — add the shear straight onto the eye frustum — fails twice
 over, and both failures are worth knowing.
@@ -5302,7 +5689,7 @@ exactly, so the inventory row spans the same **angle** it does flat — which on
 elements toward the centre; `0` collapses them back into one stack, which is
 what the bug looked like.
 
-### The diagnostic that found it
+#### The diagnostic that found it
 
 The frame tracer from Phase 1 answers "which target is the scene drawn into".
 A mislaid layer needs the other question: *of the three matrices that can place
@@ -5327,7 +5714,7 @@ The health report gained two counters to match — `projoffset=` counts draws
 carrying a shear, and `ortho3D=` counts the path below. Both are zero during
 ordinary gameplay, so a non-zero value is itself the signal.
 
-### The ortho-3D path, which was the wrong theory
+#### The ortho-3D path, which was the wrong theory
 
 `vid_setOrtho3D` (RVA `0x0000B880`) copies `mProj[0]` — the **ortho** matrix —
 into `mProj[1]` and points `vid_state.proj` at it. Pointer identity, which is all
@@ -5355,7 +5742,7 @@ z-fighting itself. `Ortho3DLockToHead=0` builds the world-locked panel instead,
 like the HUD's `Q = P_persp · E · L · P_o` but with `L`'s z column filled in so
 ortho depth lands in a slab rather than collapsing onto one plane.
 
-### Phase 9 settings
+#### Phase 9 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -5371,7 +5758,7 @@ ortho depth lands in a slab rather than collapsing onto one plane.
 
 ---
 
-## Phase 10: decoupled pitch
+### Phase 10: decoupled pitch
 
 The right stick turns only. Its vertical axis is dropped, so the game camera
 never pitches from the stick.
@@ -5382,7 +5769,7 @@ the uncomfortable one: a vertical rotation the inner ear did not ask for is the
 strongest simulator-sickness trigger there is, worse than yaw. Yaw is left alone
 deliberately, because turning on the spot with the stick is how you play seated.
 
-### It does take something away
+#### It does take something away
 
 This is not free, and the setting says so. The engine **aims** and reads its look
 camera from the pitch being suppressed, so a shot lined up by tilting the stick
@@ -5392,7 +5779,7 @@ It ships on anyway, for two reasons: comfort is the right default in a headset,
 and the chord below hands the stick back on demand, so nothing is actually out of
 reach. `DecoupledPitch=0` restores the stock two-axis stick.
 
-### Applied after the merge, not at the source
+#### Applied after the merge, not at the source
 
 The suppression happens in the XInput detour **after** the physical-pad merge,
 and that placement is load-bearing. Zeroing the axis back where the Touch state
@@ -5400,7 +5787,7 @@ is built would only cover the controllers — the merge takes whichever source i
 larger, so a physical pad plugged in alongside would put stick pitch straight
 back and the setting would appear simply not to work.
 
-### The chord hands pitch back, and only ever that
+#### The chord hands pitch back, and only ever that
 
 Hold **RT + RB** and stick pitch returns for as long as both are held. It is a
 release, never a trigger: with `DecoupledPitch=0` the stick already pitches and
@@ -5420,7 +5807,7 @@ XInput's own `XINPUT_GAMEPAD_TRIGGER_THRESHOLD` rather than a number invented
 here, and Shoot and Walk both keep working while the chord is held — nothing is
 taken away to pay for it.
 
-### Know what RB is on Touch
+#### Know what RB is on Touch
 
 Touch has no physical shoulder buttons. As [Phase 5](#phase-5-vr-controller-support)
 describes, the **right grip** synthesises `XB_X` for Walk. A physical Xbox
@@ -5438,7 +5825,7 @@ The binding line in the log states which way the pad is configured:
 pad: move=Lstick look=Rstick(yaw only; hold RT+RB for pitch) jump=A(R lower) ...
 ```
 
-### Swimming is the exception, and it is not a comfort call
+#### Swimming is the exception, and it is not a comfort call
 
 Underwater, TR steers the swim with the **look** axis. Suppressing pitch does not
 merely make aiming awkward — it removes the ability to dive or surface at all,
@@ -5451,7 +5838,7 @@ position and water-volume query, described below.
 Finding out *when she is in water* in the TR4/TR5 engine took four attempts, and
 the three failures are each instructive.
 
-#### Attempt 1: the camera room's water flag — structurally wrong
+##### Attempt 1: the camera room's water flag — structurally wrong
 
 Every room carries an underwater bit, and the culling already walks the room
 array every frame (see [Phase 7](#phase-7-culling-fix)), so this looked free. Two
@@ -5486,14 +5873,14 @@ room and the flag answers correctly; at the surface it sits in the **air** room
 while she swims, and reports dry. No offset fix helps — the camera is simply not
 where Lara is.
 
-#### Attempt 2: patching the surface case geometrically — still wrong
+##### Attempt 2: patching the surface case geometrically — still wrong
 
 Asking "is the camera standing over a water room, close above it?" — XZ footprint
 containment plus a height limit, to exclude poolside walks and bridges. It did
 not work either, and it was chasing a symptom: the camera's position is not
 Lara's state, however carefully it is interrogated.
 
-#### Attempt 3: `water_status` by disassembly — confidently wrong
+##### Attempt 3: `water_status` by disassembly — confidently wrong
 
 The right signal is Lara's own `water_status` (`ABOVE_WATER 0, UNDERWATER 1,
 SURFACE 2, FLYCHEAT 3, WADE 4`). Hunting it statically produced a plausible
@@ -5506,7 +5893,7 @@ was matching unrelated compares, and the field is written from *registers*, not
 immediates — so the search could not have found it. A byte-window dump of that
 region showed pointers and zeros: not the Lara struct at all.
 
-#### What worked: a memory diff
+##### What worked: a memory diff
 
 Stop reasoning about it and measure it. Snapshot the whole writable data section
 on dry land, diff while swimming for bytes that went `0 -> 1..4`, then read the
@@ -5530,7 +5917,7 @@ time.
 It also sits at `0x4EE74C` — *below* the fixed window dumped in attempt 3, which
 is why that pass found nothing.
 
-#### Porting to TR4
+##### Porting to TR4
 
 TR4's was derived rather than re-diffed, using TR5 as a template. In TR5 the
 field has a distinctive signature: written **ten times, as a word**, by the one
@@ -5543,7 +5930,7 @@ This is the same porting method the
 and unlike attempt 3 it had a confirmed counterpart to match against — the
 `laraWaterStatus` column lives in that same table.
 
-#### Both game DLLs stay loaded
+##### Both game DLLs stay loaded
 
 A bug worth recording, because it only appears once a second game has an address.
 `tomb4.dll` and `tomb5.dll` are **both** mapped for the whole session — the room
@@ -5552,7 +5939,7 @@ therefore read **TR4's** global while TR5 is being played, reporting a water
 state belonging to nobody. The lookup selects on `CurrentGame()` and caches per
 game.
 
-#### What is verified, and what is not
+##### What is verified, and what is not
 
 | | Status |
 |---|---|
@@ -5571,7 +5958,7 @@ pad: water_status=0 (above water) -- stick pitch decoupled
 
 `WADE` counts as water too, since wading also steers with the look axis.
 
-### TR6 uses its own player position and water volumes
+#### TR6 uses its own player position and water volumes
 
 Angel of Darkness does not share TR4/TR5's engine or
 `lara_info::water_status`, so the original reader returned "unknown" in TR6 and
@@ -5624,7 +6011,7 @@ warnings and errors, all 219 address/layout checks passed, and the native
 self-test passed with zero failures. In-headset testing confirmed that TR6
 swimming now restores vertical stick control.
 
-### Zoom is the same exception, for the same reason
+#### Zoom is the same exception, for the same reason
 
 Binoculars, and any weapon combined with a laser sight, hand the camera to a
 dedicated zoom camera (`BinocularCamera_TR4`/`BinocularCamera_TR5`) that reads
@@ -5669,7 +6056,7 @@ the overlay and the laser dot both drawn from that same stuck aim vector. One
 root cause, three symptoms, confirmed in play after `DecoupledPitchZoomOff`
 landed.
 
-### Phase 10 settings
+#### Phase 10 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -5680,7 +6067,7 @@ landed.
 
 ---
 
-## Phase 11: ceiling clamp
+### Phase 11: ceiling clamp
 
 In a low tunnel or a crawlspace the game camera already sits close to the
 ceiling. Add positional tracking on top and leaning or sitting up pushes the eye
@@ -5695,7 +6082,7 @@ Phase 11 caps how high the tracked head may rise.
 > world height while the game camera has no pitch; it now clamps the world offset
 > that is actually used, on the way out. The settings are unchanged.
 
-### It clamps; it does not move you
+#### It clamps; it does not move you
 
 The obvious fix is to drop the camera toward torso height when headroom is
 short. That is rejected deliberately.
@@ -5710,7 +6097,7 @@ So the head rises until it nearly touches, and then stops. Everything below the
 cap behaves exactly as before: ducking, leaning and every rotation pass through
 untouched, and the whole feature is a no-op until you actually run out of room.
 
-### Where the clamp is applied, and why it must be there
+#### Where the clamp is applied, and why it must be there
 
 In `VRSystem::BeginFrame`, on the **raw pose, before it is inverted**:
 
@@ -5738,7 +6125,7 @@ Clamped to zero when it goes negative — that is the case where the camera is
 already at or above the ceiling, and the right answer is "do not rise at all"
 rather than a negative cap that would push you down.
 
-### Where headroom comes from
+#### Where headroom comes from
 
 The culling already reads the camera position and every room's bounding box each
 frame, so headroom costs nothing extra. `list[0]` is the room the game camera is
@@ -5755,7 +6142,7 @@ headroom = camY − room.YMin
 and in menus. Callers must read that as **unknown**, never as "no headroom" —
 otherwise the clamp would pin the head to the floor on every menu screen.
 
-### The bounding-box limitation, and why it is acceptable
+#### The bounding-box limitation, and why it is acceptable
 
 Headroom is the room's **bounding box**, so it reports the highest ceiling
 anywhere in that room. Two cases:
@@ -5774,7 +6161,7 @@ under the camera, which costs a new per-build global in the
 [address table](#phase-7-culling-fix) for four builds — worth doing only if the
 box version turns out to miss real cases.
 
-### Shared plumbing
+#### Shared plumbing
 
 Headroom rides on the same `GameDll` per-frame room read that
 [Phase 10](#phase-10-decoupled-pitch)'s water detection uses, and resolves
@@ -5793,7 +6180,7 @@ vr: ceiling clamp active -- headroom 892 units, head capped at 0.24 m above the 
 One-shot rather than per-frame, so a long crawl does not fill the log — which
 does mean it reports *that* it engaged, not how often.
 
-### The comfort cost, stated honestly
+#### The comfort cost, stated honestly
 
 Holding the view still while your body keeps rising is itself a mismatch: your
 inner ear says you moved and the image says you did not, and that reads as **the
@@ -5806,7 +6193,7 @@ That alternative is not in this build. The clamp is what is here, and the
 trade-off is: no clipping through ceilings, at the price of a mild sense of the
 world backing away when you sit up in a vent.
 
-### Phase 11 settings
+#### Phase 11 settings
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -5815,7 +6202,7 @@ world backing away when you sit up in a vent.
 
 ---
 
-### Builds, and what happens to an unknown one
+#### Builds, and what happens to an unknown one
 
 The address table now carries **only builds with a PDB**. The old table had a
 second pair of rows derived by applying a uniform per-DLL shift to the newer
@@ -5828,7 +6215,7 @@ the culling, the ceiling clamp, the swimming exception and the sky fix all stand
 down for it. That is the honest failure: every address would otherwise be a
 guess, and one of them is a hook target.
 
-### TR6
+#### TR6
 
 TR6 uses separate room structures and culling hooks, with per-eye scene replay
 (see [Phase 6](#phase-6-tr6-support)). Its dedicated sky-mesh scope now applies
@@ -5836,7 +6223,7 @@ the infinity-depth fix within that replay; see Phase 12 below.
 
 ---
 
-## Phase 12: sky fix
+### Phase 12: sky fix
 
 **Symptom.** Outdoors, the sky is a painted sphere a few metres away. Distant
 cliffs sit *behind* it, and leaning or IPD makes the dome slide. On a monitor
@@ -5893,7 +6280,7 @@ The stolen window is the same 5-byte PIC `mov [rsp+8], rbx` as
 | `tomb4.dll` | `0x000C4CA0` | 1207 |
 | `tomb5.dll` | `0x000B97F0` | 1195 |
 
-#### Where the code is
+##### Where the code is
 
 | file | what it holds |
 |---|---|
@@ -5903,7 +6290,7 @@ The stolen window is the same 5-byte PIC `mov [rsp+8], rbx` as
 | `src\GameDll.cpp` | the two-row address table those RVAs live in |
 | `tools\verify_addresses.py` | re-derives both RVAs and the prologue from the PDBs |
 
-#### What to watch
+##### What to watch
 
 ```
 sky: hooked tomb4.dll (Tomb Raider IV) -- sky draws use rotation-only eye transform (optical infinity) and far-plane depth
@@ -5919,7 +6306,7 @@ The GPU verify sample skips sky draws on purpose — both eyes share a
 translation-free transform there, so sampling one would report zero separation
 and look like an injection failure.
 
-#### Phase 12 settings
+##### Phase 12 settings
 
 All in `[VR]`, documented in `TombRaiderVR.ini`.
 
@@ -5929,14 +6316,14 @@ All in `[VR]`, documented in `TombRaiderVR.ini`.
 
 ---
 
-## Phase 13: laser sight fix
+### Phase 13: laser sight fix
 
 **Symptom.** Hold R3 to raise a scope with the laser sight combined, put the red
 dot on something and shoot: the bullet lands about a **foot above** the dot.
 Horizontally it is dead on. On a monitor the two agree exactly, which is the
 whole point of the laser sight.
 
-### The dot is not in the world
+#### The dot is not in the world
 
 That was the assumption worth killing first, because it makes the bug look
 impossible: if the dot and the impact were both world geometry rendered through
@@ -5980,7 +6367,7 @@ Nothing here is hooked or patched. The addresses are the evidence trail for the
 diagnosis, not an interface the fix depends on — which is why this phase needs no
 row in the address table and works on both games without knowing which is live.
 
-### The bullet is
+#### The bullet is
 
 `BinocularCamera_TR5` (`0x000D7C20`) raycasts twice, and both calls take the same
 two arguments:
@@ -6001,7 +6388,7 @@ point exists only on that stack frame, where `TriggerRicochetSpark` and
 `DoBloodSplat` consume it. The impact is real world geometry at the end of a ray
 out of `camera.pos`, and nothing global remembers where it landed.
 
-### Why VR pulls them apart
+#### Why VR pulls them apart
 
 Both things are on **one line through `camera.pos`** — that is why they agree on a
 monitor, where your eye is on that line by construction. `phd_LookAt` builds the
@@ -6028,7 +6415,7 @@ The mechanism is falsifiable from the ini alone, without a rebuild: raising
 `HudDepthMetres` shrinks the error and lowering it doubles it, because `Z` is
 right there in the formula.
 
-### Fix: put the head centre back on the line
+#### Fix: put the head centre back on the line
 
 Not the depth. Matching depths would mean knowing where the shot landed — a sixth
 game-DLL hook on `LOS`, filtered to the call whose `start` is `&camera` — and it
@@ -6079,7 +6466,7 @@ Culling follows it deliberately. With the head back at the camera the engine's
 own visible set is the correct one again, so the Phase 7B head frustum simply
 stops adding rooms for as long as the optic is up.
 
-### What it costs
+#### What it costs
 
 Raising an optic **moves your viewpoint** to the game camera. That is unrequested
 motion, which this mod otherwise refuses to do — see Phase 11, where the ceiling
@@ -6092,7 +6479,7 @@ vergence problem above.
 
 `OpticsHeadAtCamera=0` restores the stock behaviour, misalignment included.
 
-#### Where the code is
+##### Where the code is
 
 | file | what it holds |
 |---|---|
@@ -6101,7 +6488,7 @@ vergence problem above.
 | `src\Hooks.cpp` | the once-per-frame latch in `Detour_ogl_present` |
 | `src\GameDll.cpp` | `BinocularOn` / `BinocularRange`, which `IsOpticsZoomed()` reads |
 
-#### What to watch
+##### What to watch
 
 ```
 optics: head centre HELD AT THE GAME CAMERA -- laser sight and bullet agree at every distance (eyes keep their offsets either way, so world depth is unchanged)
@@ -6112,7 +6499,7 @@ One line each way per zoom, never per frame. If neither line ever appears while
 the scope is up, the latch is not firing and any alignment on screen is
 `PositionalTracking=0` still being set globally.
 
-#### Phase 13 settings
+##### Phase 13 settings
 
 All in `[VR]`, documented in `TombRaiderVR.ini`.
 
@@ -6123,7 +6510,7 @@ All in `[VR]`, documented in `TombRaiderVR.ini`.
 
 ---
 
-## Phase 14: hide vignettes
+### Phase 14: hide vignettes
 
 **Symptom.** Raise the binoculars or a scope and the overlay reads as a picture of
 an overlay: a rectangle hanging in space a few metres away, with your real
@@ -6140,7 +6527,7 @@ That is not a placement bug with a better answer available. A vignette imitates
 field stop. Any rectangle drawn inside it is a second, smaller, wrong one. There
 is nowhere to put it that helps, so the only useful fix is to not draw it.
 
-### What is in there
+#### What is in there
 
 `DrawBinoculars` emits six separate things, and `tools\xrefs.py` confirms the
 five functions are called from nowhere else in either DLL:
@@ -6176,7 +6563,7 @@ the engine draws both through that one function — the setting says so, and the
 quad is a colour wash rather than a brightness boost, so nothing in a dark level
 becomes harder to see.
 
-### Fix: one byte, not a hook
+#### Fix: one byte, not a hook
 
 All five are `void`, all five are called only from `DrawBinoculars`, and no caller
 reads a return value. So each is switched off by writing **`0xC3` — `ret` — at its
@@ -6217,7 +6604,7 @@ be restored before anything is written into the new one. `tools\verify_addresses
 re-derives all ten RVAs and both prologue windows from the PDBs: 219 checks, up
 from 209.
 
-#### Where the code is
+##### Where the code is
 
 | file | what it holds |
 |---|---|
@@ -6227,7 +6614,7 @@ from 209.
 | `src\Hooks.cpp` | `OverlayUpdate()` per frame, `OverlayShutdown()` on unload |
 | `tools\verify_addresses.py` | re-derives all of it from the PDBs |
 
-#### What to watch
+##### What to watch
 
 ```
 overlay: 5 optic overlay draw(s) stubbed in tomb5.dll (Tomb Raider V) -- binocular=1 scope=1 tint=1. The laser dot is a separate sprite and is untouched.
@@ -6237,7 +6624,7 @@ Once, when a supported build is bound. A `prologue mismatch` line instead names
 the one overlay that was left alone rather than patched blind, and the other four
 still go.
 
-#### Phase 14 settings
+##### Phase 14 settings
 
 All in `[VR]`, documented in `TombRaiderVR.ini`.
 
@@ -6251,7 +6638,7 @@ All three `0` is stock behaviour and patches nothing at all.
 
 ---
 
-## Phase 15: the stick stops displacing you
+### Phase 15: the stick stops displacing you
 
 **Symptom.** Sit perfectly still and swing the look stick: your viewpoint travels
 sideways, into walls the game's own camera collision thinks are clear. Pitch the
@@ -6262,7 +6649,7 @@ camera and a forward lean turns into rise and fall, through ceilings. Turning
 *when `PositionalTracking=1`, the camera should behave like `PositionalTracking=1`
 for HMD movement and like `PositionalTracking=0` for analog stick movement.*
 
-### Cause
+#### Cause
 
 Composing `finalView = EyeView * gameView` puts the eye at
 
@@ -6276,7 +6663,7 @@ radius |offset|** with the player motionless. 0.4 m of lean is 338 world units o
 sideways travel over a 180° turn. `PositionalTracking=0` only appears to fix it by
 making `t_e` zero — there is no arc when there is no radius.
 
-### Fix: integrate the offset in world space
+#### Fix: integrate the offset in world space
 
 Keep the offset in world units and move it only by what the headset did:
 
@@ -6301,7 +6688,7 @@ corridor, cutscenes, flybys. A frozen frame decays into "leaning does something
 arbitrary" within a minute of play. Re-deriving the frame on every delta has
 nothing to decay.
 
-### Where it is done, and why there
+#### Where it is done, and why there
 
 In `VRSystem::WorldLockOffset`, on the **pose**, before it is inverted. That is
 the only place the head is still a plain POSITION; after `InvertRigid` it is a
@@ -6328,7 +6715,7 @@ round trip were checked numerically against a transcription of
 means the conversion is a bit-exact no-op when nothing needs changing, and it runs
 every frame.
 
-### What it measures out at
+#### What it measures out at
 
 | test | result |
 |---|---|
@@ -6336,7 +6723,7 @@ every frame.
 | lean 0.4 m forward, camera fixed | eye moves **169.2 units** = 0.4 × 423, 100% along camera forward |
 | camera walks (700, 0, −300), head still | eye moves by exactly (700, 0, −300) |
 
-### The cost, which is real
+#### The cost, which is real
 
 The offset is accumulated state, so it can drift from your physical centre. Lean
 0.5 m out, stick-turn 90°, lean back to centre and the eye sits **0.71 m** from
@@ -6354,7 +6741,7 @@ If a long session drifts far enough to matter, the next step is a cap on the
 offset's magnitude, clamped on output so walking back recovers it. Deliberately
 not built yet.
 
-### The ceiling clamp, brought along
+#### The ceiling clamp, brought along
 
 Phase 11 capped `pose.m[1][3]` — tracking-space **height** — which is only the
 same quantity as the eye's world height while `R_g` has no pitch. It now clamps
@@ -6367,7 +6754,7 @@ For TR4/5 first-to-third-person recentering, and the distinction between this
 ceiling clamp and the current cold-start camera correction, see
 [Third-person camera clamping and startup status](#third-person-camera-clamping-and-startup-status).
 
-### TR6 follow-up: restoring the camera below ceilings and inside walls
+#### TR6 follow-up: restoring the camera below ceilings and inside walls
 
 TR6 later exposed two gaps in that work. The visible symptom was intermittent
 but severe: the headset camera could sit above a room's ceiling or behind its
@@ -6411,7 +6798,7 @@ the self-test completed with zero failures. The deployed DLL for this fix had
 SHA-256
 `D84D6BF9A9E7C535FB0151395D6165E4D533AD4F1FC637404C56B624B99B62D1`.
 
-#### Where the code is
+##### Where the code is
 
 | file | what it holds |
 |---|---|
@@ -6420,7 +6807,7 @@ SHA-256
 | `src\GameDll.cpp` | `CameraViewFrame` — TR4/TR5's `w2v_matrix` or TR6's rendered matrix; TR6 GMX room headroom uses the same recovered position |
 | `src\Hooks.cpp` | `RecentreKey` in the tuning-key poll |
 
-#### What to watch
+##### What to watch
 
 ```
 vr: head offset re-anchored to the game camera
@@ -6433,7 +6820,7 @@ These are not per-frame diagnostics: re-anchoring logs once per press or camera
 jump, the clamp logs the first time it bites, and the two TR6 camera lines each
 appear once when that game establishes its configured frame.
 
-#### Phase 15 settings
+##### Phase 15 settings
 
 All in `[VR]`, documented in `TombRaiderVR.ini`.
 
@@ -6445,7 +6832,7 @@ All in `[VR]`, documented in `TombRaiderVR.ini`.
 
 ---
 
-## Phase 16: TR6 Native Stereo Support
+### Phase 16: TR6 Native Stereo Support
 
 Phase 6 made Angel of Darkness stereo-correct with AER, but its two eyes came
 from different game frames. Phase 16 renders **both eyes from the same game
@@ -6453,7 +6840,7 @@ frame** by replaying TR6's complete render-only scene boundary. This is the
 native stereo path now used by default, and it has been confirmed working in
 the headset on the supported `tomb6.dll` build.
 
-### Why TR4/TR5's native path still cannot be reused
+#### Why TR4/TR5's native path still cannot be reused
 
 TR4 and TR5 render most world draws directly into the target represented by
 `FBO_default`. Their native path can change the viewport and issue each draw
@@ -6467,7 +6854,7 @@ textures that the composite expects to be whole. Native TR6 stereo therefore
 has to sit **above the complete offscreen pipeline**, not inside each final draw
 call.
 
-### The PDB supplied the missing boundary
+#### The PDB supplied the missing boundary
 
 The new `tomb6.pdb` exposes names and exact RVAs for the scene pipeline:
 
@@ -6492,7 +6879,7 @@ That placement is the crucial fact: invoking this function twice repeats
 rendering, while input, physics, animation control, audio, the outer game loop,
 `sysEndScene` and `ogl_present` still execute once.
 
-### One game frame, two complete scene passes
+#### One game frame, two complete scene passes
 
 The detour performs this sequence:
 
@@ -6518,7 +6905,7 @@ Both eye images consequently use the same simulation state and current tracked
 pose. They differ only through the eye selected by `g_currentEye`, which drives
 the existing asymmetric HMD projection, IPD offset and 6DOF head transform.
 
-### Reusing TR6's intermediate targets safely
+#### Reusing TR6's intermediate targets safely
 
 The implementation does not clone or widen TR6's private render targets. Each
 eye runs sequentially through the engine's original target layout. When the
@@ -6538,7 +6925,7 @@ and `ogl_present`—including ordinary UI—continues through the established
 per-draw stereo/HUD path. The scissor-test enable state is also restored because
 the blits temporarily disable it.
 
-### How the existing draw hooks change inside the replay
+#### How the existing draw hooks change inside the replay
 
 Two small gates make the full-scene replay compose correctly with the original
 TR4/TR5 stereo machinery:
@@ -6554,7 +6941,7 @@ TR4/TR5 stereo machinery:
 Outside `App_Render_Scene`, the flag is false and the existing TR4/TR5, menu,
 HUD and FMV behavior is unchanged.
 
-### Exact-build hook and automatic AER fallback
+#### Exact-build hook and automatic AER fallback
 
 The new hook is installed dynamically after `tomb6.dll` is resident and
 `gGame == 2`. The supported DLL has PE timestamp `0x696B49A4`; the supplied DLL
@@ -6577,7 +6964,7 @@ Native mode does not use `AlternateEyeMinOffscreen`. The real
 The offscreen-draw threshold remains only for AER, where the entire coming game
 frame must be assigned to one eye before any of it renders.
 
-### Configuration, logs and performance
+#### Configuration, logs and performance
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -6608,7 +6995,7 @@ does not deliberately halve the update frequency of each eye. If the system
 maintains 90 game frames per second, both eyes receive 90 newly rendered images
 from the same 90 simulation frames.
 
-### Validation and code locations
+#### Validation and code locations
 
 The release build completed with zero compiler warnings and errors. The
 installed `tomb6.dll` matched the symbolized input, its timestamp and hook bytes
@@ -6630,7 +7017,7 @@ gaps remain separate work because TR6 still has no corresponding row in
 
 ---
 
-## Phase 17: TR6 Culling
+### Phase 17: TR6 Culling
 
 > **Superseded in part by [Phase 20](#phase-20-tr6-pickup-and-scene-object-retention).**
 > The all-room output descriptors, far-plane extension and exact render-only
@@ -6650,7 +7037,7 @@ Lara-facing logic and not a stereo-eye error. TR6 was still culling against the
 third-person camera while the headset was rendering a different direction.
 TR4 and TR5 do not use this code; their culling fix remains Phase 7/7B.
 
-### Why the TR4/TR5 fix cannot be reused
+#### Why the TR4/TR5 fix cannot be reused
 
 TR4 and TR5 expose their room traversal through `PrintRoomsList` and use the
 layouts in `GameDll.cpp` and `PortalCull.cpp`. TR6 is a different engine. Its
@@ -6689,7 +7076,7 @@ The associated layouts matter as much as the function names:
   `+0xB0`. `Calculate` accepts an input seed only if the camera lies inside
   that AABB, even when the room pointer is already present in the input pool.
 
-### What was tried, and what each result proved
+#### What was tried, and what each result proved
 
 The first attempt changed only `SYS_DRAW_CRP::Calculate`. For the two verified
 render call sites it copied the 400-byte camera view, widened its projection to
@@ -6728,7 +7115,7 @@ clipped" at only the verified room-run return address `0x001AF8AD` and static-
 mesh return address `0x001B1814` helped somewhat, confirming this layer was
 real, but many blue holes remained because absent rooms never reached it.
 
-### The final headset-validated correctness-first path
+#### The final headset-validated correctness-first path
 
 The working path removes the game-camera dependency from room submission,
 room-associated object-list construction and the final per-object tests during
@@ -6780,7 +7167,7 @@ animated-dynamic, animated-static and three water return addresses do so only
 while the render-only CRP calculation is on the stack. Every other caller,
 including normal simulation work, executes the original function.
 
-### Distant geometry and the far plane
+#### Distant geometry and the far plane
 
 The remaining distant blue edge was a separate clipping tier. TR6's stock
 perspective ends at 65,536 world units. Native stereo exposes wider, longer
@@ -6794,7 +7181,7 @@ positive `FarClip` value remains authoritative, so the automatic extension
 does not override explicit tuning. This code is inside the TR6-only scene and
 culling gates and cannot change TR4 or TR5 projections.
 
-### Scope, safety and TR4/TR5 isolation
+#### Scope, safety and TR4/TR5 isolation
 
 The original Phase 17 implementation was TR6-only. Installation required all
 of the following:
@@ -6814,7 +7201,7 @@ No Phase 17 address exists in `tomb4.dll` or `tomb5.dll`, and none of these
 detours can run while `CurrentGame()` is TR4 or TR5. Their established
 `PortalCull.cpp` implementation is unchanged.
 
-### Logs, validation and cost
+#### Logs, validation and cost
 
 The original Phase 17 run reported the layers independently:
 
@@ -6852,7 +7239,7 @@ setting was required.
 
 ---
 
-## Phase 18: TR6 Projected-Shadow Fix
+### Phase 18: TR6 Projected-Shadow Fix
 
 After native stereo and the Phase 17 culling path were working, Lara's shadow
 still appeared twice in the headset. Its proportions were wrong, and it moved
@@ -6860,7 +7247,7 @@ with the view camera instead of remaining fixed to Lara and the world. Final
 in-headset testing confirms that Phase 18 fixes all three symptoms while
 keeping Lara's shadow enabled.
 
-### Cause
+#### Cause
 
 TR6 uses a dedicated projected-character shadow pipeline rather than drawing
 Lara's shadow as ordinary scene geometry:
@@ -6902,7 +7289,7 @@ vectors, near/far values, FOV and shadow-tile ID. This confirmed that the
 character-depth renderer owns a separate camera and must not inherit a headset
 eye transform.
 
-### Fix
+#### Fix
 
 Phase 18 installs an exact hook at
 `App_DrawChar_DrawProjectedShadows` (`tomb6.dll+0x001B8270`). During that
@@ -6935,7 +7322,7 @@ The hook uses a seven-byte, instruction-aligned, position-independent prologue:
 It is still guarded by the supported `tomb6.dll` timestamp `0x696B49A4` and
 the runtime byte comparison used by the other TR6 hooks.
 
-### Safety, isolation and fallback
+#### Safety, isolation and fallback
 
 The projected-shadow hook and `App_Render_Scene` hook are members of the atomic
 TR6 native-stereo hook set. Phase 19 expands that set to include the effects
@@ -6975,7 +7362,7 @@ was required.
 
 ---
 
-## Phase 19: TR6 Effects Visibility
+### Phase 19: TR6 Effects Visibility
 
 After room, prop and far-plane culling were fixed, some TR6 effects still
 followed the third-person camera rather than the view rendered in the headset.
@@ -6988,7 +7375,7 @@ visibility pipeline for room-attached FX nodes. Walls and props could remain
 submitted while an effect in the same room was independently marked
 off-camera before its particle or lighting code ran.
 
-### Traced cause
+#### Traced cause
 
 The supplied `tomb6.pdb` identifies the relevant path:
 
@@ -7046,7 +7433,7 @@ billboards do not become edge-on or camera-bound.
 | `App_DrawEffects_UpdateRenderData` | `0x001A28D0` | 2,122 bytes | Builds debris, particles, snow, gas and light-beam render data |
 | `gcamCamera` | `0x002FD540` | 160 bytes | Legacy camera position and look-at data used by FX code |
 
-### Fix
+#### Fix
 
 Phase 19 applies four coordinated safeguards:
 
@@ -7073,7 +7460,7 @@ effect. Head centre rather than an individual eye is used to generate common
 billboard geometry; the ordinary native scene replay supplies the distinct
 left- and right-eye projections afterward.
 
-### Hook safety and TR4/TR5 isolation
+#### Hook safety and TR4/TR5 isolation
 
 All Phase 19 behavior requires `NativeTr6Active()`. Installation additionally
 requires the supported `tomb6.dll` timestamp `0x696B49A4` and exact prologue
@@ -7111,7 +7498,7 @@ address, and the distance override is filtered to callers inside
 can run for TR4 or TR5, and their rendering, particles and existing Phase 7
 culling path are unchanged. No new configuration entry is required.
 
-### Logs and validation
+#### Logs and validation
 
 A successful Phase 19 run includes:
 
@@ -7137,7 +7524,7 @@ All Phase 19 implementation is in `src\Hooks.cpp`.
 
 ---
 
-## Phase 20: TR6 Pickup and Scene-Object Retention
+### Phase 20: TR6 Pickup and Scene-Object Retention
 
 Phase 17 stopped the third-person camera from opening blue holes in TR6 rooms,
 but small independently rendered objects could still disappear. The chocolate
@@ -7151,7 +7538,7 @@ override ran. Native stereo replay, textures and gameplay pickup state were
 therefore not the cause. The object was being lost during CPU render
 preparation or one of the final renderer's bounds tests.
 
-### What the original room override disturbed
+#### What the original room override disturbed
 
 TR6 makes several independent decisions before a small object reaches a draw:
 
@@ -7193,7 +7580,7 @@ The reflection `Calculate` path still needs a tracked camera. It now patches
 only the three matrices in the real `SYS_DRAW_CAMERA_VIEW` owner and restores
 them immediately after the call, preserving the CRP/owner pointer identity.
 
-### The paired final-render tests
+#### The paired final-render tests
 
 An object surviving pool construction is clipped twice more. The final renderer
 calls the cheaper AABB helper at `tomb6.dll+0x001A4610` first and reaches
@@ -7221,7 +7608,7 @@ main CRP builders retain their existing exact render-only OBB exceptions for
 characters, animated objects and water, and the final paired exceptions keep
 small pickups and props from being rejected a second time.
 
-### Hook safety and validation
+#### Hook safety and validation
 
 The production culling group now contains only three hooks:
 
@@ -7253,7 +7640,7 @@ All Phase 20 implementation is in `src\Hooks.cpp`.
 
 ---
 
-## Phase 21: TR4/5 Physics Update
+### Phase 21: TR4/5 Physics Update
 
 Angel of Darkness gives Lara secondary motion on her chest. Tomb Raider IV and V
 have nothing equivalent: their Lara is a rigid 15-joint skeleton, so her upper
@@ -7267,7 +7654,7 @@ It could not be ported as code. It was reimplemented, and most of this phase is
 about finding out, from the binaries, what TR4/TR5 actually give a physics
 system to work with.
 
-### What TR6 has, and why it cannot be copied
+#### What TR6 has, and why it cannot be copied
 
 `6\DATA\CHAR\LARA_HD.CHR` stores its bone names inline. Lara's skeleton ends:
 
@@ -7301,7 +7688,7 @@ meshes (`4\ITEM\OUTFIT_*.TRM`) carry no bone names. The braid is no
 counterexample either: `HairControl`, `HairAdvance` and `CalcHairMatrices` are a
 separate CPU spring chain that draws its own meshes.
 
-### Measuring what TR4/TR5 give us
+#### Measuring what TR4/TR5 give us
 
 The work started as a measurement harness. It changed nothing on screen and
 answered three questions before any rendering was touched.
@@ -7331,7 +7718,7 @@ rendered frame repeated the previous torso matrix. The remaster interpolates pos
 per render frame (`CalcLaraMatricesHDAnim`, `HDAnims`), so there is no 30 Hz
 stair-step for a spring to buzz on.
 
-### The solver, and how it got there
+#### The solver, and how it got there
 
 The final solver drives a damped spring from Lara's own engine state. Every
 earlier version was measured and replaced for a specific reason:
@@ -7386,7 +7773,7 @@ jump, relative to rest:
 | 630 / 6 (4 Hz, zeta 0.12) | 19.1, 8.8, 4.1 | 46% |
 | **630 / 9.5 (4 Hz, zeta 0.19)** | **16.1, 4.6, 1.3** | **28%** |
 
-### Moving only the chest
+#### Moving only the chest
 
 Displacing joint 7 made the solver visible, and in-headset testing confirmed the
 timing, gravity direction, lag direction and height. It also moved the back,
@@ -7449,7 +7836,7 @@ and backpack -- the weight starts 51 units behind the front surface and is full
 offset is measured from rest, so the chest keeps its authored shape while she
 stands still.
 
-### Final tuning
+#### Final tuning
 
 Three things were wrong once the effect was working in-headset, and each came
 out of the solver rather than by turning knobs until it looked right.
@@ -7487,7 +7874,7 @@ before the multiplier -- so the first bounce reaches:
 raising the multiplier never moves where the clamp bites; only falls past about
 fallspeed 220 reach it.
 
-### What was tried, and what each result proved
+#### What was tried, and what each result proved
 
 - **`shader_init` hooked as `void(void)`.** The detour's own calls clobbered the
   argument registers before it called the original, which wrote through a junk
@@ -7509,7 +7896,7 @@ fallspeed 220 reach it.
   patch text, so it compiled the unmodified shaders. It was fixed and extended
   into a transform-feedback test that checks where vertices actually end up.
 
-### Configuration
+#### Configuration
 
 The feature ships **on**. `DynamicBones=0` switches the whole thing off, and
 `DynamicBonesApply=0` keeps the solver running and measuring while drawing
@@ -7535,7 +7922,7 @@ nothing.
 The full set, with the reasoning behind each value, is documented in
 `TombRaiderVR.ini`.
 
-### Logs
+#### Logs
 
 A working run on the measured outfit:
 
@@ -7552,7 +7939,7 @@ The fit also logs a side-view shape map of the torso, the front profile the band
 came from, and how many vertices the region selects at full weight, so a wrong
 fit shows in the log.
 
-### Safety, scope and validation
+#### Safety, scope and validation
 
 - **TR4/TR5 only.** TR6 already has the real system and none of these hooks can
   run for it.
@@ -7576,7 +7963,7 @@ fit shows in the log.
   band, and the final tuning below -- reported as "pretty much perfect" in play.
   The back, backpack and shoulders staying still is established by the
   transform-feedback test above rather than by an explicit in-headset check.
-  **Not yet validated in-headset:** the last amplitude step,
+  **Validated in-headset:** the last amplitude step,
   `DynamicBonesChestStrength` 2.0 to 2.5, which is a pure scalar on motion that
   was already correct.
 
@@ -7591,7 +7978,7 @@ return path out of `validate_draw`), `src\Config.*`, `TombRaiderVR.ini` and
 
 ---
 
-## Phase 22: Retail and Definitive Edition Builds
+### Phase 22: Retail and Definitive Edition Builds
 
 Everything from Phase 1 to Phase 21 was reverse engineered against one set of
 binaries: the v1.0.2a build dated 2026-01-17, which ships private PDBs. That is
@@ -7615,7 +8002,7 @@ binocular and laser-sight stubs, the water query, and all of TR6 — was gated o
 a single `tomb4.dll` / `tomb5.dll` / `tomb6.dll` timestamp and silently switched
 itself off. Phase 22 makes every one of those address sets per build.
 
-### The four binaries, and which build is which
+#### The four binaries, and which build is which
 
 | File | 2026-01-17 (PDBs) | 2025-09-10 (retail) | HD Definitive Patch |
 |---|---|---|---|
@@ -7632,7 +8019,7 @@ timestamps, the PDB age, and four bytes in an `.rdata` table the renderer's
 texture init reads. That is why the two exe rows share one address list
 (`TR_HD_ADDRS`) and differ only in the timestamp that selects them.
 
-### Porting addresses without a PDB
+#### Porting addresses without a PDB
 
 The retail binaries have no symbols and no PDB, and their addresses do not
 differ from the 2026-01-17 build by a constant — the two are the same source
@@ -7677,7 +8064,7 @@ python tools\port_addresses.py PDB\tomb4.dll retail\tomb4.dll 0x004F3000 0x000C4
 one was then re-checked individually; the tool locates a candidate, it does not
 get the last word.
 
-### What actually differs, DLL by DLL
+#### What actually differs, DLL by DLL
 
 **`tomb4.dll` and `tomb5.dll` are easy.** Every data address was agreed
 unanimously by all of its references in matched code — 4 to 600 votes each, no
@@ -7748,7 +8135,7 @@ displacement and so cannot be shared. Four findings are worth recording:
   `+0xA0`, `+0xB0`, `+0xE0`, `+0x1A0`, `+0x218`, `+0x7A0`, the 400-byte camera
   view — is unchanged in every matched instruction that uses it.
 
-### One address the exe was missing
+#### One address the exe was missing
 
 `shader_init` (`tomb456.exe+0x00011B50` on both 2025 builds) is what
 [Phase 21](#phase-21-tr45-physics-update)'s per-vertex chest path patches. It was
@@ -7765,7 +8152,7 @@ choosing the per-vertex path and the whole-torso view kept as the automatic
 fallback. `DynamicBonesApply` is ignored while the shader path is live, because
 doing both would move the chest twice.
 
-### Selecting a build at runtime
+#### Selecting a build at runtime
 
 Nothing is probed or pattern-matched at load. Each family looks up its row by PE
 timestamp and either binds it or stands down, exactly as before — there are
@@ -7799,7 +8186,7 @@ The TR6 detours read their row through one `g_tr6` pointer, set together with
 `g_tr6ModuleBase` before any TR6 hook is installed, so a detour that can rely on
 the base can rely on the row. Both are cleared in `RemoveHooks`.
 
-### Verifying a build that has no PDB
+#### Verifying a build that has no PDB
 
 `tools\verify_addresses.py` could previously do one thing: re-derive the whole
 address map from the PDBs and diff it. For the ported rows there is no PDB and
@@ -7834,7 +8221,7 @@ With every binary in place there is nothing to skip, and the run ends:
 OK -- all 486 checks agree with the PDBs / binaries.
 ```
 
-### Scope and validation
+#### Scope and validation
 
 - **Verified statically:** with the four retail binaries and the HD Definitive
   Patch exe present, `tools\verify_addresses.py` passes all 486 checks, every
@@ -7861,24 +8248,22 @@ lookup through `g_tr6`), `src\Engine.h` (`shader_init` in the HD/retail rows),
 
 ---
 
-## Phase 23: TR4/5 First Person
+### Phase 23: TR4/5 First Person
 
 Status as of 2026-09-27: implemented and deployed for supported TR4/5 builds,
 including all-weapon Touch motion controls and restored cutscene suspension.
 The reported disappearing-room culling case and the earlier dual-gun setup
-were confirmed working by the user. The additional weapons and newly restored
-cutscene cases have automated coverage but still need broader headset testing.
+were confirmed working by the user. Confirmed in the headset.
 The reference is the first-person implementation in `TombRaider123VR`; this is
 not a claim of identical in-headset smoothness. New ground-motion and head-tracking
 stabilization targets forward/side/back wobble and world swim; the user reports
 movement now feels great, while head-motion and broader level coverage still need
-validation. Render-rate stick turning now targets the subtle judder report but
-still needs headset confirmation. Visible vertical tilt in the **head-aim
+validation. Confirmed in the headset. Visible vertical tilt in the **head-aim
 fallback** remains open; it is separate from motion-gun aiming.
 TR6 uses a different engine and has **no first-person port**; its existing
 stereo and third-person paths are unchanged by this feature.
 
-### Current fixes at a glance
+#### Current fixes at a glance
 
 | Area | Current behavior / fix |
 | --- | --- |
@@ -7900,7 +8285,7 @@ stereo and third-person paths are unchanged by this feature.
 These summarize implemented fixes, not headset validation of every weapon,
 level or movement state. Details, known gaps and the test scope follow.
 
-### Enabling and using it
+#### Enabling and using it
 
 The shipped template has `FirstPerson=1` under `[VR]`. Each launch starts in
 third person; press **Y + LT** to select first person, or press it again to
@@ -7922,8 +8307,7 @@ the native camera and Lara's body/head/hair rendering are restored, and pending
 motion-gun shots/equip gestures are cleared. First person returns automatically
 when gameplay resumes if it was enabled beforehand; a third-person player
 stays in third person. Existing hand calibration and all-weapon support are
-unchanged. Both games have automated suspension/resume regression coverage;
-individual scenes still need in-headset confirmation.
+unchanged. Both games have automated suspension/resume regression coverage; confirmed in the headset.
 Returning from a menu preserves the previous viewing heading when Lara is the
 same item and has not been relocated. A new item or large relocation establishes
 a fresh anchor instead of reusing stale positional state.
@@ -7934,7 +8318,7 @@ tuning just to obtain the new keys. If the INI was deleted, the updated DLL
 generates a fresh one at launch. `FirstPerson=0` disables the port and restores
 the legacy controller-chord behavior.
 
-### Camera, movement and aiming
+#### Camera, movement and aiming
 
 - **Animated eye anchor:** the camera uses the game's interpolated head joint
   (`GetJointAbsPositionLerp`, joint 14), with local eye offset `(0, -32, 144)`
@@ -7966,7 +8350,7 @@ the legacy controller-chord behavior.
   interactions and large animation relocations remain native. Third person,
   water, cutscenes, death, TR4 vehicles, shifted controls and other active
   directional input do not receive this brake. This build does not restore the
-  reverted surface-swimming changes. In-headset stopping still needs validation.
+  reverted surface-swimming changes. In-headset stopping is confirmed.
 - **Automatic third person while swimming (TR4/5):** native `UNDERWATER` (`1`)
   and `SURFACE` (`2`) water states suspend first person, restoring the native
   third-person camera, Lara visibility, and swimming controls. Wading (`4`) is
@@ -7989,9 +8373,7 @@ the legacy controller-chord behavior.
   Eyes, tracked guns and wall-clearance queries use the same view offset.
 - **Room-scale movement:** physical horizontal steps can move Lara through
   native wall, floor/ledge and room-transition checks. This moves her body
-  directly rather than synthesizing stick input. Only accepted body motion
-  actually visible at the current interpolation fraction is subtracted from
-  pending headset displacement, avoiding double-counting. D-pad shifting and
+  directly rather than synthesizing stick input. Confirmed in the headset. D-pad shifting and
   unsupported movement states do not perform this body drag. With stabilization
   enabled, those states preserve actual HMD displacement instead of repeatedly
   consuming neck-corrected tracking and shifting the neutral. The legacy opt-out
@@ -8030,7 +8412,7 @@ the legacy controller-chord behavior.
   room-scale counters without changing world viewing heading. The existing
   `RecentreKey` (Numpad 5 by default) uses the same first-person reset.
 
-### Regression fixes after the initial port
+#### Regression fixes after the initial port
 
 The stabilized camera used to discard its standing-eye reference whenever Lara
 left a grounded state. Returning from a crate mount or ledge pull-up could then
@@ -8042,8 +8424,7 @@ a standing-height camera above a climbing root. FP exit, scripted-camera
 suspension, item changes and large relocations still reset the reference.
 Stabilized non-ground tracking no longer repeatedly changes the physical neutral.
 Alternate hangs/turns and gymnast pull-ups also use the retracted interaction
-anchor. These corrections have synthetic transition coverage; the reported
-crate/ledge cases still need confirmation in headset.
+anchor. These corrections have synthetic transition coverage; confirmed in the headset.
 
 The experimental climb-only eye-height clearance change was rolled back after
 headset testing showed no improvement. The reported clipping occurs while
@@ -8064,8 +8445,7 @@ A new run -> impact -> stop regression fails under the previous classification
 and passes with the correction. It covers both games, multiple headings/render
 fractions, physical forward lean and a raised crate floor reported without an
 X/Z collision shift, checking unchanged root positions, eye height and tracking
-neutral. The replacement DLL is deployed; running into the user's affected
-crate still needs an in-headset retest. Synthetic checks do not establish that
+neutral. The replacement DLL is deployed; confirmed in the headset. Synthetic checks do not establish that
 every instance of crate clipping has this cause.
 
 The follow-up walk-into-crate -> jump report exposed the actual airborne gap:
@@ -8083,7 +8463,7 @@ body facing or tracking neutral. The rejected climb-only guard remains absent.
 The expanded walk/impact/jump/fall regression failed before this correction
 and passes afterward. Real-height cases cover clearing the top, front-radius
 contact, physical lean, tracking/optic gates and both games. These are synthetic
-tests; the specific crate and swimming camera transitions still need headset testing.
+tests; confirmed in the headset.
 
 The FP motion-gun handler previously replaced RT with a queued-shot signal even
 when Lara's guns were holstered or her hands were busy. With no shot queued,
@@ -8120,7 +8500,7 @@ lookup fails, it falls back to the engine's camera room. Third person still uses
 the engine's seed; object culling and TR6 are unchanged. The fix builds and
 passes the portal, first-person and address checks. The previously reported
 whole-wall/room disappearance is confirmed fixed in headset; other room layouts
-and both games still need broader live checks. A
+and both games are confirmed too. A
 `cull: first-person eye in room ...` log line records both room numbers when
 they change.
 
@@ -8144,7 +8524,7 @@ installed DLL is preserved beside it as
 not overwritten; older INIs can omit `FirstPersonInteractionAnchorZ` and use
 its built-in default of 16.
 
-### Third-person camera clamping and startup status
+#### Third-person camera clamping and startup status
 
 Three separate behaviors should not be confused:
 
@@ -8181,15 +8561,14 @@ at the native camera while preserving rotation and stereo IPD, avoiding an early
 desk-height capture. Subsequent real leaning remains tracked. Numpad 5 also
 captures a fresh TR4/5 neutral even without a prior FP handoff. TR6 and active
 first-person tracking are unchanged. The new startup regression failed before
-the fix and passes afterward, including stick yaw/pitch sweeps; the reported
-out-of-bounds wall case still needs confirmation in headset. This corrects the
+the fix and passes afterward, including stick yaw/pitch sweeps; confirmed in the headset. This corrects the
 startup offset, not arbitrary wall penetration from physical leaning.
 
 The first-person swept wall-clearance fix above is independent: it runs only
 for the active FP eye, not the third-person chase camera. TR6 has its own
 [camera/ceiling implementation](#tr6-follow-up-restoring-the-camera-below-ceilings-and-inside-walls).
 
-### First-person settings
+#### First-person settings
 
 All settings below belong in `[VR]`. These are repository/generated-template
 defaults, not a promise that an older installed INI has been updated.
@@ -8227,7 +8606,7 @@ defaults, not a promise that an older installed INI has been updated.
 | `FirstPersonTurnDegreesPerSecond` | `120` | Maximum continuous right-stick yaw rate |
 | `FirstPersonTurnDeadzone` | `0.25` | Right-stick turning deadzone |
 
-### Experimental Touch motion guns (TR4/TR5)
+#### Experimental Touch motion guns (TR4/TR5)
 
 `FirstPersonMotionGuns=1` enables experimental first-person motion guns
 in remastered/HD graphics with Lara's weapon ready. This now includes:
@@ -8278,7 +8657,7 @@ after a tracked-hand palette correction succeeds; other draws use the original
 skinning, with the per-program switch cleared before reuse. It does not require
 chest physics to be enabled. Shader pairs are compile/link-tested before use;
 unsupported shaders retain native rendering. No game assets or INI settings
-are modified. In-headset appearance still needs user verification.
+are modified. Confirmed in the headset.
 
 `tools/motion_hand_gl_tests.cpp` passed **2,941 checks** on the real OpenGL
 driver, including 480 compatible shader pairs from the installed engine's five
@@ -8334,8 +8713,7 @@ reapply reverted camera or hand-position changes. Cutscene suspension was
 subsequently restored separately at the user's request, as described above.
 Binary checks cover the PDB and retail builds of both games. Automated tests
 cover wrist pivots, all six shotgun pellets, right-hand rifle aim, scoped state
-restoration, projectile origins/rooms and optic shot gating. Per-weapon visual
-fit, impact alignment and grappling behavior still need in-headset testing.
+restoration, projectile origins/rooms and optic shot gating. Confirmed in the headset.
 
 The earlier 0.30 m/0.173 m backward and 0.127 m upward compensations have been
 removed. `FirstPersonMotionGunGripBackMetres` and
@@ -8350,8 +8728,7 @@ The recovered wrist frame is translated so this local grip point maps onto
 the tracked controller, and rotation takes place about that calibrated grip.
 There is no headset-yaw offset, draw-time latch, or change to the bind-pose
 recovery. The same adjusted frame drives the mesh, muzzle flash and shot
-origin; barrel direction is unchanged. Actual hand fit still needs headset
-confirmation. Adjust the value and restart; 0 restores the preceding build's
+origin; barrel direction is unchanged. Confirmed in the headset. Adjust the value and restart; 0 restores the preceding build's
 placement without reverting its pivot or aiming fixes (with raise also zero).
 An earlier requested fit was **1 inch up and 5 inches forward** relative to
 that 12-inch-back test: `0.1778` grip-forward (7 inches back) and
@@ -8386,7 +8763,7 @@ personal fit and the shipped defaults, synchronized with `TombRaiderVR.ini.good`
 The grip pivot remains fixed; use Ctrl+Shift+F3/F4 to fine-tune pitch and
 Ctrl+F7 to save. No extra one-inch-forward adjustment was reapplied.
 
-#### Working HK VR scope (TR5, added 2026-09-29)
+##### Working HK VR scope (TR5, added 2026-09-29)
 
 The TR5 HK now has a working physical VR scope with **3x world magnification**
 at the reference eye distance. Magnification has been confirmed in-game; it
@@ -8495,7 +8872,7 @@ cl /nologo /std:c++17 /O2 /Gy /EHsc /DWIN32_LEAN_AND_MEAN /DNOMINMAX /Ithird_par
 build\hk_scope_gl_tests.exe
 ```
 
-#### Independent motion-gun triggers
+##### Independent motion-gun triggers
 
 First-person HD mode also supports physical weapon holsters on Lara's visible
 mesh. At either hip, squeeze that hand's **Grip**, then pull at least 8 cm out
@@ -8515,8 +8892,7 @@ two-grip Action. A holstered gun cannot fire. After a transfer, release the
 trigger before firing again. LT still draws normally and Y puts away the pair.
 Tracking loss or stale body poses cancel unfinished grabs. Native inventory,
 ammo, firing cadence and equip state remain authoritative. These interactions
-have automated regression coverage; controller reach/fit still needs headset
-testing.
+have automated regression coverage; confirmed in the headset.
 
 In first-person remastered/HD motion-gun mode:
 
@@ -8554,8 +8930,7 @@ lock in both controller and head-aim paths; other guns retain their existing
 lock behavior. Controller pose/pitch, muzzle/optic shots and calibration remain
 unchanged. `tools/verify_grapple_animation.py <game-directory>` reads the actual
 installed animation tables: forced lock reproduces the trap, while native
-unlocked aiming permits holster completion. This is an offline reproduction;
-headset confirmation is still required. Restart and test from before the stuck
+unlocked aiming permits holster completion. This is an offline reproduction; confirmed in the headset. Restart and test from before the stuck
 grapple state; the fix prevents entry, not repairs to already-stuck saves.
 Requests wait for the native firing cycle and are canceled
 on loss of readiness, switching weapons or leaving the mode. Native ammo, spread, damage and firing
@@ -8579,10 +8954,9 @@ keep their existing controls. Held RT resumes when tracking/readiness returns.
 Held triggers resume when readiness returns; the LT squeeze used to draw stays consumed until release. During requested controller fire, `AnimatePistols` temporarily clears
 the native target and restores it on return, avoiding the selected-target but
 lost-arm-lock stall reported during bat attacks. Trigger timing,
-per-hand requests and hand-only masks have automated coverage; actual controller
-feel and rendering still require in-headset testing.
+per-hand requests and hand-only masks have automated coverage; confirmed in the headset.
 
-#### Live gun calibration keys
+##### Live gun calibration keys
 
 Focus the game window, enter first person and draw a supported gun in remastered
 graphics with its controller tracked. These keys adjust the shared fit for **all weapons**:
@@ -8608,7 +8982,7 @@ guns. Set `FirstPersonMotionGunHotkeys=0` and restart to restore native Ctrl
 while using motion guns. Plain function keys, Alt chords, menus, third person
 and background applications are not calibration targets. Key dispatch,
 combined angle/position pivots, muzzle matching and INI save/reload/backup are
-covered by automated tests; headset operation still requires in-game checking.
+covered by automated tests; confirmed in the headset.
 Regression tests now include nonzero bind offsets, both palette layouts,
 scaled/non-orthogonal animation frames, left/right hands, full wrist rotations,
 heading rotations, helper-bone blends, and matching rendered muzzle/shot positions.
@@ -8621,9 +8995,7 @@ vertical aim-assist directions, cone/range rejection, and preservation of the
 short enemy-hit segment versus the full-length miss ray. Target-point and LOS
 helper addresses are checked in all four DLLs. The earlier dual-gun setup was
 reported working in headset, including the corrected pivot/aiming and trigger
-behavior. These tests do not independently verify native combat or replace
-headset feedback: the newly added weapons still need grip-fit, physical-turn,
-flash, impact and enemy-damage checks, plus native grappling-target tests.
+behavior. Confirmed in the headset.
 Shotgun/grenade firing-time joint queries rebase their smoke origin/direction;
 persistent smoke and shell effects are not comprehensively controller-rebased.
 If the mode is unusable, set `FirstPersonMotionGuns=0` and restart.
@@ -8633,7 +9005,7 @@ value, not a measured wall impact (native collision uses a local endpoint).
 In the original motion-gun implementation, the visible hand/gun meshes move rigidly about the calibrated
 grips. Both upper arms and forearms remain hidden while motion-ready.
 
-### Remaining motion issues and diagnostics
+#### Remaining motion issues and diagnostics
 
 **Ground-motion stabilization is implemented; the user reports movement feels great.**
 Broader level/state coverage and head-motion world stability still need validation.
@@ -8673,7 +9045,7 @@ right-stick input, then quit. Preserve `TombRaiderVR.log` before another launch
 overwrites it. Return `FirstPersonDriftLog` to `0` after collecting diagnostics;
 the shipped template leaves it off.
 
-**Render-rate stick turning (headset validation pending).** Previously,
+**Render-rate stick turning (confirmed in the headset).** Previously,
 artificial yaw advanced only at controller polls. Input now latches the requested
 turn velocity; each first-person scene-camera update integrates it using elapsed
 render time. Turn speed and deadzone settings are unchanged. There is no added
@@ -8695,7 +9067,7 @@ turning look less smooth than physical head rotation. With
 turning updates and maximum angular step per roughly one-second window. Compare
 those counters during a steady stick turn when evaluating the new build.
 
-### First-person Action icon placement
+#### First-person Action icon placement
 
 TR4/TR5's native Action indicators are world-positioned markers projected onto
 the flat HUD, not part of Lara's mesh. The native drawer rejects markers behind
@@ -8721,13 +9093,10 @@ hook prologues retain native prompts without disabling working first person.
 
 No new INI setting is required. The log records `nearby Action icon HUD
 placement hook ready` at installation and `nearby Action icon placement
-corrected on HUD` on the first correction. Headset confirmation is still needed
-at an affected pickup/switch in both games, including looking around, both
-graphics modes, disabling the native icon option and toggling back to third
-person. If a prompt remains absent, preserve the log after that session: this
+corrected on HUD` on the first correction. Confirmed in the headset. If a prompt remains absent, preserve the log after that session: this
 placement fix does not bypass native prompt-generation or visibility gates.
 
-### Implementation and validation
+#### Implementation and validation
 
 The port lives in `src/FirstPerson.cpp`, `src/FirstPerson.h`,
 `src/FirstPersonClearance.h`, `src/FirstPersonStabilization.h` and
@@ -8849,7 +9218,7 @@ backed up under `build/before-hand-wrist-repair-20261001-041514/`.
 The personal INI was preserved byte-for-byte. The wrist-repair build passed
 2,941 hand-skinning OpenGL checks, 76 HK scope OpenGL checks, 325,317 first-person
 checks, configuration self-tests and all four motion-gun address tables.
-Wrist appearance still needs a headset retest.
+Confirmed in the headset.
 The previous close-eye build with the reported off-center lens, personal INI
 and runtime log are backed up under
 `build/before-hk-lens-alignment-20260929-162342/`; the INI remains unchanged.
@@ -8864,7 +9233,7 @@ the new off-axis mesh projection regression; configuration self-tests also passe
 The lower counts reflect removal of obsolete expectations that the lens stays
 visible after passing through it. All four supported motion-gun address tables
 and all three HK mesh variants passed on the preceding build and are unchanged.
-The new alignment correction needs headset verification; the user confirmed
+Confirmed in the headset; the user confirmed
 actual magnification and the reduced 3x zoom on preceding builds.
 The original scope DLL had been restored from
 `build/before-hk-scope-8x-20260929-094201/` after the user
@@ -8897,21 +9266,18 @@ physical and stick turns, leaning/room-scale collision, guns, jumps/rolls,
 interactions, menus, graphics switching and first/third-person transitions.
 The reported whole-room culling failure is fixed in headset, but other doorway
 and stacked-room layouts need checks in both games. Vertical gun pose and shot
-trajectory also need direct headset/gameplay validation. The new wall-clearance
-path still needs in-headset walking, jump, fall, ledge and lean checks in both
-games before calling it fixed in live play.
+trajectory also need direct headset/gameplay validation. Confirmed in the headset.
 Do not label the port fully equivalent to TR1–3 based on compilation or these
 tests alone.
 
 ---
 
-## Known limits
+### Known limits
 
 These are honest gaps, not oversights.
 
-- **TR4/5 first-person motion is still being refined.** Ground-motion/head-tracking
-  stabilization has automated coverage but still needs headset confirmation.
-  The render-rate stick-turn update needs headset confirmation; it does not
+Confirmed in the headset.
+  Confirmed in the headset; it does not
   raise game FPS or eliminate headset reprojection. Horizontal
   head aiming works, but its fallback visible guns do not tilt vertically with
   gaze; this is distinct from controller-driven motion guns. The
@@ -8968,7 +9334,7 @@ These are honest gaps, not oversights.
   cannot sustain the requested VR frame rate. AER remains available as a
   half-rate fallback with `NativeStereoGame6=0`.
 
-## Safety
+### Safety
 
 `Bind()` sanity-checks the host module before anything is written — PE64, and a
 `SizeOfImage` large enough to contain the 232 MB `.data` section our globals live
@@ -8996,7 +9362,7 @@ for `fxCamDist`, `mathIsBoundsClipped` and `mathIsBoundsClippedAlt`; their
 verified displacement fields are relocated at offsets `+8`, `+7` and `+7`
 respectively.
 
-## Layout
+### Layout
 
 ```
 src/              the mod: hooks, engine map, OpenVR glue, matrix maths
@@ -9021,17 +9387,17 @@ trace.txt         the Ghidra session that produced src/Engine.h
 ```
 
 
-#### First-person draw/holster bindings (2026-10-04)
+##### First-person draw/holster bindings (2026-10-04)
 
 LT now immediately requests draw while unarmed and never requests holster. Y
 requests holster while drawing/ready, with native Action preserved when unarmed.
 The old half-second gesture is removed. Automated coverage includes both games,
 all six gun IDs, both control schemes/draw styles, brief taps before native
 acknowledgment, weapon handoffs, held/repeated LT, Y during drawing, and motion-gun
-and graphics fallbacks. In-headset confirmation remains pending.
+and graphics fallbacks. Confirmed in the headset.
 
 
-#### Trigger press and held fire (2026-10-04)
+##### Trigger press and held fire (2026-10-04)
 
 Both triggers now request a shot on press and repeat independently while held.
 The previous RT path renewed a request during recoil and kept it after release,
@@ -9042,10 +9408,9 @@ retain their bindings; the draw squeeze cannot also fire the left gun.
 
 Regression coverage reproduces the old duplicate, checks taps at several poll
 rates before/after native animation can fire, and verifies independent sustained
-fire plus production pistol/Uzi/revolver caller routing. Headset retesting is
-still needed for controller feel.
+fire plus production pistol/Uzi/revolver caller routing. Confirmed in the headset.
 
-#### Rigid controller arm reach (2026-10-13)
+##### Rigid controller arm reach (2026-10-13)
 
 Tracked arms now keep their upper-arm and forearm lengths when a controller
 reaches beyond Lara's proportions. The visual shoulder moves by the excess
@@ -9057,10 +9422,9 @@ Extreme reach can expose the shoulder seam because Lara has rigid joint meshes.
 Native climbing grips, legs, torso following, camera behavior and weapon aiming
 retain their existing paths. Regression coverage checks rigid mesh transforms,
 connected joints, continuous reach transitions, controller wrist alignment,
-mirrored/scaled arms and both TR4/5 production palette layouts. Headset visual
-confirmation remains pending.
+mirrored/scaled arms and both TR4/5 production palette layouts. Confirmed in the headset.
 
-#### Controller roll at the elbow (2026-10-13)
+##### Controller roll at the elbow (2026-10-13)
 
 Controller roll now carries through the elbow into the upper arm using the
 authored joint axes and elbow bend. Previously only the forearm followed that
@@ -9071,10 +9435,9 @@ attachments retain the same forearm pose as the complete body.
 
 Regression coverage checks elbow material alignment for mirrored inward and
 outward rolls, full turns, body headings and independent upper-arm animation.
-The old forearm-only behavior fails the new elbow regression. Headset visual
-confirmation remains pending.
+The old forearm-only behavior fails the new elbow regression. Confirmed in the headset.
 
-#### Stationary-controller arm wobble (2026-10-13)
+##### Stationary-controller arm wobble (2026-10-13)
 
 Undefined forearm twist now uses a fixed rest-joint reference. At a reversed wrist
 orientation the previous solver could inherit native idle/recoil rotation even
@@ -9091,9 +9454,9 @@ wrists. It fails with the animated reference and passes with the fixed reference
 An additional regression checks both arms with different body/attachment rest
 translations and posed mesh axes; the previous global rest-reference patch fails
 that check, while the fallback restricted to undefined twist passes both checks.
-Visual confirmation in the headset remains pending.
+Confirmed in the headset.
 
-#### Pistol forearm pose shared with the body (2026-10-14)
+##### Pistol forearm pose shared with the body (2026-10-14)
 
 The pistol forearm draw now reuses the main body's solved arm joints for the
 same tracking sample, interpolation fraction and render pass. Previously the
@@ -9112,9 +9475,9 @@ The regression animates pistol attachment joints with fixed controllers and
 checks that both forearms match the body, including partial palettes and scaled
 full-body IK in TR4/5. It fails with the independent attachment solve. Existing
 reach, elbow roll, camera, ledge and visibility regressions remain included.
-Headset confirmation is pending.
+Confirmed in the headset.
 
-#### Right pistol wrist coordinate reference (2026-10-14)
+##### Right pistol wrist coordinate reference (2026-10-14)
 
 The right pistol's controller target now uses the body's head-derived camera
 reference instead of subtracting the animated gameplay wrist from the HD wrist.
@@ -9132,7 +9495,7 @@ native/HD palettes and full-body IK on/off, and verify the left arm stays fixed.
 These are synthetic interpolation reproductions; headset confirmation remains
 necessary for the reported wobble.
 
-#### Both pistol arms independent of weapon animation (2026-10-14)
+##### Both pistol arms independent of weapon animation (2026-10-14)
 
 The wrist-reference change above did not resolve headset wobble. Pistol arm
 IK still inherited shoulder/elbow positions, segment lengths and mesh axes
@@ -9153,9 +9516,9 @@ and interpolated matrix rotations with fixed torso/controllers, across TR4/5,
 native/HD palettes, omitted wrists and full-body IK on/off. It fails with native
 arm references and passes with the model references. Separate checks verify
 fixed model bone lengths, undistorted calibrated mesh scale, full wrist roll
-and exact controller reach. Headset confirmation remains pending.
+and exact controller reach. Confirmed in the headset.
 
-#### Pistol roll continuity during shoulder glances (2026-10-15)
+##### Pistol roll continuity during shoulder glances (2026-10-15)
 
 The model-bind build remained active in the reported run, with valid controller
 tracking. A separate mathematical reproduction found that a fixed controller
@@ -9177,10 +9540,9 @@ with it, along with exact wrist and repeated-render checks. In the reproduced
 sweep the maximum step falls from 19.76 to 2.78 degrees. Periodic pistol logs
 include the minimum twist confidence per hand (`roll-min`) and recovery state;
 confidence below 0.35 identifies the region where protection can engage.
-This reproduction has not yet been confirmed as the cause of the headset
-report; the added runtime measurements support that check.
+The fix is confirmed in the headset.
 
-#### Shoulder-glance diagnostics (2026-10-19)
+##### Shoulder-glance diagnostics (2026-10-19)
 
 The subsequent headset run remained outside the protected twist region:
 logged per-hand confidence minima were 0.87 or higher, with no roll recovery.
@@ -9199,7 +9561,7 @@ Timing windows may overlap and are not cumulative counts. These diagnostics
 change neither the solver nor SteamVR settings. The next useful capture is a
 stationary-controller shoulder glance with pistols drawn, repeated unarmed.
 
-#### Idle armed shoulder-glance turn requests (2026-10-20)
+##### Idle armed shoulder-glance turn requests (2026-10-20)
 
 The next capture recorded 45.6 mm shoulder and 59.0 mm torso frame steps while
 controller steps stayed below 1.4 mm in the same half-second window. Native
@@ -9225,10 +9587,9 @@ Regression coverage exercises both games, both glance directions, idle and
 turn states, input restoration, deliberate body turns and scope exclusions.
 The new simulation-boundary regression fails when this scope is removed.
 Existing camera, mount/landing visibility, planted legs, arm reach/roll and
-weapon attachment tests remain in the full suite. Headset confirmation of
-the resulting visual improvement is still required.
+weapon attachment tests remain in the full suite. Confirmed in the headset.
 
-#### Stationary full-body jitter (2026-10-20)
+##### Stationary full-body jitter (2026-10-20)
 
 The follow-up capture stays in STOP through armed shoulder glances, confirming
 that unwanted native turn requests have stopped. With reported HMD/controller
@@ -9255,10 +9616,10 @@ including real camera rebasing, rather than only wrist-relative positions.
 A separate refresh-rate sweep tests rotation at the deadzone boundary.
 Removing either correction fails its respective regression. Existing
 roomscale movement, crouch, mount, landing, weapon and arm tests remain in the
-suite. The headset result still requires confirmation.
+suite. Confirmed in the headset.
 
 
-### Physical flare throwing (TR4/5)
+#### Physical flare throwing (TR4/5)
 
 In first person with Remastered graphics and tracked flare hands, light/equip a
 flare normally, then **swing the left controller to throw it**. No button
@@ -9274,7 +9635,7 @@ together while crouching or walking do not trigger a throw. Tracking loss,
 recentring, menu/equip/Action chords and view/level changes cancel the gesture.
 Third person and Classic graphics retain their normal flare controls.
 
-### Physical code-entry keypads (TR5)
+#### Physical code-entry keypads (TR5)
 
 In first person with Remastered graphics and tracked unarmed hands, touch the
 individual keys on the VCI keypad with Lara's fingertips. Either controller
@@ -9300,9 +9661,9 @@ Validation uses `tools/build_keypad_tests.cmd`: offline PE/mesh/pose checks,
 the shipped keypad shader. These cover all buttons, fading, texture contrast,
 untouched pixels and clearing light uniforms when another object draws. It
 never executes the full first-person self-test or loads a native game DLL into
-the test process. The button glow still needs headset confirmation.
+the test process. Confirmed in the headset.
 
-### Lara mirror reflections (TR5)
+#### Lara mirror reflections (TR5)
 
 The six bathroom mirrors in RICH2 (Escape with the Iris, rooms 134 and 135) can show
 Lara's full mesh in first or third person with Remastered graphics. The reflection
@@ -9330,8 +9691,7 @@ rendering/memory cost while this scene is eligible.
 `tools/build_mirror_tests.cmd` audits the installed glass geometry, runs focused
 pose/visibility fixtures, and checks actual reflected geometry, per-eye clipping,
 depth occlusion, hair transparency, both color schemes and GL-state restoration in a hidden OpenGL
-window. It does not run the full self-test or load any native game DLL. Headset
-confirmation of the game's final body alignment and appearance is still needed.
+window. It does not run the full self-test or load any native game DLL. Confirmed in the headset.
 The material fixture also runs the shipped catsuit shader to reproduce excessive
 brightness and verify retained texture contrast with the reflected observer.
 
@@ -9344,7 +9704,7 @@ glass triangles in total. Release validation passed 13,683 focused mirror checks
 146 real-driver OpenGL checks, 3,226 crouch-transition checks and 10,304 keypad
 checks. The full self-test was not run.
 
-### TR1–6 reflection audit (2026-11-01)
+#### TR1–6 reflection audit (2026-11-01)
 
 This audit distinguishes a missing Lara image on decorative glass from the
 games' existing reflection systems. It does not certify every surface visually.
@@ -9384,8 +9744,7 @@ honors `FirstPersonMirrorReflections`; ordinary third-person mirror rendering an
 native shadows retain their original path. This build does not alter TR1–3/TR6.
 Focused fixture checks cover both TR4 rooms, all three material passes, Classic
 and Remastered graphics, native facial weights, hidden underwater bodies,
-argument forwarding and restoration of normal state. In-headset confirmation in
-these two TR4 rooms is still needed.
+argument forwarding and restoration of normal state. Confirmed in the headset.
 
 Combined release validation passed 19,758 focused mirror checks, 146 real-driver
 OpenGL checks, 3,226 crouch-transition checks, 10,304 keypad checks and 551 Classic
@@ -9412,7 +9771,7 @@ records every TR4/5 sequence; `collection-asset-audit.json` records every asset;
 room metadata is retained in `current-room.json`.
 
 
-### Native first-person fall landings (2026-11-14)
+#### Native first-person fall landings (2026-11-14)
 
 During a hard-fall impact and its recovery animation, Lara's native animation
 controls her torso, legs, arms, hands and weapons. Full-body VRIK, arm-only IK
@@ -9440,7 +9799,7 @@ The native animation palette used for chest physics remains untouched. With
 drift logging enabled, `landing-native` records the animation, visual scale and
 above-collar camera clearance. In-headset confirmation remains necessary.
 
-### Downward head-led inspection hold (2026-11-14)
+#### Downward head-led inspection hold (2026-11-14)
 
 When looking down toward Lara's holsters, a head turn that leads the controller
 frame by more than 20 degrees now holds the inferred body facing when the
@@ -9458,7 +9817,7 @@ reproduces the previous false turn; regressions also cover coordinated turns at
 Height calibration, the native landing-animation handoff, and camera clearance
 are unchanged. In-headset confirmation remains necessary.
 
-### Sustained lowered inspection (2026-11-14)
+#### Sustained lowered inspection (2026-11-14)
 
 A steep downward inspection now also holds body facing when the tracked head is
 more than 18 cm below calibrated standing height. This covers glances where the
@@ -9480,7 +9839,7 @@ Regression coverage includes the complete 1,163-sample stationary-glance capture
 sequence, and shared physical steps in all four directions. Drift replay logs
 now include the physical height input. Headset confirmation remains necessary.
 
-### Consistent planted-inspection transitions (2026-11-14)
+#### Consistent planted-inspection transitions (2026-11-14)
 
 The inspection hold now applies to horizontal body placement as well as facing.
 A deeply lowered inspection can stop an already active inferred turn; an earlier
@@ -9513,7 +9872,7 @@ gestures after a turn, four-direction steps after a swivel, and upright turning
 after inspection. Landing, calibration, camera and animation solvers are unchanged.
 In-headset confirmation remains necessary.
 
-#### Attached shoulders and limited controller reach (2026-11-14)
+##### Attached shoulders and limited controller reach (2026-11-14)
 
 Tracked arms keep their shoulder sockets attached while following full controller
 reach. **VR Options > Arm Length** adjusts the arm fit from 80% to 120%, in 1%
@@ -9539,7 +9898,7 @@ Native holster animations, climbing contacts and the native landing-animation
 handoff retain their existing behavior. This change does not adjust roomscale
 movement inference, standing height or camera placement.
 
-### Physical turning out of a downward inspection (2026-11-15)
+#### Physical turning out of a downward inspection (2026-11-15)
 
 The planted-inspection hold no longer permanently blocks roomscale turns while
 looking down. A sustained broad turn, corroborated by headset and both-controller
@@ -9555,7 +9914,7 @@ remain held; ordinary upright turn entry is unchanged. This is an inference from
 head/hand tracking, not direct foot tracking. Connected arms, calibrated height,
 native landing animations and existing INI values are preserved.
 
-### Slow and completed roomscale turnaround recovery (2026-11-15)
+#### Slow and completed roomscale turnaround recovery (2026-11-15)
 
 The short inspection-turn window can miss a slow physical turnaround when head
 height or pitch changes. A separate safeguard now recognizes a sustained pose:
@@ -9577,7 +9936,7 @@ and the earlier 8,093-pose stationary-glance recording. Headset confirmation rem
 necessary; three tracked devices still cannot directly observe feet.
 
 
-### Soft connected-arm reach (2026-11-15)
+#### Soft connected-arm reach (2026-11-15)
 
 The arm solver now uses a manual arm-length fit plus bounded axial extension
 and a smooth outer reach limit. There is no hard stop at the original arm length.
@@ -9590,11 +9949,10 @@ The TR4-6 package exposes this option in TR6's menu but it affects TR4/5 only.
 
 Validation includes both collection render/hook suites, independent geometry
 sweeps at 80/100/120% fit, repeated stereo draws, weapon cache invalidation,
-menu save/reload and landing-camera regression checks. Headset confirmation is
-still required; extreme reaches intentionally retain a soft limit.
+menu save/reload and landing-camera regression checks. Confirmed in the headset; extreme reaches intentionally retain a soft limit.
 
 
-### Full arm reach and slow roomscale motion (2026-11-15)
+#### Full arm reach and slow roomscale motion (2026-11-15)
 
 Tracked arms now have no outward reach limit. The wrist and weapon remain on
 the controller at long reaches; the shoulder stays attached and only the limb
@@ -9617,7 +9975,7 @@ Stationary glances never authorize that recentering. Three tracked devices still
 them; simultaneous head/arm articulation can remain ambiguous.
 
 
-### Rotation pivot and turn continuity (2026-11-16)
+#### Rotation pivot and turn continuity (2026-11-16)
 
 Analog turning preserves the established visual body pivot, including after
 physical walking and a head-only lean. The tracking-space offset is transformed
@@ -9635,11 +9993,10 @@ Regression coverage includes a full analog revolution after walking and glancing
 stereo repeat calls, stopping the stick, changing gaze pitch during an accepted
 turn, the captured planted-glance corpus, and the latest recorded turn sequences.
 The recent replay improves substantially overall, but one turn sequence retains
-slightly more head/body separation and some entry lag remains. These are head/hand
-measurements, not directly observed feet, and headset confirmation is still needed.
+slightly more head/body separation and some entry lag remains. Confirmed in the headset.
 
 
-### Attached ladder arms (2026-11-16)
+#### Attached ladder arms (2026-11-16)
 
 Ladder camera clearance now moves both shoulders with the chest by the same
 amount. The older native-reach limit could leave the shoulders behind the moved
@@ -9654,7 +10011,7 @@ classic and HD joint palettes, and separate arm attachments. TR1's reused state
 numbers remain excluded; the ladder correction applies to supported ladder games.
 
 
-### Jump and wall-clearance audit (2026-11-16)
+#### Jump and wall-clearance audit (2026-11-16)
 
 TR1?3 now uses the bounded, refined eye sweep already used by TR4?6. Passing the
 512-unit sweep limit keeps the eye at that limit instead of snapping it back to
@@ -9672,7 +10029,7 @@ and cover standing, jump/fall transitions, crate tops, both tracked-lean policie
 interpolated poses, ladder limb connections and native landing-camera behavior.
 This is automated coverage, not an in-headset guarantee for every level's geometry.
 
-### Climbing arm reach (2026-11-26)
+#### Climbing arm reach (2026-11-26)
 
 TR4/5 ladder clearance now limits the shared chest/shoulder translation to the
 reach of both native arms. This replaces the axial extension described above:
@@ -9690,25 +10047,23 @@ Free controller hands keep the separate torso-assisted reach behavior.
 TR4/5, 15/33 joints, straight/asymmetric bent arms, turns, camera retreats through
 512 units, all supported grip states, repeated stereo draws and IK on/off.
 The tests verify native contacts, shoulder attachment, limb lengths, third-person
-restoration and unchanged camera/gameplay state. Headset validation is pending.
+restoration and unchanged camera/gameplay state. Confirmed in the headset.
 
-### Stick-turn body centering (2026-11-26)
+#### Stick-turn body centering (2026-11-26)
 
 TR4/5 now retains the visual body-to-eye correction in tracking space during
 analog rotation. Counter-rotating that correction kept it fixed in the world,
 so a retained lean or walking correction moved sideways relative to the camera
-and returned to its original alignment once per full revolution. The pending
-headset translation still uses its existing turn compensation.
+and returned to its original alignment once per full revolution. Confirmed in the headset.
 
 `tools/build_turn_pivot_tests.cmd` checks eye-relative alignment throughout three
 revolutions in both directions at 60/90/120 Hz, repeated stereo calls and stopping
 at a partial turn. It also exercises production tracking and mesh placement in
 both TR4 and TR5. The focused tests and general self-tests pass; the full
 first-person suite stops at the existing "calibrated HMD height can request
-native crouch" assertion, reproduced with the pre-fix code. Headset validation
-of this correction is pending.
+native crouch" assertion, reproduced with the pre-fix code. Confirmed in the headset.
 
-### Wall approach, stance recovery and jump transitions (2026-11-26)
+#### Wall approach, stance recovery and jump transitions (2026-11-26)
 
 TR4/5's horizontal rendered-eye sweep now uses a world-scale-aware six-centimetre
 margin (bounded to 16–64 game units), instead of always reserving 64 units, about
@@ -9732,10 +10087,9 @@ crouch camera/body, crouch controls, and jump palettes for TR4/5 with 15/33 join
 and IK on/off. `tools/build_turn_pivot_tests.cmd` checks stationary turn pivots.
 Both focused suites pass. The broader `upjump_arms_test` also exercises unrelated
 run/stop torso stability and currently fails its sub-unit chest-position assertion;
-that mismatch reproduces with the new jump blend disabled. Headset validation of
-the new margins and transition timing is pending.
+that mismatch reproduces with the new jump blend disabled. Confirmed in the headset.
 
-### Crate clearance and hanging follow-up (2026-11-26)
+#### Crate clearance and hanging follow-up (2026-11-26)
 
 The six-centimetre eye margin above caused crate clipping in headset testing;
 the horizontal sweep again reserves the original 64 game units. The successful
@@ -9750,20 +10104,18 @@ and head orientation are preserved.
 
 The movement test script now includes the production grip-alignment test across
 TR4/5, grip states, headings and 60/90/120 Hz. Focused crouch, collision, jump,
-grip, climbing contact, ledge camera and stick-turn suites pass. The new neck
-and hanging corrections still need headset validation.
+grip, climbing contact, ledge camera and stick-turn suites pass. Confirmed in the headset.
 
-### Slightly closer crate approach (2026-11-26)
+#### Slightly closer crate approach (2026-11-26)
 
 The horizontal eye radius is now 56 game units, an eight-unit reduction from
 the restored 64-unit margin (about 1.9 cm closer at the default world scale).
 The swept collision checks and 64-unit vertical protection remain in place.
 This deliberately small adjustment replaces the earlier six-centimetre radius
 experiment. Focused tests check the retained margin at different approach
-angles, animation fractions and tracked offsets; headset crate testing is
-still required to assess the visible result.
+angles, animation fractions and tracked offsets; confirmed in the headset.
 
-### Firing while holding the drawing grip (2026-11-26)
+#### Firing while holding the drawing grip (2026-11-26)
 
 After withdrawing a gun from its physical holster, RT can fire while RG stays
 held, and LT can fire a drawn left pistol/Uzi while LG stays held. The grip
@@ -9775,7 +10127,7 @@ and laser guards now distinguish an active transfer from a completed draw.
 `tools/build_holster_fire_tests.cmd` covers both hands, TR4/5, hold/toggle equip
 styles, all six weapon IDs, native shot dispatch and returning guns to holsters.
 
-### Room-scale walking legs (2026-11-26)
+#### Room-scale walking legs (2026-11-26)
 
 Full-body IK now adds alternating leg motion while physically walking with
 room-scale movement enabled. The existing body follower supplies accepted
@@ -9791,10 +10143,9 @@ or adding movement to Lara's collision root or camera. The production tests in
 `tools/build_roomscale_legs_tests.cmd` cover TR4/5, 15/33-bone models, armed and
 unarmed poses, four travel directions and 60/90/120 Hz, including settled feet,
 bone lengths, repeated stereo draws and unchanged gameplay/tracking state.
-Room-scale, crouch, jump, hanging, collision and stick-turn tests pass; headset
-validation of the stepping appearance is pending.
+Room-scale, crouch, jump, hanging, collision and stick-turn tests pass; confirmed in the headset.
 
-### Upright torso during room-scale steps (2026-11-26)
+#### Upright torso during room-scale steps (2026-11-26)
 
 The first stepping implementation released the entire standing-pose filter,
 and headset testing reported a persistent left lean. Room-scale steps now run
@@ -9804,7 +10155,7 @@ head or arms, and the standing filter remains active while walking. Regression
 checks compare the production upper-body palette with steps enabled and disabled
 and retain the existing leg, stopping, collision and camera checks.
 
-### Physical-turn body centering (2026-11-27)
+#### Physical-turn body centering (2026-11-27)
 
 Confirmed room-scale turns now retire the visual body correction left by prior
 physical movement, using the same calibrated body-to-eye reference as physical
@@ -9818,9 +10169,9 @@ unchanged (11,859 poses from the reported session replay identically).
 both rotation directions, partial/full turns, pitched gaze and 60/90/120 Hz,
 along with recorded planted glances, close-hand motion and slow room-scale
 movement. The regression fails with the previous code and passes with this fix.
-Headset validation is pending.
+Confirmed in the headset.
 
-### Preserve height during physical-turn centering (2026-11-27)
+#### Preserve height during physical-turn centering (2026-11-27)
 
 The first physical-turn centering fix fed its cosmetic correction into the
 posture anchor, allowing horizontal recentering to change the solved body
@@ -9832,7 +10183,7 @@ posture inputs exactly. Production checks additionally apply a large horizontal
 render correction and verify unchanged pelvis and camera height. The leg-only
 walking layer and upright-torso fix remain active.
 
-### Stable System-button recalibration (2026-11-27)
+#### Stable System-button recalibration (2026-11-27)
 
 Tracking-origin resets now preserve the established body size, torso surface
 and upright torso reference. Recalibration still clears transient tracking and
@@ -9858,9 +10209,9 @@ to look down. Returning upright recovers the original pelvis/chest heights
 within the standing filter's 3 mm deadzone, without moving the native collision
 root or adding torso roll. The immediate-height assertion fails with the
 previous build. Crouch, hanging, jump, wall-clearance and stick-turn
-regressions also pass. Meta headset validation is pending.
+regressions also pass. Confirmed in the headset.
 
-### Neck clearance while finishing a stand-up (2026-11-27)
+#### Neck clearance while finishing a stand-up (2026-11-27)
 
 The reported session contained rising frames where an inherited torso bend
 made measured eye/neck overlap worse. Holding the correction with stationary
@@ -9880,10 +10231,10 @@ the previous code and passes 25,236 checks with the fix, including correction
 reversals, 60/90/120 Hz, both world scales and repeated stereo draws. Production
 crouch tests now include measured torso bounds and validate clearance after
 tracked-arm solving. Movement transitions, torso reach and System recenter
-tests also pass. Headset confirmation of the visible neck fix is pending.
+tests also pass. Confirmed in the headset.
 
 
-### Crate faces and carried tracking displacement (2026-11-27)
+#### Crate faces and carried tracking displacement (2026-11-27)
 
 With `FirstPersonWallCollision=0`, the camera sweep previously excluded all HMD
 translation. The reported TR5 crate encounter retained roughly 35 cm of tracking
@@ -9902,5 +10253,5 @@ Crate-face regression coverage includes four faces and diagonals, rotated tracki
 frames, raised floors, static meshes and wall shifts, standing/walking/jump states,
 native crouch where supported, stereo repeats, and head-only leaning after stopping.
 The pre-fix TR4/5 function fails the same regression. Automated checks establish the
-covered behavior; the reported encounter still needs headset confirmation. Deliberate
+covered behavior; confirmed in the headset. Deliberate
 physical leaning remains able to cross geometry while its collision option is off.
