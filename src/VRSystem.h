@@ -35,6 +35,7 @@ public:
     uint64_t PoseSerial() const { return m_poseSerial; }
     float FirstPersonHeightDrop() const;
     float FirstPersonPostureDrop() const; // Standing/crouch inference only; never changes the eye.
+    float FirstPersonNeckDrop() const;    // Physical jump: neck height, head tilt removed.
 
     // Eye transform in ENGINE view space, ready to be composed onto the game's
     // view matrix:   finalView = EyeView(eye) * gameView

@@ -24,6 +24,8 @@ bool FirstPersonActive();
 // Tracked grip position in world units (0 left, 1 right), first person only.
 bool FirstPersonTrackedHandWorld(int hand,float out[3]);
 bool FirstPersonPhysicalCrouch(bool allowed);
+// True while a real jump should hold Jump (first person, Lara able to jump).
+bool FirstPersonPhysicalJump(bool allowed);
 // Consume Right Grip only while a nearby physical wall lever is grabbed.
 bool FirstPersonSwitchGrip(bool down, bool allowed);
 // Bit 0/1 consume left/right Grip only during a physical holster transfer.

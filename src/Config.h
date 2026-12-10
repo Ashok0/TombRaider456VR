@@ -749,6 +749,7 @@ struct Config {
     float firstPersonBodyScale = 0; // 0: calibrated standing fit; 1: original model size.
     float firstPersonBodyForwardCm = 10; // Cosmetic forward displacement; zero preserves the original fit.
     bool firstPersonPhysicalCrouch = true; // Native Duck from HMD height; opt out in INI.
+    bool firstPersonPhysicalJump = true;   // A real jump (headset rising fast) presses Jump.
     float firstPersonMotionGunGripForwardMetres = 0.2032f; // eight inches back
     float firstPersonMotionGunRaiseMetres = -0.06985f; // 2.75 inches controller-local down
     float firstPersonMotionGunRightMetres = 0;

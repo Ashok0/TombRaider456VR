@@ -8,7 +8,7 @@
 // comments in the template carry most of what was learned tuning this thing,
 // and a generated key=value dump would throw all of it away.
 //
-// Source: TombRaiderVR.ini, 63842 bytes, 1267 lines.
+// Source: TombRaiderVR.ini, 64091 bytes, 1271 lines.
 #pragma once
 
 namespace tr {
@@ -941,6 +941,10 @@ FirstPersonBodyForwardCm=10
 ; Stand within 23 cm of calibrated height to release (ceiling clearance applies).
 ; Requires full-body IK above. Set 0 to keep native crouch button-only.
 FirstPersonPhysicalCrouch=1
+; Jump for real in first person: when your head rises quickly above where you
+; were standing still, Lara jumps (the stick still picks the direction). Clear
+; the space around you first. Set 0 to jump with the button only.
+FirstPersonPhysicalJump=1
 ; Mesh grip calibration: positive pulls the gun back along its barrel axis.
 ; This local grip point stays on the controller as the gun rotates.
 ; Known-good fit: 0.2032 = 8 inches back; raise -0.06985 = 2.75 inches down.
@@ -961,12 +965,12 @@ FirstPersonMotionGunRollDegrees=0
 ; Ctrl is reserved while calibration is available, preventing native Action/Fire.
 FirstPersonMotionGunHotkeys=1
 
-; TR5 HK-only physical lens (HD first person + motion guns required).
+)INI"
+           R"INI(; TR5 HK-only physical lens (HD first person + motion guns required).
 ; Target 3x at 12 cm reference eye relief, 512px capture.
 ; Lens-only depth correction prevents near clipping without shifting its mesh fit.
 ; Crossing the eyepiece disables the lens; no floating close-eye overlay.
-)INI"
-           R"INI(; Raise the rifle to either eye; no R3/native full-screen zoom is needed.
+; Raise the rifle to either eye; no R3/native full-screen zoom is needed.
 ; MeshFit attaches to the measured HK rear aperture using its wrist inverse bind.
 ; Forward/Up offsets and the old 3 cm radius are manual fallback only (MeshFit=0).
 ; Other guns, grip calibration and third person are unchanged.
@@ -1118,13 +1122,13 @@ DynamicBonesLandImpulse=0.2
 ; this filter easily; single-frame noise does not.
 DynamicBonesDriveSmoothing=0.25
 
-; Hard ceiling on drive acceleration, world units per second squared.
+)INI"
+           R"INI(; Hard ceiling on drive acceleration, world units per second squared.
 ;
 ; 20000 is not arbitrary. One frame at the ceiling gives dv = a*dt, and a
 ; spring of this stiffness answers with a peak of dv/sqrt(k) -- so the
 ; previous 54000 produced 22.9 units against an 18-unit clamp and guaranteed
-)INI"
-           R"INI(; saturation by itself, which is what the logs showed. 20000 peaks near 8.5
+; saturation by itself, which is what the logs showed. 20000 peaks near 8.5
 ; and leaves the clamp as a backstop rather than the normal state.
 DynamicBonesDriveMax=20000
 
@@ -1282,11 +1286,11 @@ CullWatchRooms=
 ; were -R*p produces an error that scales with world coordinates, so it behaves
 ; on a small level and fails on a large one.
 
-; Per-draw state dump: which matrix carries the difference between one drawn
+)INI"
+           R"INI(; Per-draw state dump: which matrix carries the difference between one drawn
 ; element and the next -- projection, view, or model. Get the screen in
 ; question up, then press DumpKey. One line per draw, logged before any of our
-)INI"
-           R"INI(; substitutions, so what appears is what the ENGINE set. 0 = disabled.
+; substitutions, so what appears is what the ENGINE set. 0 = disabled.
 DumpDraws=0
 
 ; Virtual-key code that arms the dump. 0x78 = F9.

@@ -593,6 +593,8 @@ uint32_t __stdcall Detour_XInputGetState(uint32_t userIndex, XState* state) {
     float fpLeftX = mine.Gamepad.sThumbLX / 32767.0f;
     float fpLeftY = mine.Gamepad.sThumbLY / 32767.0f;
     float fpRightX = mine.Gamepad.sThumbRX / 32767.0f;
+    // A real jump (headset rising fast) presses Jump for a moment.
+    if (FirstPersonPhysicalJump(gameplay && !inventoryOwned)) mine.Gamepad.wButtons |= XB_A;
     const bool jumpPressed = !inventoryOwned && (mine.Gamepad.wButtons & XB_A) != 0;
     const bool walkPressed = !inventoryOwned && (mine.Gamepad.wButtons & XB_X) != 0;
     FirstPersonInput(fpLeftX, fpLeftY, fpRightX, shifted, jumpPressed, walkPressed);

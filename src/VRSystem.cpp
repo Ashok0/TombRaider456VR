@@ -820,6 +820,13 @@ float VRSystem::FirstPersonVerticalOffset() const {
 float VRSystem::FirstPersonHeightDrop() const {
     return m_poseValid && m_firstPersonNeutralValid ? m_firstPersonNeutral[1]-m_rawHeadPose.m[1][3] : 0;
 }
+// Like the posture drop, but removes the eye's arc about the neck both ways,
+// so tipping the head back quickly cannot look like the body rising.
+float VRSystem::FirstPersonNeckDrop() const {
+    if(!m_poseValid || !m_firstPersonNeutralValid) return 0;
+    const float eyeNeckY=.08f*m_rawHeadPose.m[1][1]-.12f*m_rawHeadPose.m[1][2];
+    return FirstPersonHeightDrop()-(m_firstPersonNeutralEyeNeckY-eyeNeckY);
+}
 float VRSystem::FirstPersonPostureDrop() const {
     if(!m_poseValid || !m_firstPersonNeutralValid) return 0;
     // Looking down moves the HMD around the neck even when standing upright.
