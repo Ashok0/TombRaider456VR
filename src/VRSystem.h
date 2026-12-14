@@ -100,6 +100,8 @@ public:
     void PollControllerProbe();
     // Queue a strong, bounded burst for a confirmed shot (0=left, 1=right).
     void GunShotHaptic(int hand);
+    // Soft taps on the pump hand: the shotgun needs racking first.
+    void PumpReminderHaptic(int hand);
     // Physical button/key acknowledgement: right hand, using the existing
     // bounded 80 ms burst and Touch/Index haptic routing.
     void ButtonPressHaptic() { GunShotHaptic(1); }

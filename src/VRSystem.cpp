@@ -1008,6 +1008,10 @@ void VRSystem::GunShotHaptic(int hand) {
     if (m_system) m_gunHaptics.Shot(hand,GetTickCount64());
 }
 
+void VRSystem::PumpReminderHaptic(int hand) {
+    if (m_system) m_gunHaptics.Remind(hand,GetTickCount64());
+}
+
 void VRSystem::HolsterHoverHaptic(int hand,bool active) {
     m_gunHaptics.Hover(hand,active && m_system,GetTickCount64());
 }

@@ -1257,7 +1257,8 @@ void BoneSkinAfterValidate() {
             if (active) {
                 const float bounds[4]={float(range->first),float(range->last),0,0};
                 gl::Uniform4fv(ps.locSlideRange,1,bounds);
-                offset[3]=1;
+                // w = 1 + glow: >0.5 enables the slide, the excess is the yellow flash.
+                offset[3]=1+offset[3];
             }
         }
         if (!active) offset[0]=offset[1]=offset[2]=offset[3]=0;

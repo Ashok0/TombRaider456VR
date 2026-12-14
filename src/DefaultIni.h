@@ -927,6 +927,8 @@ FirstPersonHeadAim=1
 FirstPersonMotionGuns=1
 ; Shotgun: Lara holds the forend with her left hand. After each shot, push the
 ; left controller briefly forward to pump before the right trigger fires again.
+; Pulling the trigger before pumping flashes the slide yellow for a second and
+; buzzes the left controller as a reminder.
 FirstPersonShotgunPump=1
 ; Unarmed HD arms bend to controller wrists using the same gun calibration.
 ; Requires motion guns/tracking above. Set 0 for the prior look-down-only arms.

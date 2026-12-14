@@ -57,7 +57,7 @@ int main(int argc,char** argv) {
         else if(s.find("gl_Position")==std::string::npos && s.find("void main()")!=std::string::npos) fragments.push_back(s);
     }
     Check(vertices.size()==5,"all five shipped weighted skin shader variants found");
-    int pairs=0;
+    int pairs=0,tinted=0,writers=0;
     for(const auto& vertex:vertices) {
         GLuint originalVs=Compile(GL_VERTEX_SHADER,vertex);int perVertex=0;
         for(const auto& fragment:fragments) {
@@ -66,12 +66,15 @@ int main(int argc,char** argv) {
             if(!original) continue;
             gl::DeleteProgram(original);
             auto v=vertex,f=fragment;Check(tr::motionhandskin::Patch(v,f),"production pair recognized");
+            if(fragment.find("fragColor = d;")!=std::string::npos) ++writers;
+            if(f.find("vShotgunSlideGlow > 0.001")!=std::string::npos) ++tinted;
             GLuint vs=Compile(GL_VERTEX_SHADER,v),fs=Compile(GL_FRAGMENT_SHADER,f),p=Link(vs,fs);
             Check(p!=0,"patched shipped shader pair links");gl::DeleteProgram(p);gl::DeleteShader(vs);gl::DeleteShader(fs);++pairs;++perVertex;
         }
         Check(perVertex>0,"each shipped vertex variant has a tested linked fragment");gl::DeleteShader(originalVs);
     }
-    std::printf("Verified %d compatible shipped shader pairs.\n",pairs);
+    std::printf("Verified %d compatible shipped shader pairs, %d of %d colour writers can flash the shotgun slide.\n",pairs,tinted,writers);
+    Check(writers>0 && tinted==writers,"every shipped skin colour shader carries the shotgun slide flash");
     // Pixel fixture uses the real native shader, with only its final projection
     // replaced by identity so positions are directly measurable in the FBO.
     std::string vertex=vertices[0];const auto pos=vertex.find("gl_Position =");
@@ -173,6 +176,27 @@ int main(int argc,char** argv) {
             ++samples;
         }
         Check(samples>0,"installed costume wrist samples were exercised");
+    }
+    // Shotgun "pump first" flash: yellow only on the slide's vertex range.
+    {
+        auto gv=vertex;std::string gf="#version 150\nout vec4 fragColor;void main(){vec4 d;d=vec4(0,0,1,1);fragColor = d;}";
+        Check(tr::motionhandskin::Patch(gv,gf),"flash fixture patched");
+        GLuint gvs=Compile(GL_VERTEX_SHADER,gv),gfs=Compile(GL_FRAGMENT_SHADER,gf),glow=Link(gvs,gfs);Check(glow!=0,"flash program links");
+        auto flash=[&](float w,float first,float last) {
+            gl::UseProgram(glow);
+            const float slide[4]={0,0,0,w},range[4]={first,last,0,0};
+            gl::Uniform4fv(gl::GetUniformLocation(glow,"uShotgunSlide"),1,slide);
+            gl::Uniform4fv(gl::GetUniformLocation(glow,"uShotgunSlideRange"),1,range);
+            const auto px=render(glow,10,1,false,0);int lit=0,yellow=0;
+            for(size_t i=0;i<px.size();i+=4) { if(px[i+2]>20 || px[i]>20) ++lit;if(px[i]>150 && px[i+1]>120) ++yellow; }
+            Check(lit>0,"flash fixture drew");return float(yellow)/lit;
+        };
+        Check(flash(0,0,5)==0,"no flash while the slide is off");
+        Check(flash(1,0,5)==0,"an ordinary slide keeps its own colour");
+        Check(flash(1.85f,0,5)==1,"the slide turns yellow at full flash");
+        const float half=flash(1.85f,0,2);Check(half>.4f && half<.6f,"only the slide's own triangles flash");
+        Check(flash(1.85f,50,60)==0,"the rest of the gun never flashes");
+        gl::UseProgram(0);gl::DeleteProgram(glow);gl::DeleteShader(gvs);gl::DeleteShader(gfs);
     }
     gl::UseProgram(0);gl::BindVertexArray(0);gl::DeleteBuffers(1,&vbo);gl::DeleteVertexArrays(1,&vao);gl::BindFramebuffer(GL_FRAMEBUFFER,0);gl::DeleteFramebuffers(1,&fbo);glDeleteTextures(1,&tex);
     gl::DeleteProgram(native);gl::DeleteProgram(fixed);for(auto s:{nativeVs,nativeFs,fixedVs,fixedFs}) gl::DeleteShader(s);

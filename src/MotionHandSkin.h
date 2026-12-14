@@ -44,20 +44,35 @@ inline bool Patch(std::string& vertex,std::string& fragment) {
     // mesh moves in bind/model space before skinning. Off (w=0) for every
     // other draw, so all other geometry is untouched.
     vertex.insert(main,"uniform int uTrackedHandJoint;\nout float vTrackedHandWeight;\nuniform vec4 uVisibleBody;\nout float vVisibleBodyWeight;\nuniform vec4 uBodyWristSeams;\nout float vBodyWristWeight;\n"
-        "uniform vec4 uShotgunSlide;\nuniform vec4 uShotgunSlideRange;\n");
+        "uniform vec4 uShotgunSlide;\nuniform vec4 uShotgunSlideRange;\nout float vShotgunSlideGlow;\n");
     const char* coordLine="vec4 coord = vec4(aCoord, 1.0);";
     const auto coordAt=vertex.find(coordLine);
     const auto versionAt=vertex.find("#version");
     const int version=versionAt==std::string::npos ? 0 : std::atoi(vertex.c_str()+versionAt+8);
     if (version>=130 && coordAt!=std::string::npos && vertex.find(coordLine,coordAt+1)==std::string::npos)
         vertex.insert(coordAt+std::char_traits<char>::length(coordLine),
-            "\n    if (uShotgunSlide.w > 0.5 && gl_VertexID >= int(uShotgunSlideRange.x) &&"
-            " gl_VertexID <= int(uShotgunSlideRange.y)) coord.xyz += uShotgunSlide.xyz;\n");
+            "\n    vShotgunSlideGlow = 0.0;\n"
+            "    if (uShotgunSlide.w > 0.5 && gl_VertexID >= int(uShotgunSlideRange.x) &&"
+            " gl_VertexID <= int(uShotgunSlideRange.y)) {\n"
+            "        coord.xyz += uShotgunSlide.xyz;\n"
+            "        vShotgunSlideGlow = uShotgunSlide.w - 1.0;\n"
+            "    }\n");
+    else
+        vertex.insert(vertex.find(anchor)+std::char_traits<char>::length(anchor),"\n    vShotgunSlideGlow = 0.0;\n");
+    // uShotgunSlide.w = 1 + flash strength: the excess tints the slide yellow.
+    // Without exactly one final "fragColor = d;" the flash is skipped; the
+    // slide still works.
+    const std::string finish="fragColor = d;";
+    const auto finishAt=fragment.find(finish);
+    if (finishAt!=std::string::npos && finishAt==fragment.rfind(finish) &&
+        (fragment.find("vec4 d =")!=std::string::npos || fragment.find("vec4 d;")!=std::string::npos))
+        fragment.insert(finishAt,
+            "if (vShotgunSlideGlow > 0.001) d.rgb = mix(d.rgb, vec3(1.0, 0.82, 0.08), clamp(vShotgunSlideGlow, 0.0, 1.0));\n    ");
     // Costume cuffs can be mostly wrist-weighted. Keep their full blended
     // surface wherever it still has visible forearm/body support. Pure hidden
     // hand surfaces stay excluded, and head/torso masking keeps its threshold.
     fragment.insert(brace+1,"\n    if (vTrackedHandWeight < 0.5) discard;\n    if (uVisibleBody.w > 0.5 && vVisibleBodyWeight < 0.5 && !(vBodyWristWeight > 0.0 && vVisibleBodyWeight > 0.0)) discard;\n");
-    fragment.insert(fm,"in float vTrackedHandWeight;\nuniform vec4 uVisibleBody;\nin float vVisibleBodyWeight;\nin float vBodyWristWeight;\n");
+    fragment.insert(fm,"in float vTrackedHandWeight;\nuniform vec4 uVisibleBody;\nin float vVisibleBodyWeight;\nin float vBodyWristWeight;\nin float vShotgunSlideGlow;\n");
     return true;
 }
 } // namespace tr::motionhandskin
