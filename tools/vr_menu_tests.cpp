@@ -18,10 +18,24 @@ int main() {
     const std::wstring ini=std::wstring(cwd)+L"\\vr-menu-test.ini";
     { std::ofstream f("vr-menu-test.ini");f<<"; keep comment\n[VR]\nValveIndexControllers=0\nValveIndexGripPress=0.63\nValveIndexGripRelease=0.31\nDpadShift=0\nFirstPersonTurnDegreesPerSecond=123\nFirstPersonMotionGunPitchDegrees=-17\n[Other]\nCustom=77\n"; }
     tr::LoadConfig(ini.c_str());
-    check(SettingCount==5 && std::wstring(Settings()[0].label)==L"Controller Type" &&
+    check(SettingCount==6 && std::wstring(Settings()[0].label)==L"Controller Type" &&
         std::wstring(Settings()[1].label)==L"Color Scheme" &&
         std::wstring(Settings()[2].label)==L"Hybrid Modern/Tank Controls" &&
-        std::wstring(Settings()[3].label)==L"Body Position","all five settings are exposed");
+        std::wstring(Settings()[3].label)==L"Body Position" &&
+        std::wstring(Settings()[4].label)==L"Arm Length" &&
+        std::wstring(Settings()[5].label)==L"Hand HUD","all six settings are exposed");
+    check(tr::Cfg().wristHud && ReadSettings()[5]==1,"older INIs show the Hand HUD On by default");
+    {
+        auto before=ReadSettings(),off=before;std::wstring err;off[5]=0;
+        check(SaveSettings(off,before,err) && ReadSettings()[5]==0 && !tr::Cfg().wristHud,
+              "turning the Hand HUD off persists and applies immediately");
+        auto back=ReadSettings();back[5]=1;
+        check(SaveSettings(back,ReadSettings(),err) && ReadSettings()[5]==1 && tr::Cfg().wristHud,
+              "turning the Hand HUD back on persists and applies immediately");
+        ControllerPage hp;hp.Open(false,false,false,0,100,true);hp.selected=5;
+        check(std::string(hp.Name(5))=="Hand HUD" && std::string(hp.Value(5))=="On" &&
+              hp.ChangedValue(0x80000000)==0,"Hand HUD row shows On and toggles to Off");
+    }
     check(ReadSettings()[3]==0 && tr::Cfg().firstPersonBodyForwardCm==0,"existing INIs retain the exact default body position");
     check(!tr::Cfg().hybridModernTankControls && ReadSettings()[2]==0,"older INIs show hybrid controls Off by default");
     check(!tr::Cfg().vrBrighterColors && ReadSettings()[1]==0,"old INIs without a color key retain the original dark look");
@@ -95,7 +109,10 @@ int main() {
     check(page.Input(0x80000000)==Action::Change && page.selected==1,"Right changes the selected color row");
     check(std::string(page.Message())=="Colors apply immediately","color row explains immediate application");
     check(page.Input(0x10000000)==Action::None && page.selected==0,"Up returns to Controller Type");
-    check(page.Input(0x10000000)==Action::None && page.selected==4,"Up from first row wraps to Arm Length");
+    check(page.Input(0x10000000)==Action::None && page.selected==5,"Up from first row wraps to Hand HUD");
+    check(std::string(page.Message())=="Health on left wrist, ammo on right hand" &&
+          std::string(page.Message(true))=="TR4/5 only","Hand HUD row explains itself and its game scope");
+    check(page.Input(0x10000000)==Action::None && page.selected==4,"Up from Hand HUD visits Arm Length");
     check(page.ChangedValue(0x80000000)==101 && page.ChangedValue(0x40000000)==99 && page.ChangedValue(0x100000)==100,"arm fit has steps and reset");
     page.armLengthPercent=120;check(page.ChangedValue(0x80000000)==120,"arm fit upper bound");
     page.armLengthPercent=80;check(page.ChangedValue(0x40000000)==80,"arm fit lower bound");
@@ -113,7 +130,8 @@ int main() {
     check(page.Input(0x30000000)==Action::None && page.selected==2,"opposite directions do not move the third row");
     check(page.Input(0x20100000)==Action::None && page.selected==3,"Down to body cannot reset it when Select arrives with navigation");
     check(page.Input(0x20000000)==Action::None && page.selected==4,"Down from body visits Arm Length");
-    check(page.Input(0x20000000)==Action::None && page.selected==0,"Down wraps from Arm Length");
+    check(page.Input(0x20000000)==Action::None && page.selected==5,"Down from Arm Length visits Hand HUD");
+    check(page.Input(0x20000000)==Action::None && page.selected==0,"Down wraps from Hand HUD");
     check(page.Input(0x20000000)==Action::None && page.selected==1,"Down visits color row");
     check(page.Input(0x20000000)==Action::None && page.selected==2,"Down visits hybrid row");
     check(std::string(page.Message())=="Third person only; applies immediately","hybrid row explains live application");

@@ -134,6 +134,7 @@
     <ClCompile Include="src\MirrorReflection.cpp" />
     <ClCompile Include="src\WetDrips.cpp" />
     <ClCompile Include="src\WorldLaser.cpp" />
+    <ClCompile Include="src\WristHud.cpp" />
     <ClCompile Include="src\BulletDecals.cpp" />
     <ClCompile Include="src\HeadAudio.cpp" />
     <ClCompile Include="src\Callsite.cpp" />
@@ -161,6 +162,9 @@
     <ClInclude Include="src\VRMenuModel.h" />
     <ClInclude Include="src\VRMenuSettings.h" />
     <ClInclude Include="src\VRMenuSettings.inl" />
+    <ClInclude Include="src\WristHud.h" />
+    <ClInclude Include="src\WristHudAddresses.inl" />
+    <ClInclude Include="src\WristHudMath.h" />
 
     <ClInclude Include="src\DefaultIni.h" />
     <ClInclude Include="src\Engine.h" />

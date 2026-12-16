@@ -8,7 +8,7 @@
 // comments in the template carry most of what was learned tuning this thing,
 // and a generated key=value dump would throw all of it away.
 //
-// Source: TombRaiderVR.ini, 64091 bytes, 1271 lines.
+// Source: TombRaiderVR.ini, 66021 bytes, 1317 lines.
 #pragma once
 
 namespace tr {
@@ -277,6 +277,47 @@ HudLockToHead=0
 ; whole HUD -- leaving only elements drawn with culling off, upside down.
 HudFlipY=1
 
+; --- hand HUD -----------------------------------------------------------------
+
+; Draw the health bar on the back of your LEFT wrist, like a watch, and the
+; ammo counter over your RIGHT hand, instead of on the flat HUD layer. They are
+; real 3D geometry attached to the controllers, so they tilt and move with your
+; hands. Turn the watch face toward your eyes and the health bar is shown even
+; when the game would normally hide it. Also in VR Options as "Hand HUD".
+; 0 = health and ammo stay on the normal HUD layer.
+WristHud=1
+
+; Where the bar sits relative to the left controller, in metres, in the
+; controller's own axes: X right, Y up (thumb side), Z back toward the elbow.
+WristHudOffsetX=-0.035
+WristHudOffsetY=-0.010
+WristHudOffsetZ=0.130
+
+; Extra rotation of the bar, in degrees, on top of the default (face pointing
+; out of the back of the hand, bar running along the forearm toward the
+; fingers). Pitch tips it about its length, yaw turns it about its height,
+; roll spins it on the wrist.
+WristHudPitch=0
+WristHudYaw=0
+WristHudRoll=0
+
+; Bar width on the wrist, metres. Its height keeps the bar's own proportions.
+WristHudWidthMetres=0.080
+
+; Show the bar whenever the watch face is within this many degrees of facing
+; your eyes. 0 = only show it when the game would anyway.
+WristHudShowDegrees=50
+
+; Where the ammo counter sits relative to the RIGHT controller, metres, in its
+; own axes (X right, Y up, Z back toward the elbow). It mirrors the wrist
+; panel, and the WristHudPitch/Yaw/Roll keys apply to it mirrored.
+AmmoHudOffsetX=0.035
+AmmoHudOffsetY=-0.010
+AmmoHudOffsetZ=0.130
+
+; Ammo counter width, metres. Its height keeps the text's proportions.
+AmmoHudWidthMetres=0.050
+
 ; --- placement carried in the projection ------------------------------------
 
 ; Carry the engine's own projection OFFSET through the per-eye substitution.
@@ -308,7 +349,8 @@ HudFlipY=1
 ; which matters because the frustums differ -- measured, engine tanX 1.119 vs
 ; eye 1.108, but engine tanY 0.629 vs eye 1.197. The row came out right to 1%
 ; while the vertical placement was thrown 1.9x too far, into the lens
-; distortion. That was the fishbowl.
+)INI"
+           R"INI(; distortion. That was the fishbowl.
 ;
 ; ogl_setPersp and ogl_setPerspAngles both zero the shear explicitly, so this
 ; adds exactly zero during gameplay. 0 = old behaviour, for A/B.
@@ -345,8 +387,7 @@ Ortho3DDepthMetres=2.0
 ; 1 = head-locked convergence, and the default HERE even though the HUD defaults
 ;     the other way. An ortho projection has no perspective divide, so shifting
 ;     it is pure convergence: relative x, y AND z all survive untouched. The
-)INI"
-           R"INI(;     HUD's world-locked panel discards its z input, which is harmless for flat
+;     HUD's world-locked panel discards its z input, which is harmless for flat
 ;     overlays and wrong for these -- they are meshes with real depth, and
 ;     flattening them makes every item z-fight with itself.
 ; 0 = world-locked panel, same construction as the HUD's but with the z column
@@ -465,7 +506,8 @@ AlternateEyeMinOffscreen=50
 ; only X. TR6 binds Sneak to RIGHT_SHOULDER: hold Y with the right grip to emit
 ; Sneak instead of Walk/Action. Both grips hold Action during gameplay without
 ; also sending Duck or Walk; Photo Mode keeps its native L3+R3 chord.
-GamepadEnabled=1
+)INI"
+           R"INI(GamepadEnabled=1
 
 ; Hybrid Modern/Tank Controls: 0 = Off (default), 1 = On. Restart after editing.
 ; Off: Walk + stick down uses native controls (towards the camera in Modern).
@@ -499,8 +541,7 @@ GamepadLogButtons=0
 ;
 ; It does genuinely take something away: the engine aims and reads its look
 ; camera from the pitch this suppresses, so a shot lined up by tilting the stick
-)INI"
-           R"INI(; has to be lined up by tilting your head instead. It is ON by default anyway,
+; has to be lined up by tilting your head instead. It is ON by default anyway,
 ; because DecoupledPitchChord below hands the stick pitch back whenever you hold
 ; RT+RB -- nothing is out of reach, and comfort is the right default in a
 ; headset. Set this to 0 for the stock two-axis stick.
@@ -611,7 +652,8 @@ OpticsHeadAtCamera=1
 ; laser sight is up -- not only in infra-red mode. That is the transparent red
 ; rectangle sitting behind the dot, and in VR it is a red pane hanging at
 ; HudDepthMetres. Stubbing it takes the VCI headset's infra-red tint with it,
-; because the engine draws both through that one function.
+)INI"
+           R"INI(; because the engine draws both through that one function.
 ;
 ; THE AIMING DOT IS KEPT by all three. It is not part of any of those meshes --
 ; the engine draws it separately, as a sprite at the centre of the screen rect --
@@ -649,8 +691,7 @@ WetDripAmount=1.0
 ; WetSkin: strength of the wet sheen on her skin and clothes while she dries
 ; (0 off, 1 normal, up to 2). Takes effect after restarting the game.
 WetSkin=1.0
-)INI"
-           R"INI(; Sounds pan with your head instead of the game camera. In first person,
+; Sounds pan with your head instead of the game camera. In first person,
 ; gunshots come from the gun that fired and Lara's other sounds from in front
 ; of you.
 HeadRelativeAudio=1
@@ -770,7 +811,8 @@ PortalCulling=1
 ; Covers two small things: culling runs once from the head rather than once per
 ; eye, so the couple of degrees a canted display puts between the two frusta has
 ; to be allowed for, and the pose that culls a frame is a few milliseconds older
-; than the pose that renders it. Used by both the TR4/5 and TR6 fixes.
+)INI"
+           R"INI(; than the pose that renders it. Used by both the TR4/5 and TR6 fixes.
 ;
 ; Raise it if geometry pops in at the very edge of vision when you turn quickly.
 ; Every degree costs a little more draw.
@@ -809,8 +851,7 @@ CullWidenBounds=1
 ; The engine rejects an item whose bounding box misses the game camera's screen
 ; rect or sits behind its near plane -- which is every item in every room this
 ; feature adds. Hop expansion never touched this, so the rooms it forced in drew
-)INI"
-           R"INI(; EMPTY. With CullObjects=0 you get that behaviour back.
+; EMPTY. With CullObjects=0 you get that behaviour back.
 ;
 ; Answers are only ever promoted from "invisible" to "visible, clip it", never
 ; the other way. No menu gate is needed: the only callers of the engine's test
@@ -932,8 +973,6 @@ FirstPersonHeadAim=1
 FirstPersonMotionGuns=1
 ; Shotgun: Lara holds the forend with her left hand. After each shot, push the
 ; left controller briefly forward to pump before the right trigger fires again.
-; Pulling the trigger before pumping flashes the slide yellow for a second and
-; buzzes the left controller as a reminder.
 FirstPersonShotgunPump=1
 ; Unarmed HD arms bend to controller wrists using the same gun calibration.
 ; Requires motion guns/tracking above. Set 0 for the prior look-down-only arms.
@@ -942,7 +981,8 @@ FirstPersonUnarmedIK=1
 ; Torso/hips follow head movement; leg IK retains native animated foot targets.
 ; No waist/foot trackers required. Set 0 to restore the earlier arm-only mode.
 FirstPersonFullBodyIK=1
-; Visual first-person body offset: 0 restores default; VR Options adjusts 0-20 cm.
+)INI"
+           R"INI(; Visual first-person body offset: 0 restores default; VR Options adjusts 0-20 cm.
 FirstPersonBodyForwardCm=10
 ; Physical squats bend the legs, then enter native crouch at a 55 cm drop.
 ; Stand within 23 cm of calibrated height to release (ceiling clearance applies).
@@ -972,8 +1012,7 @@ FirstPersonMotionGunRollDegrees=0
 ; Ctrl is reserved while calibration is available, preventing native Action/Fire.
 FirstPersonMotionGunHotkeys=1
 
-)INI"
-           R"INI(; TR5 HK-only physical lens (HD first person + motion guns required).
+; TR5 HK-only physical lens (HD first person + motion guns required).
 ; Target 3x at 12 cm reference eye relief, 512px capture.
 ; Lens-only depth correction prevents near clipping without shifting its mesh fit.
 ; Crossing the eyepiece disables the lens; no floating close-eye overlay.
@@ -1095,7 +1134,8 @@ DynamicBonesDriveDeadzone=4000
 ;
 ;   1 = engine state (default). Reads Lara's own gravity_status and fallspeed
 ;       from the game DLL. Airborne makes the bone weightless, grounded
-;       restores gravity, and landing adds a kick sized by how far she fell.
+)INI"
+           R"INI(;       restores gravity, and landing adds a kick sized by how far she fell.
 ;       Every jump responds, and walking cannot.
 ;   0 = acceleration. Differentiates the torso joint twice, then smooths,
 ;       ceilings and deadzones it. Kept for comparison: those filters compound
@@ -1129,8 +1169,7 @@ DynamicBonesLandImpulse=0.2
 ; this filter easily; single-frame noise does not.
 DynamicBonesDriveSmoothing=0.25
 
-)INI"
-           R"INI(; Hard ceiling on drive acceleration, world units per second squared.
+; Hard ceiling on drive acceleration, world units per second squared.
 ;
 ; 20000 is not arbitrary. One frame at the ceiling gives dv = a*dt, and a
 ; spring of this stiffness answers with a peak of dv/sqrt(k) -- so the
@@ -1260,7 +1299,8 @@ DynamicBonesLogJoints=0
 ; This is the targeted form of the dump key. A room that only misbehaves for a
 ; moment is hard to catch with a hotkey, and "does the traversal ever reach 215,
 ; and how" should not need good reflexes to answer. Silence means it never got
-; added, which is itself the answer.
+)INI"
+           R"INI(; added, which is itself the answer.
 CullWatchRooms=
 
 ; --- measured, and no longer behind a key ------------------------------------
@@ -1293,8 +1333,7 @@ CullWatchRooms=
 ; were -R*p produces an error that scales with world coordinates, so it behaves
 ; on a small level and fails on a large one.
 
-)INI"
-           R"INI(; Per-draw state dump: which matrix carries the difference between one drawn
+; Per-draw state dump: which matrix carries the difference between one drawn
 ; element and the next -- projection, view, or model. Get the screen in
 ; question up, then press DumpKey. One line per draw, logged before any of our
 ; substitutions, so what appears is what the ENGINE set. 0 = disabled.

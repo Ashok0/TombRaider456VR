@@ -45,6 +45,7 @@
 #include "DynamicBones.h"
 #include "BoneSkin.h"
 #include "Overlay.h"
+#include "WristHud.h"
 #include "VRSystem.h"
 #include "FirstPerson.h"
 #include "HKScope.h"
@@ -1140,7 +1141,11 @@ void __cdecl Detour_validate_draw() {
             std::memcpy(&g_savedHud, hudProj, sizeof(mat4));
 
             const bool spatialInventory=WorldInventoryActive() && !InventorySceneDrawing();
-            if (Cfg().hudLockToHead && !spatialInventory) {
+            mat4 wrist{};
+            if (!spatialInventory && WristHudProjection(g_currentEye, g_savedHud, wrist)) {
+                // The health bar or ammo counter, moved onto a hand. See WristHud.h.
+                *hudProj = wrist;
+            } else if (Cfg().hudLockToHead && !spatialInventory) {
                 // Screen-locked: a flat per-eye NDC shift. Ortho output has
                 // w == 1, so ndc.x moves with m[12] directly.
                 hudProj->m[12] += VR().HudNdcShiftX(hudEye, Cfg().hudDepthMetres);
@@ -1576,9 +1581,17 @@ inline void AfterNativeHandDraw(void* mesh,unsigned first,unsigned count,int str
 }
 template<typename... Args> void AfterNativeHandDraw(Args...) {}
 
+// Once the outermost draw has gone out to every eye, a Hand HUD tag on the
+// model matrix has done its job; clear it on every exit path.
+struct ScopedHandHudEnd {
+    const bool outer = !g_inDuplicate;
+    ~ScopedHandHudEnd() { if (outer) WristHudEndDraw(); }
+};
+
 template <typename Fn, typename... Args>
 void DuplicatePerEye(const hook::InlineHook& h, Args... args) {
     const ScopedSkyDepth skyDepth(SkyInfinity() && VrLive());
+    const ScopedHandHudEnd handHudEnd;
 
     // App_Render_Scene itself is already being replayed once per eye. Every
     // draw inside it must therefore execute exactly once; duplicating here as
@@ -2488,6 +2501,7 @@ void __cdecl Detour_ogl_present() {
     // Measurement only -- see DynamicBones.h. Must follow GameDllUpdate for
     // the same reason PortalCullUpdate does: it hooks inside the game DLL.
     DynamicBonesUpdate();
+    WristHudUpdate();
 
     // Latch "an optic is up" ONCE, here, rather than letting anything poll it
     // per draw. Everything that reads the eye transform during a frame -- world
@@ -2813,6 +2827,7 @@ void RemoveHooks() {
     OverlayShutdown();
     SkyShutdown();
     DynamicBonesShutdown();
+    WristHudShutdown();
     BoneSkinShutdown();
     PortalCullShutdown();
     GameDllShutdown();

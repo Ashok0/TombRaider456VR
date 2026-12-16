@@ -17,6 +17,8 @@ int AppFlag(uint32_t offset) { return *reinterpret_cast<int32_t*>(reinterpret_ca
 const Layout& L() { static Layout layout{};return layout; }
 const Config& Cfg() { return testConfig; }
 VRSystem& VR() { static VRSystem runtime;return runtime; }
+// The Hand HUD shares the AddString hook; no game strings here.
+void WristHudAddString(const void*,void*) {}
 namespace vrmenu {
 bool saveOK=true;Values saved{};
 Values ReadSettings() { return saved; }

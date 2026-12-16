@@ -7,6 +7,8 @@
 #include "Config.h"
 #include "VRSystem.h"
 #include "Log.h"
+#include "WristHud.h"
+#include <intrin.h>
 #include <windows.h>
 #include <array>
 #include <algorithm>
@@ -65,7 +67,7 @@ template<class T> T& At(Slot& s,uint32_t rva) { return *reinterpret_cast<T*>(rei
 template<class T> T& Field(void* p,size_t off) { return *reinterpret_cast<T*>(static_cast<uint8_t*>(p)+off); }
 uint32_t HookRva(const Slot& s) { return s.extra->options ? s.extra->options : s.row->title; }
 void OpenPage(Slot& s) {
-    const auto values=vrmenu::ReadSettings();s.page.Open(values[0]!=0,values[1]!=0,values[2]!=0,values[3],values[4]);
+    const auto values=vrmenu::ReadSettings();s.page.Open(values[0]!=0,values[1]!=0,values[2]!=0,values[3],values[4],values[5]!=0);
 }
 bool PageInput(Slot& s,uint64_t input) {
     if(s.page.Input(input)==vrmenu::Action::Change) {
@@ -74,7 +76,7 @@ bool PageInput(Slot& s,uint64_t input) {
         values[row]=s.page.ChangedValue(input);
         std::wstring error;
         s.page.saveFailed=!vrmenu::SaveSettings(values,original,error);
-        if(!s.page.saveFailed) { s.page.index=values[0]!=0;s.page.bright=values[1]!=0;s.page.hybrid=values[2]!=0;s.page.bodyForwardCm=values[3];s.page.armLengthPercent=values[4]; }
+        if(!s.page.saveFailed) { s.page.index=values[0]!=0;s.page.bright=values[1]!=0;s.page.hybrid=values[2]!=0;s.page.bodyForwardCm=values[3];s.page.armLengthPercent=values[4];s.page.handHud=values[5]!=0; }
     }
     return s.page.open;
 }
@@ -105,7 +107,11 @@ template<int G> void* AddString(float x,float y,uint8_t color,const char* text,u
         // Apply equally to labels and values; submenus retain their own layout.
         y=45+(y-45)*.9f;
     }
-    return original(x,y,color,text,flags);
+    // The Hand HUD recognises the ammo strings by their call site; it shares
+    // this hook rather than patching AddString a second time.
+    void* record=original(x,y,color,text,flags);
+    WristHudAddString(_ReturnAddress(),record);
+    return record;
 }
 template<int G> int Options(int inventory) {
     auto& s=g_slots[G];const auto& r=*s.row;const auto& e=*s.extra;
