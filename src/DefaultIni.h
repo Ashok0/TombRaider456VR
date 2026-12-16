@@ -234,6 +234,11 @@ PerEyeProjection=1
 ;   no bars at all ......... what you see is not this texture
 EyeMarkers=0
 
+; 0 = VR runs at the headset's refresh rate. 1 = also wait for the desktop
+; monitor, which locks VR to 60 fps on a 60 Hz monitor. TR6 simulates at a
+; fixed 60 fps, so it does not go faster than that either way.
+DesktopVsync=0
+
 ; Yaw the RIGHT eye's view by this many degrees. 0 = off.
 ; Tests whether the view matrix drives rendering at all, with an effect far too
 ; large to mistake for subtlety. At 20 the two eyes visibly look in different

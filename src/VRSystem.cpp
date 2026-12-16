@@ -529,7 +529,8 @@ void VRSystem::BeginFrame() {
                      Cfg().seatedOrigin ? "seated" : "standing");
             }
         }
-        m_compositor->WaitGetPoses(poses, vr::k_unMaxTrackedDeviceCount, nullptr, 0);
+        m_compositorPaced = m_compositor->WaitGetPoses(
+            poses, vr::k_unMaxTrackedDeviceCount, nullptr, 0) == vr::VRCompositorError_None;
     }
 
     const auto& hmd = poses[vr::k_unTrackedDeviceIndex_Hmd];

@@ -173,6 +173,8 @@ constexpr uint32_t InTitle         = 2156;
 // APP_CONFIG starts at 2528. Its first bitfield word is +4: bit 0 selects the
 // HD renderer and bit 1 selects camera-relative (modern) controls.
 constexpr uint32_t cfgFlags        = 2532;
+// Swap interval for ogl_present, its only reader. 1 unless run with -novsync.
+constexpr uint32_t dbg_vsync       = 2500;
 } // namespace app_off
 
 

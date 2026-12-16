@@ -2413,6 +2413,29 @@ bool BringUpVR() {
     return false;
 }
 
+// The engine's present waits for the desktop monitor's refresh (swap interval
+// 1), which held a 90 Hz headset to a 60 Hz monitor. It picks the interval
+// from app.dbg_vsync on every call and nothing else reads that flag, so clear
+// it for this one call while WaitGetPoses paces the frame. Game speed follows
+// the real-time clock, not presented frames. TR4/5 draw between their 30 Hz
+// ticks; TR6 draws only after a 60 Hz tick, so 60 fps stays its ceiling.
+// Restoring the flag lets the engine return to its own interval whenever the
+// compositor is not pacing.
+void PresentWindow() {
+    auto& vsync=*reinterpret_cast<int32_t*>(Base()+L().app+drva::app_off::dbg_vsync);
+    const int32_t saved=vsync;
+    const bool headsetPaced=!Cfg().desktopVsync && VR().CompositorPaced() && saved==1;
+    static int logged=-1;
+    if(logged!=int(headsetPaced)) {
+        logged=headsetPaced;
+        LogF("present: %s (engine vsync=%d)",headsetPaced
+            ? "paced by the headset, desktop vsync off" : "waiting for the desktop monitor",saved);
+    }
+    if(headsetPaced) vsync=0;
+    g_hPresent.Original<Fn_ogl_present>()();
+    if(headsetPaced) vsync=saved;
+}
+
 void __cdecl Detour_ogl_present() {
     // Composite using this frame's poses before polling/advancing any state.
     MirrorReflectionPresent();
@@ -2664,7 +2687,7 @@ void __cdecl Detour_ogl_present() {
     // FBO_default back at the real window for the duration so anything inside
     // it that touches the default framebuffer behaves.
     FboDefault() = g_realDefaultFbo;
-    g_hPresent.Original<Fn_ogl_present>()();
+    PresentWindow();
     FboDefault() = (AlternateEyeActive() && Stereo().monoValid())
                  ? Stereo().monoFbo()
                  : Stereo().fbo();

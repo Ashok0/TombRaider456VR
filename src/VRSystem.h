@@ -125,6 +125,8 @@ public:
                                      float& forward) const;
 
     bool poseValid() const { return m_poseValid; }
+    // True while the compositor is pacing frames (the last WaitGetPoses succeeded).
+    bool CompositorPaced() const { return m_compositorPaced; }
 
     // Physical HMD yaw in tracking space. First person combines it with a
     // stable tracking-to-world heading for rendering and movement.
@@ -216,6 +218,7 @@ private:
     Affine m_eyeFromHead[2]   = { Affine::Identity(), Affine::Identity() };
     float  m_rawProj[2][4]    = {};                  // l, r, t, b per eye
     bool   m_poseValid        = false;
+    bool   m_compositorPaced  = false;
     mutable float m_headingYaw = 0;
     mutable bool m_headingYawValid = false, m_headingYawVertical = false;
     bool m_runtimeRecenterPending = false, m_runtimeRecenterHadYaw = false;
