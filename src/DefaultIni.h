@@ -8,7 +8,7 @@
 // comments in the template carry most of what was learned tuning this thing,
 // and a generated key=value dump would throw all of it away.
 //
-// Source: TombRaiderVR.ini, 66021 bytes, 1317 lines.
+// Source: TombRaiderVR.ini, 69096 bytes, 1376 lines.
 #pragma once
 
 namespace tr {
@@ -691,6 +691,62 @@ WetDripAmount=1.0
 ; WetSkin: strength of the wet sheen on her skin and clothes while she dries
 ; (0 off, 1 normal, up to 2). Takes effect after restarting the game.
 WetSkin=1.0
+; Water surfaces mirror what stands around them, bend the view through them
+; and ripple around Lara, and a net of light plays under the surface.
+; WaterEffects=0 restores the original water (takes effect on restart).
+; WaterReflections draws the scene once more, mirrored, whenever water is in
+; view; WaterReflectionScale (0.2-1) is its resolution as a fraction of an eye
+; -- lower it if water costs too much frame rate. WaterReflectionStrength,
+; WaterRefraction, WaterWaves and WaterCaustics range 0-3 (WaterCaustics=0
+; keeps the original underwater shimmer). WaterRipples: rings around Lara and
+; your hands where they break the surface.
+WaterEffects=1
+WaterReflections=1
+WaterReflectionScale=0.5
+WaterReflectionStrength=1.0
+WaterRefraction=1.0
+WaterWaves=1.0
+WaterRipples=1
+WaterCaustics=1.0
+; Parallax gives flat walls and floors depth: darker detail in a texture
+; (mortar, cracks, gaps between tiles) sinks in, seen from each eye. The games
+; have no height maps, so depth is read from the texture's own shading.
+; Parallax=0 turns it off (takes effect on restart). ParallaxDepth: deepest
+; groove in world units (1024 = one block; 0-64). ParallaxDistance: it fades
+; out by this distance. ParallaxShade (0-1): darkening at the bottom of grooves.
+Parallax=1
+ParallaxDepth=36
+ParallaxDistance=6144
+ParallaxShade=0.4
+; ParallaxStrength: depth of the detail inside bricks and planks, in percent
+; (0-200; 0 turns parallax off). ParallaxOutline: depth of the dark grid
+; around them (mortar, gaps between planks), in percent (0-200). Both are in
+; VR Options as "Parallax Strength" and "Parallax Outlines".
+; Surface types are recognised as each level loads, and shift the inner depth
+; by percentage points: ParallaxBrickOffset (bricks, stone blocks, tiles),
+; ParallaxRockOffset (rough rock, cave walls), ParallaxSmoothOffset (metal,
+; plaster). ParallaxDecals: depth painted signs and symbols keep (0 = flat,
+; the default; 1 = full: signs are found by colour, so if real walls go flat
+; in places, raise it). ParallaxObjects: doors, crates, push-blocks and statues too
+; (never Lara or enemies; takes effect on restart).
+ParallaxStrength=30
+ParallaxOutline=50
+ParallaxBrickOffset=-10
+ParallaxRockOffset=15
+ParallaxSmoothOffset=-20
+ParallaxDecals=0
+ParallaxObjects=1
+; ParallaxDepthWrite: grooves recede in depth too, so bullet holes sit inside
+; mortar and gaps.
+ParallaxDepthWrite=1
+; ParallaxDebug (also in VR Options): 1 colours surfaces by type -- red brick,
+; green rough rock, blue smooth, yellow painted decal, grey other (wood...);
+; 2 shows the depth map -- red inner detail, green outline grid, blue cavity.
+; Magenta = no depth map built for that texture. 0 = off.
+ParallaxDebug=0
+; ParallaxMaps builds a depth map for each texture page as a level loads:
+; mortar, gaps and cracks sink and faces stay flat. 0 = estimate live instead.
+ParallaxMaps=1
 ; Sounds pan with your head instead of the game camera. In first person,
 ; gunshots come from the gun that fired and Lara's other sounds from in front
 ; of you.
@@ -755,7 +811,8 @@ GamepadMenuUsesBack=1
 
 ; --- reverse engineering ----------------------------------------------------
 
-; Log the DLL-side return address of each distinct call into vid_setPass and
+)INI"
+           R"INI(; Log the DLL-side return address of each distinct call into vid_setPass and
 ; ogl_drawVB, as "module+RVA".
 ;
 ; The game DLLs ship without PDBs, so this is how we find their render code
@@ -811,8 +868,7 @@ PortalCulling=1
 ; Covers two small things: culling runs once from the head rather than once per
 ; eye, so the couple of degrees a canted display puts between the two frusta has
 ; to be allowed for, and the pose that culls a frame is a few milliseconds older
-)INI"
-           R"INI(; than the pose that renders it. Used by both the TR4/5 and TR6 fixes.
+; than the pose that renders it. Used by both the TR4/5 and TR6 fixes.
 ;
 ; Raise it if geometry pops in at the very edge of vision when you turn quickly.
 ; Every degree costs a little more draw.
@@ -917,7 +973,8 @@ FirstPersonAnchorZ=140
 
 ; Hanging, ledge pull-up, climbing and push/pull hold Lara against geometry.
 ; Retract only the forward eye offset in those states; never extend a custom
-; normal anchor farther into a wall.
+)INI"
+           R"INI(; normal anchor farther into a wall.
 FirstPersonInteractionAnchorZ=16
 
 ; Tracked rotation is always active. This controls physical leaning/ducking.
@@ -981,8 +1038,7 @@ FirstPersonUnarmedIK=1
 ; Torso/hips follow head movement; leg IK retains native animated foot targets.
 ; No waist/foot trackers required. Set 0 to restore the earlier arm-only mode.
 FirstPersonFullBodyIK=1
-)INI"
-           R"INI(; Visual first-person body offset: 0 restores default; VR Options adjusts 0-20 cm.
+; Visual first-person body offset: 0 restores default; VR Options adjusts 0-20 cm.
 FirstPersonBodyForwardCm=10
 ; Physical squats bend the legs, then enter native crouch at a 55 cm drop.
 ; Stand within 23 cm of calibrated height to release (ceiling clearance applies).
@@ -1069,7 +1125,8 @@ DynamicBones=1
 ; (1,2) (4,5) (8,9) (11,12), the two knees and two elbows, where the skin
 ; blends between rigid meshes. That pins the canonical order:
 ;
-;   0 HIPS  1 THIGH_R  2 CALF_R  3 FOOT_R  4 THIGH_L  5 CALF_L  6 FOOT_L
+)INI"
+           R"INI(;   0 HIPS  1 THIGH_R  2 CALF_R  3 FOOT_R  4 THIGH_L  5 CALF_L  6 FOOT_L
 ;   7 TORSO  8 UARM_R  9 LARM_R  10 HAND_R  11 UARM_L  12 LARM_L
 ;   13 HAND_L  14 HEAD
 DynamicBonesTorsoJoint=7
@@ -1134,8 +1191,7 @@ DynamicBonesDriveDeadzone=4000
 ;
 ;   1 = engine state (default). Reads Lara's own gravity_status and fallspeed
 ;       from the game DLL. Airborne makes the bone weightless, grounded
-)INI"
-           R"INI(;       restores gravity, and landing adds a kick sized by how far she fell.
+;       restores gravity, and landing adds a kick sized by how far she fell.
 ;       Every jump responds, and walking cannot.
 ;   0 = acceleration. Differentiates the torso joint twice, then smooths,
 ;       ceilings and deadzones it. Kept for comparison: those filters compound
@@ -1232,7 +1288,8 @@ DynamicBonesChestTop=0.18
 DynamicBonesChestBottom=0.52
 ; Depth: where the weight starts, as a fraction of torso depth behind the front
 ; surface. Higher moves more of the breast, including its underside and sides;
-; the back and backpack stay out either way.
+)INI"
+           R"INI(; the back and backpack stay out either way.
 DynamicBonesChestDepth=0.6
 ; Width: half-width fraction before the weight fades toward the armpits. Lower
 ; keeps the shoulders stiller.
@@ -1299,8 +1356,7 @@ DynamicBonesLogJoints=0
 ; This is the targeted form of the dump key. A room that only misbehaves for a
 ; moment is hard to catch with a hotkey, and "does the traversal ever reach 215,
 ; and how" should not need good reflexes to answer. Silence means it never got
-)INI"
-           R"INI(; added, which is itself the answer.
+; added, which is itself the answer.
 CullWatchRooms=
 
 ; --- measured, and no longer behind a key ------------------------------------

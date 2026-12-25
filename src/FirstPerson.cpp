@@ -1,3 +1,5 @@
+#include "Parallax.h"
+#include "SceneCamera.h"
 #include "FirstPerson.h"
 #include "Gamepad.h"
 #include "InventoryScene.h"
@@ -5792,10 +5794,25 @@ struct WetSkinScope {
     ~WetSkinScope() { g_wetSkinItem=saved; }
 };
 
+// Parallax on scenery objects only: anything that cannot be targeted (doors,
+// blocks, crates, statues -- the engine marks them with DONT_TARGET hit
+// points), never Lara or a creature, alive or dead.
+struct ParallaxItemScope {
+    int previous;
+    explicit ParallaxItemScope(const uint8_t* it) {
+        const bool lara=it && g_boundDll && g_boundBase && it==*Ptr<uint8_t*>(g_boundDll->laraItem);
+        const int hp=it ? *reinterpret_cast<const int16_t*>(it+off::item_hit_points) : 0;
+        const int object=it ? *reinterpret_cast<const int16_t*>(it+off::item_object) : -1;
+        previous=ParallaxBeginItemDraw(it && !lara && hp==-16384,object,hp);
+    }
+    ~ParallaxItemScope() { ParallaxEndItemDraw(previous); }
+};
+
 void __cdecl Detour_DrawCreatureHD(uint8_t* item, int32_t useMeshBits,
                                    int32_t renderPass) {
     const KeypadMeshScope keypadMesh(item,useMeshBits);
     const WetSkinScope wetSkin(item);
+    const ParallaxItemScope parallaxItem(item);
     if(RenderingLaraReflection() && !DrawingNativeShadow() && g_boundDll && item &&
        item==*Ptr<uint8_t*>(g_boundDll->laraItem)) {
         // Retain native per-mesh masks (outfit/face/hands) but bypass the
@@ -5963,7 +5980,14 @@ void __cdecl Detour_DrawCreatureHD(uint8_t* item, int32_t useMeshBits,
     g_renderArm = previousArm;
 }
 
+bool g_drawingLaraHair = false;
+struct HairDrawScope {
+    bool saved;
+    HairDrawScope():saved(g_drawingLaraHair) { g_drawingLaraHair=true; }
+    ~HairDrawScope() { g_drawingLaraHair=saved; }
+};
 void __cdecl Detour_DrawHair(int32_t argument) {
+    const HairDrawScope hairScope;
     if(RenderingLaraReflection()) {
         g_hDrawHair.Original<Fn_DrawHair>()(argument);
         return;
@@ -6149,6 +6173,11 @@ void __cdecl Detour_GenerateW2V(PHD_3DPOS* pose) {
         g_firingDirection = motiongun::ShotForward(yaw, pitch);
     }
     g_hGenerateW2V.Original<Fn_GenerateW2V>()(pose);
+    // The scene camera (also the paused world behind the inventory), for the
+    // water reflection and parallax. Muzzle flashes and shadows rebuild
+    // w2v_matrix later in the frame; they do not come through here.
+    if (pose && IsSceneCall(caller) && g_boundDll && g_boundDll->w2vMatrix)
+        SceneCameraCapture(Ptr<int32_t>(g_boundDll->w2vMatrix));
 }
 
 void RemoveLongGunHooks() {
@@ -6625,6 +6654,8 @@ bool WeaponLaserAim(motiongun::Vec& muzzle,motiongun::Vec& direction,int16_t& ro
     return std::isfinite(muzzle.x) && std::isfinite(muzzle.y) && std::isfinite(muzzle.z);
 }
 bool FirstPersonDrawingTrackedHands() { return g_renderArm>=0 || g_floatingHand>=0; }
+bool FirstPersonDrawingTrackedArms() { return FirstPersonDrawingTrackedHands(); }
+bool FirstPersonDrawingLara() { return g_wetSkinItem!=nullptr || g_drawingLaraHair; }
 bool FirstPersonShotgunSlide(float offset[4]) {
     offset[0]=offset[1]=offset[2]=offset[3]=0;
     if (g_renderArm!=1 || DrawingNativeShadow() || !g_boundDll || !g_boundBase ||

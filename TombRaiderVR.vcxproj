@@ -145,6 +145,9 @@
     <ClCompile Include="src\DynamicBones.cpp" />
     <ClCompile Include="src\BoneSkin.cpp" />
     <ClCompile Include="src\TR4Effects.cpp" />
+    <ClCompile Include="src\Parallax.cpp" />
+    <ClCompile Include="src\WaterEffects.cpp" />
+    <ClCompile Include="src\SceneCamera.cpp" />
     <ClCompile Include="src\Gamepad.cpp" />
     <ClCompile Include="src\InventoryScene.cpp" />
     <ClCompile Include="src\VideoPanel.cpp" />
@@ -183,6 +186,11 @@
     <ClInclude Include="src\DynamicBones.h" />
     <ClInclude Include="src\BoneSkin.h" />
     <ClInclude Include="src\TR4Effects.h" />
+    <ClInclude Include="src\Parallax.h" />
+    <ClInclude Include="src\ParallaxShader.h" />
+    <ClInclude Include="src\WaterEffects.h" />
+    <ClInclude Include="src\WaterShader.h" />
+    <ClInclude Include="src\SceneCamera.h" />
     <ClInclude Include="src\TR4EffectsMath.h" />
     <ClInclude Include="src\TR4EffectsGL.h" />
     <ClInclude Include="src\Gamepad.h" />

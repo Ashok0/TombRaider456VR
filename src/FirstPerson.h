@@ -53,6 +53,10 @@ const float* FirstPersonSealedHandSkin(int& joint,float centre[3]);
 // Render-only HK optic pose; no native zoom, weapon or camera state mutations.
 bool FirstPersonHKScopePose(motiongun::Frame& lens, motiongun::Frame& camera,float* radiusMetres=nullptr);
 bool FirstPersonDrawingTrackedHands();
+// Lara (body, hair) or the tracked arms is being drawn: water and parallax
+// effects keep off her.
+bool FirstPersonDrawingTrackedArms();
+bool FirstPersonDrawingLara();
 // Right-hand shotgun draw: model-space pump-slide offset (xyz) and
 // yellow "pump first" flash strength 0..1 (w). False otherwise.
 bool FirstPersonShotgunSlide(float offset[4]);

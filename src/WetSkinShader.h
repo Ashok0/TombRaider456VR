@@ -32,25 +32,50 @@ inline bool Patch(std::string& vertex,std::string& fragment) {
         float wet = clamp(vWetSkin, 0.0, 2.0) * vFog;
         vec3 wetN = normalize(vNormal);
         vec3 wetV = normalize(-vPos);
+        if (dot(wetN, wetV) < 0.0) wetN = -wetN;
         float wetNV = max(dot(wetN, wetV), 0.0);
         // Soaked skin and cloth are darker and slightly more saturated.
         float wetLuma = dot(d.rgb, vec3(0.299, 0.587, 0.114));
-        vec3 wetBase = max(mix(vec3(wetLuma), d.rgb, 1.2), vec3(0.0)) * 0.78;
+        vec3 wetBase = max(mix(vec3(wetLuma), d.rgb, 1.15), vec3(0.0)) * 0.72;
         d.rgb = mix(d.rgb, wetBase, min(wet, 1.0));
-        // A thin water film: tight highlights from the scene lights...
+        // A thin water film: tight highlights from the scene lights. TR1-3
+        // lights can fall off steeply, so keep a floor under the attenuation.
         vec3 wetSpec = vec3(0.0);
         for (int i = 0; i < 8; i++) {
             float point = i == 0 ? uLightPos[0].w : 1.0;
             vec3 lv = uLightPos[i].xyz - vPos * point;
-            float att = mix(1.0, min(((1024.0 / 6.0) * (1024.0 / 6.0)) / max(dot(lv, lv), 1.0), 2.0), point);
+            float att = mix(1.0, clamp(((1024.0 / 6.0) * (1024.0 / 6.0)) / max(dot(lv, lv), 1.0), 0.35, 2.0), point);
             lv = normalize(lv);
             vec3 h = normalize(lv + wetV);
-            wetSpec += uLightCol[i].xyz * att * max(dot(wetN, lv), 0.0) * pow(max(dot(wetN, h), 0.0), 64.0);
+            wetSpec += uLightCol[i].xyz * att * max(dot(wetN, lv), 0.0) * pow(max(dot(wetN, h), 0.0), 48.0);
         }
+        // Overhead sky/ambient glint (y is down), so she shines in dim rooms too.
+        vec3 wetAmb = getAmbient(wetN);
+        float wetAmbL = max(dot(wetAmb, vec3(0.333)), 0.15);
+        vec3 wetH = normalize(vec3(0.0, -1.0, 0.0) + wetV);
+        float wetTop = pow(max(dot(wetN, wetH), 0.0), 32.0) * wetAmbL;
         // ...and a Fresnel sheen of the surroundings at grazing angles.
-        float wetF = 0.02 + 0.98 * pow(1.0 - wetNV, 5.0);
-        vec3 wetEnv = getAmbient(reflect(-wetV, wetN)) * wetF;
-        d.rgb += (wetSpec * 3.0 + wetEnv * 1.5) * wet * uColor.rgb * d.a;
+        float wetF = 0.02 + 0.3 * pow(1.0 - wetNV, 5.0);
+        // The ambient is often strongly tinted (blue rooms): reflect it half
+        // desaturated so wet cloth does not take on a coloured glow.
+        vec3 wetEnv = getAmbient(reflect(-wetV, wetN));
+        wetEnv = mix(vec3(dot(wetEnv, vec3(0.333))), wetEnv, 0.5) * wetF;
+        // A subtle film with a knee: up to 0.12 passes untouched and
+        // only the excess is compressed (never past 0.24), so the occasional
+        // hot spot under a bright or coloured light cannot wash cloth to white.
+        // The film is mostly the colour of water, not of the light: keep only
+        // a hint of the light/room tint, otherwise blue lights and rooms put a
+        // blue glow on pale cloth (the training outfit). The knee works on the
+        // film's brightness, so it cannot let one channel run away either.
+        vec3 wetAdd = (wetSpec * 1.1 + vec3(wetTop) * 0.38 + wetEnv * 0.45) * wet;
+        // Average and peak, not perceived luminance: luminance weighs blue at
+        // only 0.114, so a strong blue light slipped under the knee and glowed.
+        float wetAddA = dot(wetAdd, vec3(1.0 / 3.0));
+        wetAdd = mix(vec3(wetAddA), wetAdd, 0.2);
+        float wetAddM = max(wetAdd.r, max(wetAdd.g, wetAdd.b));
+        float wetOver = max(wetAddM - 0.12, 0.0);
+        float wetKnee = min(wetAddM, 0.12) + wetOver / (1.0 + wetOver / 0.12);
+        d.rgb += wetAdd * (wetKnee / max(wetAddM, 1e-4));
     }
 )GLSL");
     fragment.insert(fm,"in float vWetSkin;\n");

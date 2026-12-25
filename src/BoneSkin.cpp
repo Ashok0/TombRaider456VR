@@ -12,6 +12,9 @@
 #include "MirrorReflectionShader.h"
 #include "KeypadLightShader.h"
 #include "WetSkinShader.h"
+#include "Parallax.h"
+#include "WaterEffects.h"
+#include "WaterShader.h"
 #include "WristCap.h"
 #include "GameDll.h"
 
@@ -297,12 +300,60 @@ void __fastcall Detour_shader_init(Shader* shader, int fvf,
             } else Log("wetskin: shader rejected; retaining previous shader");
         }
     }
+    // Parallax on plain room surfaces and scenery objects (ParallaxShader.h).
+    std::string parallaxFs;
+    if(c.enabled && useVs && useFs) {
+        parallaxFs=useFs;
+        if(ParallaxPatchShader(parallaxFs)) {
+            gl::Load();
+            if(gl::LoadedShaderApi() && HandPairLinks(useVs,parallaxFs)) {
+                useFs=parallaxFs.c_str();
+                static int parallaxPatched=0;
+                if(++parallaxPatched==1) Log("parallax: added to room surface shaders");
+            } else Log("parallax: shader rejected; retaining previous shader");
+        }
+    }
+    // Water surface and underwater caustics (WaterShader.h).
+    std::string waterFs;
+    bool waterSurface=false;
+    if(c.enabled && useVs && useFs) {
+        waterFs=useFs;
+        if(WaterPatchShaders(useVs,waterFs)) {
+            gl::Load();
+            if(gl::LoadedShaderApi() && HandPairLinks(useVs,waterFs)) {
+                waterSurface=waterFs.find("uWaterParams")!=std::string::npos;
+                useFs=waterFs.c_str();
+            } else Log("water: shader rejected; retaining the native water shader");
+        }
+    }
+    // The reflection's water-plane clip distance on world vertex shaders.
+    std::string clipVs;
+    if(c.enabled && useVs && useFs) {
+        clipVs=useVs;
+        if(WaterPatchVertex(clipVs)) {
+            gl::Load();
+            if(gl::LoadedShaderApi() && HandPairLinks(clipVs,useFs)) {
+                useVs=clipVs.c_str();
+                static int clipPatched=0;
+                if(++clipPatched==1) Log("water: reflection clip plane added to world shaders");
+            } else Log("water: clip-plane vertex shader rejected; retaining previous shader");
+        }
+    }
     original(shader, fvf, useVs, useFs);
+    if(waterSurface && shader) {
+        const long long index=shader-Shaders();
+        LogF("water: surface shader is shaders[%lld]%s",index,
+             index==water::kSurfaceShader ? "" : " -- NOT the expected index; refraction will not run");
+    }
 
     // shader_init just gave this Shader a fresh program. If the name is being
     // reused -- a context reset rebuilds the programs -- any uniform locations
     // cached under it belong to the old program.
-    if (shader) InvalidateProgram(shader->id);
+    if (shader) {
+        InvalidateProgram(shader->id);
+        WaterInvalidateProgram(shader->id);
+        ParallaxInvalidateProgram(shader->id);
+    }
 }
 
 // --- per-program uniform state ------------------------------------------------

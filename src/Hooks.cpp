@@ -56,6 +56,8 @@
 #include "HeadAudio.h"
 
 #include <cstring>
+#include "WaterEffects.h"
+#include "Parallax.h"
 #include <intrin.h>
 #include <cmath>
 #include <algorithm>
@@ -827,6 +829,27 @@ void TraceFirstPersonView(const Affine& view,int shader,int eye) {
 }
 
 void __cdecl Detour_validate_draw() {
+    // Water and parallax uniforms, after the original has bound this draw's
+    // program, on every path (eyes, scope lens, water reflection), so neither
+    // can carry one draw's settings into another.
+    struct EffectsGuard {
+        ~EffectsGuard() { WaterAfterValidate(); ParallaxAfterValidate(); }
+    } effectsGuard;
+    // The water's mirrored view: the reflected eye's projection over the
+    // engine's own view, into the reflection target (see WaterEffects.h).
+    if (WaterReflectionCapturing()) {
+        auto& state=VidState();
+        if (state.proj) {
+            const mat4 saved=*state.proj;
+            WaterReflectionProjection(*state.proj,SkyInfinity());
+            state.consts|=kProj|kView;
+            g_hValidateDraw.Original<Fn_validate_draw>()();
+            *state.proj=saved;
+            state.consts|=kProj|kView;
+        } else g_hValidateDraw.Original<Fn_validate_draw>()();
+        WaterReflectionCaptureViewport();
+        return;
+    }
     if (HKScopeCapturing()) {
         auto& state=VidState();
         if (state.proj) {
@@ -1655,6 +1678,8 @@ void DuplicatePerEye(const hook::InlineHook& h, Args... args) {
         return;
     }
 
+    // The first water surface of the frame copies the eye image it refracts.
+    WaterBeforeDraw();
     g_inDuplicate = true;
     for (int eye = 0; eye < 2; ++eye) {
         g_currentEye = eye;
@@ -1672,6 +1697,19 @@ void DuplicatePerEye(const hook::InlineHook& h, Args... args) {
         h.Original<Fn>()(args...);
         g_inDuplicate=false;
         HKScopeEndCapture();
+    }
+    // The water's mirrored view, once per eye, under the same exclusions --
+    // and the paused world behind the inventory ring, but never the ring.
+    if (IsWorldPass() && VidState().proj && !IsOrthoProjection(*VidState().proj) &&
+        !IsBypassPass() && !MirrorReflectionCapturing() &&
+        !(WorldInventoryActive() && !InventorySceneDrawing())) {
+        for (int eye = 0; eye < 2; ++eye) {
+            if (!WaterReflectionBeginCapture(eye)) break;
+            g_inDuplicate = true;
+            h.Original<Fn>()(args...);
+            g_inDuplicate = false;
+            WaterReflectionEndCapture();
+        }
     }
 }
 
@@ -2457,6 +2495,8 @@ void __cdecl Detour_ogl_present() {
     HeadAudioUpdate();
     HKScopePresent();
     WorldLaserPresent();
+    WaterPresent(InInventory() || FmvActive());
+    ParallaxPresent();
     ++g_frameIndex;
 
     // Frame-graph trace bookkeeping, around the frame boundary.
@@ -2818,6 +2858,7 @@ void RemoveHooks() {
     TR4EffectsShutdown();
     HKScopeShutdown();
     MirrorReflectionShutdown();
+    WaterShutdown();
     WetDripsShutdown();
     WorldLaserShutdown();
     BulletDecalsShutdown();

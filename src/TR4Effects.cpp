@@ -4,6 +4,7 @@
 #include "Engine.h"
 #include "InlineHook.h"
 #include "Log.h"
+#include "Parallax.h"
 #include <new>
 
 namespace tr {
@@ -47,6 +48,7 @@ void __cdecl Detour_EffectTextureUpdate(int32_t index,int32_t layer,int32_t mip,
     }
     // Exactly one native upload, with the same array index, layer and mip.
     original(index,layer,mip,data);
+    ParallaxNoteTextureUpload(index,layer,mip);
 }
 int32_t __cdecl Detour_EffectTextureLoad(const char* name,int32_t index,int32_t layer) {
     LoadScope scope;
@@ -68,17 +70,23 @@ int32_t __cdecl Detour_EffectTextureLoad(const char* name,int32_t index,int32_t 
 }
 }
 void TR4EffectsInstall() {
-    if(!Cfg().enabled || !Cfg().tr4Effects) return;
+    // The upload hook also tells parallax which texture layers changed, so
+    // its depth maps follow every level load (TR4 and TR5).
+    const bool effects=Cfg().enabled && Cfg().tr4Effects;
+    const bool parallax=Cfg().enabled && Cfg().parallax && Cfg().parallaxMaps;
+    if(!effects && !parallax) return;
     for(const auto& build:kEffectsBuilds) if(L().timestamp==build.timestamp) {
         if(!g_effectTextureUpdate.Install(Fn(build.update),reinterpret_cast<void*>(&Detour_EffectTextureUpdate),
             5,kUpdatePrologue,5,"TR4 ogl_texUpdate")) return;
-        if(!g_effectTextureLoad.Install(Fn(build.load),reinterpret_cast<void*>(&Detour_EffectTextureLoad),
+        if(effects && !g_effectTextureLoad.Install(Fn(build.load),reinterpret_cast<void*>(&Detour_EffectTextureLoad),
             5,kLoadPrologue,5,"TR4 vidLoadTexture")) {
             g_effectTextureUpdate.Remove();return;
         }
-        Log("TR4 effects: native sunray/atlas upload enhancement ready (TR4 resources only)");
+        if(effects) Log("TR4 effects: native sunray/atlas upload enhancement ready (TR4 resources only)");
+        if(parallax) Log("parallax: texture uploads tracked for depth maps");
         return;
     }
+    if(parallax) Log("parallax: unknown game build; depth maps unavailable, using the live estimate");
 }
 void TR4EffectsShutdown() { g_effectTextureLoad.Remove();g_effectTextureUpdate.Remove(); }
 }

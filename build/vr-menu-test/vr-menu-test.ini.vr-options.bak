@@ -6,6 +6,13 @@ ValveIndexGripRelease=0.31
 DpadShift=0
 FirstPersonTurnDegreesPerSecond=123
 FirstPersonMotionGunPitchDegrees=-17
-VRBrighterColors=1
+ParallaxStrength=30
+ParallaxOutline=50
+ParallaxDebug=0
+WristHud=1
+VRBrighterColors=0
+HybridModernTankControls=0
+FirstPersonBodyForwardCm=0
+FirstPersonArmLengthPercent=120
 [Other]
 Custom=77

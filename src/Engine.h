@@ -422,6 +422,7 @@ inline bool NewControls() { return (AppState(drva::app_off::cfgFlags) & 2) != 0;
 mat4*            Proj();          // mat4[2]
 mat4&            ViewPacked();
 Shader*          Shaders();
+constexpr int kShaderCount = 202;
 uint32_t*        OglTextures();
 uint32_t&        FboCustom();
 uint32_t&        FboDefault();

@@ -178,7 +178,7 @@ int main() {
     check(slot.page.hybrid && vrmenu::saved[2]==1 && vrmenu::saved[0]==1 && vrmenu::saved[1]==1,
         "hybrid change saves only its own value and updates the display");
     PreparePage6(slot);
-    check(Field<uint8_t>(slot.controllerMenu.data(),106)==4 && Field<uint8_t>(slot.controllerMenu.data(),107)==2,"TR6 native page exposes four settings and selects hybrid row");
+    check(Field<uint8_t>(slot.controllerMenu.data(),106)==vrmenu::SettingCount && Field<uint8_t>(slot.controllerMenu.data(),107)==2,"TR6 native page exposes every setting and selects hybrid row");
     for(int i=0;i<vrmenu::SettingCount;++i)
         check(slot.controllerOptions[i].next==(i+1<vrmenu::SettingCount ? &slot.controllerOptions[i+1] : nullptr) &&
             slot.controllerOptions[i].last==(i ? &slot.controllerOptions[i-1] : nullptr),"TR6 child row links are bounded and independent");
